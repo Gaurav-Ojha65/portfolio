@@ -2,7 +2,7 @@
 
 Personal portfolio of **Gaurav Ojha** — Software & Systems Engineer.
 
-**Live:** https://gauravojha.dev
+**Live:** https://gaurav-ojha-portfolio.netlify.app
 
 ## Stack
 
