@@ -1,0 +1,23 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs / runtime
+*.log
+.DS_Store
+node_modules/
+.env
+.env.local
+
+# Build artifacts
+dist/
+build/
+.cache/

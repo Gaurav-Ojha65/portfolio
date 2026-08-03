@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0f19"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="50%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.2" cy="0.3" r="0.8">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+
+  <g transform="translate(80,80)">
+    <rect width="56" height="56" rx="12" fill="#0b0f19" stroke="url(#accent)" stroke-width="2"/>
+    <text x="28" y="28" text-anchor="middle" dominant-baseline="central"
+          font-family="Outfit, sans-serif" font-size="26" font-weight="800" fill="url(#accent)">GO</text>
+    <text x="76" y="28" dominant-baseline="central"
+          font-family="JetBrains Mono, monospace" font-size="20" fill="#94a3b8">
+      gauravojha.dev
+    </text>
+  </g>
+
+  <text x="80" y="270" font-family="Outfit, sans-serif" font-size="84" font-weight="800" fill="#f1f5f9">
+    Gaurav Ojha
+  </text>
+  <text x="80" y="345" font-family="Outfit, sans-serif" font-size="36" font-weight="500" fill="#cbd5e1">
+    Software &amp; Systems Engineer
+  </text>
+
+  <g transform="translate(80,410)">
+    <rect width="540" height="64" rx="32" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.08)"/>
+    <text x="32" y="32" dominant-baseline="central"
+          font-family="JetBrains Mono, monospace" font-size="20" fill="#2dd4bf">
+      $ stack --focus backend cloud devops ai
+    </text>
+  </g>
+
+  <g transform="translate(80,510)">
+    <text font-family="Inter, sans-serif" font-size="22" fill="#94a3b8">
+      <tspan x="0" dy="0">Backend &middot; Cloud &middot; DevOps &middot; AI/ML</tspan>
+      <tspan x="0" dy="32">3rd Year CSE @ LPU &middot; CGPA 8.47 &middot; 200+ DSA Solved</tspan>
+    </text>
+  </g>
+
+  <g transform="translate(940,540)" font-family="Inter, sans-serif" font-size="20" fill="#94a3b8" text-anchor="end">
+    <text>Open to internships</text>
+    <text y="30" fill="#6366f1" font-weight="600">→ Available 2026</text>
+  </g>
+</svg>
