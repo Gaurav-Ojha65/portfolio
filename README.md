@@ -1,53 +1,43 @@
-# Wolf — Portfolio
+# Gaurav Ojha · Engineering portfolio
 
-Personal portfolio of **Gaurav Ojha** — Software & Systems Engineer.
+A React and TypeScript portfolio built with Vite. The homepage features Gaurav’s supplied photograph, a working neural-network forward pass, six source-backed project studies and a browser-based engineering lab.
 
-**Live:** https://gaurav-ojha-portfolio.netlify.app
+## Run locally
 
-## Stack
+Use Node.js 22.12 or newer.
 
-- HTML5 / CSS3 / Vanilla JavaScript
-- Google Fonts (Outfit, Inter, JetBrains Mono)
-- FormSubmit for contact form (no backend)
-- Custom canvas particle background
-- IntersectionObserver scroll-reveal animations
-
-## Structure
-
-```
-Wolf/
-├── index.html         # Single-page portfolio (10 sections)
-├── styles.css         # Design tokens, layout, animations
-├── script.js          # Lightbox, reveals, counters, form
-├── 404.html           # Themed error page
-├── favicon.svg        # GO gradient mark
-├── og-image.png       # 1200×630 Open Graph preview
-├── sitemap.xml        # SEO
-├── robots.txt
-├── assets/
-│   └── Gaurav_Ojha_Resume.docx
-└── certs/             # 7 certificates (PDF + image)
+```sh
+npm ci
+npm run dev
 ```
 
-## Sections
+`npm run build` checks TypeScript and writes the static site to `dist/`. Netlify reads the build command and publish directory from `netlify.toml`.
 
-1. Home — hero with code panel + stats
-2. About — bio + currently-learning
-3. Skills — categorized tech stack
-4. Projects — 4 major projects
-5. Architecture — interactive diagrams
-6. Education — timeline
-7. Certifications — click-to-open lightbox
-8. Achievements — milestones
-9. Coding Profiles — GitHub, LinkedIn, Email, Live Project
-10. Contact — form + direct channels
+## Browser checks
 
-## Deploy
+```sh
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4185
+# In a second terminal
+npx playwright install chromium
+npm run test:browser
+```
 
-Static. Drop on any host: Netlify, Vercel, GitHub Pages, Cloudflare Pages.
+The browser suite exercises navigation, project details, skill filters, the playground, clipboard contact, résumé download and responsive layouts. It runs automated WCAG checks and a throttled mobile performance sample. Set `CHROMIUM_PATH` to use an installed Chromium executable, `PORTFOLIO_URL` to test another host, or `SCREENSHOT_DIR` to redirect the captures. [Desktop screenshot](docs/preview/desktop.png) · [Mobile screenshot](docs/preview/mobile.png)
 
-## Contact
+## Project evidence
 
-- gauravojhavaranasi@gmail.com
-- LinkedIn: https://www.linkedin.com/in/gaurav-ojha18/
-- GitHub: https://github.com/Gaurav-Ojha65
+Project descriptions link directly to evidence in each repository. The independent lab experiments use small, illustrative inputs and compute their results locally.
+
+| Project | Preview source | Engineering evidence |
+| --- | --- | --- |
+| Mortgage AI | [Repository model analytics screenshot](https://github.com/Gaurav-Ojha65/AI_Mortgage_Decision_System/blob/main/docs/screenshots/04-model-analytics.png) | [Model comparison](https://github.com/Gaurav-Ojha65/AI_Mortgage_Decision_System/blob/main/ml/models/comparison_report.json) |
+| ASL Gesture Studio | [Deployed frontend](https://asl-gesture-studio.vercel.app) | [Recognition service](https://github.com/Gaurav-Ojha65/ASL-Gesture-Recognition/blob/main/src/api/recognition_service.py) |
+| CivicResolve AI | [Repository](https://github.com/Gaurav-Ojha65/CivicResolveAI) landing screenshot | [Model card](https://github.com/Gaurav-Ojha65/CivicResolveAI/blob/main/docs/MODEL_CARD.md) |
+| Three-tier AWS | [Repository console captures](https://github.com/Gaurav-Ojha65/ha-three-tier-aws/tree/main/Console_Image) | [Load balancer configuration](https://github.com/Gaurav-Ojha65/ha-three-tier-aws/blob/main/terraform/alb.tf) |
+| CollegeFind | [Deployed frontend](https://college-find-one.vercel.app) | [College controller](https://github.com/Gaurav-Ojha65/CollegeFind/blob/main/backend/src/controllers/collegeController.js) |
+| Deadlock Toolkit | Local capture of the original simulator running its safety check | [Implementation at capture revision](https://github.com/Gaurav-Ojha65/Deadlock-Prevention-Bankers_Algorithm-Toolkit/blob/b67e48f38c3c14ef8e538f43cc822af530041dfb/src/App.jsx#L109-L136) |
+
+The portrait file is the uploaded photograph. An SVG clipping path preserves its original pixels inside the layered frame. Pointer motion and section transitions respect reduced-motion preferences.
+
+Fonts, icons and the production React runtime are distributed with their notices in [public/licenses](public/licenses).
