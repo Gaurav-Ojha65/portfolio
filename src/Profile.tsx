@@ -1,44 +1,71 @@
 import { useState } from 'react'
 import { Check, Copy, Plus, ArrowUpRight } from 'lucide-react'
-import { projects } from './data/projects'
+import { projects, mortgageSrc } from './data/projects'
 import { Brand, resumeUrl } from './Navigation'
 
 const email = 'gauravojhavaranasi@gmail.com'
 const available = new Set(projects.flatMap((p) => [...p.skills]))
 const skillGroups = [
   {
+    title: 'Languages',
+    skills: ['Python', 'Java', 'TypeScript', 'JavaScript', 'SQL'],
+  },
+  {
     title: 'Machine learning',
     skills: [
-      'Python',
-      'PyTorch',
-      'XGBoost',
-      'MediaPipe',
+      'NLP',
       'scikit-learn',
+      'Logistic Regression',
+      'Pandas',
+      'NumPy',
+      'OpenCV',
+      'PyTorch',
+      'MediaPipe',
+      'XGBoost',
+      'LightGBM',
       'SHAP',
+      'Fairlearn',
     ],
   },
   {
-    title: 'Software development',
+    title: 'Backend & databases',
     skills: [
-      'Java',
-      'JavaScript',
-      'FastAPI',
       'Spring Boot',
-      'React',
-      'Next.js',
-      'Express',
+      'Spring Security',
+      'FastAPI',
+      'REST APIs',
+      'JWT',
       'WebSockets',
-      'Algorithms',
-      'Recharts',
-      'SVG',
+      'Node.js',
+      'Express.js',
+      'PostgreSQL',
+      'MySQL',
+      'SQLite',
+      'Supabase',
+      'Flyway',
     ],
   },
   {
-    title: 'Cloud & data',
-    skills: ['AWS', 'Terraform', 'Ansible', 'Nginx', 'PostgreSQL', 'MySQL'],
+    title: 'Frontend',
+    skills: ['React', 'Next.js', 'Tailwind CSS', 'Recharts', 'SVG'],
+  },
+  {
+    title: 'Cloud & infrastructure',
+    skills: [
+      'AWS',
+      'Terraform',
+      'Ansible',
+      'Docker',
+      'Linux',
+      'Nginx',
+      'GitHub Actions',
+    ],
+  },
+  {
+    title: 'Computer science',
+    skills: ['Algorithms', 'Operating Systems', 'Computer Networks'],
   },
 ]
-
 export function Skills({ onSkill }: { onSkill: (skill: string) => void }) {
   const [highlight, setHighlight] = useState('Python')
   const matched = projects.filter((project) =>
@@ -112,6 +139,57 @@ export function Skills({ onSkill }: { onSkill: (skill: string) => void }) {
               </div>
             </details>
           ))}
+          <details>
+            <summary>
+              Coursework & tooling <Plus size={19} />
+            </summary>
+            <dl className="skill-notes">
+              <dt>C and C++</dt>
+              <dd>
+                Programming coursework.{' '}
+                <a href="#certifications">View certificates</a>
+              </dd>
+              <dt>DBMS</dt>
+              <dd>
+                Database Management System, Part 1 at Infosys Springboard.{' '}
+                <a href="/certs/dbms-infosys.pdf">Open certificate</a>
+              </dd>
+              <dt>Flask</dt>
+              <dd>
+                Listed in my <a href={resumeUrl}>résumé</a> alongside FastAPI.
+              </dd>
+              <dt>Redis</dt>
+              <dd>
+                Configured as a service in Mortgage AI’s{' '}
+                <a href={mortgageSrc + '.github/workflows/ci-cd.yml'}>
+                  CI workflow
+                </a>
+                .
+              </dd>
+              <dt>D3.js</dt>
+              <dd>
+                Listed in the OS toolkit’s{' '}
+                <a
+                  href={
+                    projects.find((p) => p.id === 'banker')!.repo +
+                    '/blob/b67e48f38c3c14ef8e538f43cc822af530041dfb/package.json'
+                  }
+                >
+                  dependencies
+                </a>
+                . Its wait-for graph uses SVG.
+              </dd>
+            </dl>
+          </details>
+          <details>
+            <summary>
+              Currently learning <Plus size={19} />
+            </summary>
+            <p className="learning-note">
+              Kafka, Kubernetes, large language models (LLMs) and
+              retrieval-augmented generation (RAG).
+            </p>
+          </details>
         </div>
       </div>
     </section>
@@ -120,35 +198,34 @@ export function Skills({ onSkill }: { onSkill: (skill: string) => void }) {
 
 const journey = [
   {
-    time: 'July 2024',
-    title: 'Computer science at LPU',
-    note: 'I began my B.Tech in Computer Science and Engineering at Lovely Professional University in Punjab.',
+    time: 'August 2024 – present',
+    title: 'B.Tech in Computer Science and Engineering',
+    note: 'Lovely Professional University, Phagwara, Punjab. Current CGPA is 8.47.',
     href: resumeUrl,
     link: 'Read résumé',
   },
   {
     time: 'March 2025',
     title: 'Cloud foundations',
-    note: 'I studied cloud fundamentals before putting infrastructure into code with Terraform and Ansible.',
+    note: 'A first course in cloud computing, followed by hands-on infrastructure work.',
     href: '/certs/cloud-fundamentals.png',
     link: 'View certificate',
   },
   {
-    time: 'March–April 2026',
-    title: 'Learning systems and algorithms',
-    note: 'I worked on mortgage risk modeling and a toolkit for exploring safe resource allocation in operating systems.',
-    href: projects[0].evidence,
-    link: 'Inspect model results',
+    time: 'June – July 2026',
+    title: 'Cloud engineering at CipherSchools',
+    note: 'I provisioned a two-zone AWS application with Terraform and configured it with Ansible. CipherSchools issued my course completion certificate in August.',
+    href: '/certs/cipher-devops.pdf',
+    link: 'View training certificate',
   },
   {
-    time: 'May 2026',
-    title: 'Java programming',
-    note: 'My Java programming coursework complements the Spring Boot work in CivicResolve AI.',
-    href: '/certs/java-neocolab.pdf',
-    link: 'View certificate',
+    time: 'School education',
+    title: 'Before university',
+    note: 'Little Flower House, Varanasi · Intermediate, March 2023 – May 2024, 72.8%. Vivekanad Public School, Arrah · Matriculation, March 2021 – May 2022, 88%.',
+    href: resumeUrl,
+    link: 'Read education record',
   },
 ]
-
 export function About() {
   return (
     <section
@@ -166,8 +243,21 @@ export function About() {
           </h2>
           <p>
             I’m a third-year B.Tech CSE student at Lovely Professional
-            University, pursuing AI/ML software development roles.
+            University with an 8.47 CGPA. I’m pursuing AI/ML software
+            development roles.
           </p>
+          <details className="interests">
+            <summary>What I’m exploring</summary>
+            <p>
+              Intelligent applications, backend and distributed systems, cloud
+              infrastructure, and the data structures and algorithms that
+              connect them.
+            </p>
+          </details>
+          <div className="profile-jumps">
+            <a href="#achievements">Milestones</a>
+            <a href="#certifications">Credentials</a>
+          </div>
         </div>
         <ol className="journey-line">
           {journey.map((j) => (
@@ -196,6 +286,15 @@ export function About() {
 
 export function Contact() {
   const [status, setStatus] = useState('')
+  const [subject, setSubject] = useState('')
+  const [body, setBody] = useState('')
+  const draft =
+    'mailto:' +
+    email +
+    '?subject=' +
+    encodeURIComponent(subject) +
+    '&body=' +
+    encodeURIComponent(body)
   async function copyEmail() {
     try {
       await navigator.clipboard.writeText(email)
@@ -233,6 +332,30 @@ export function Contact() {
             <p role="status" className="copy-status">
               {status}
             </p>
+            <details className="email-draft">
+              <summary>Compose a message</summary>
+              <div>
+                <label>
+                  Subject
+                  <input
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    maxLength={140}
+                  />
+                </label>
+                <label>
+                  Message
+                  <textarea
+                    rows={3}
+                    value={body}
+                    onChange={(e) => setBody(e.target.value)}
+                    maxLength={2000}
+                  />
+                </label>
+                <a href={draft}>Open email draft</a>
+                <small>Send it from your email app.</small>
+              </div>
+            </details>
             <div className="social-links">
               <a href="https://github.com/Gaurav-Ojha65">GitHub</a>
               <a href="https://www.linkedin.com/in/gaurav-ojha18/">LinkedIn</a>

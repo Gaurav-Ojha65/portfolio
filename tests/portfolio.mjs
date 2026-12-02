@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { verifyContent } from './content.mjs'
 import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { chromium, expect } from '@playwright/test'
@@ -146,9 +147,9 @@ try {
     .getByRole('group', { name: 'Project index' })
     .getByRole('button')
   const studies = [
+    'CivicResolve AI',
     'Mortgage AI',
     'ASL Gesture Studio',
-    'CivicResolve AI',
     'Three-tier AWS',
     'CollegeFind',
     'Deadlock Toolkit',
@@ -182,7 +183,7 @@ try {
     ).toHaveAttribute('href', /\/blob\//)
     await expect(
       dialog.getByRole('link', { name: 'Live project' }),
-    ).toHaveCount(i < 2 ? 1 : 0)
+    ).toHaveCount(['Mortgage AI', 'ASL Gesture Studio'].includes(name) ? 1 : 0)
     if (!i) await audit(page, 'Project case study')
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
@@ -219,7 +220,7 @@ try {
     .getByRole('button', { name: 'Python', exact: true })
     .click()
   await expect(page.getByLabel('Filter projects')).toHaveValue('Python')
-  await expect(entries).toHaveCount(2)
+  await expect(entries).toHaveCount(3)
   await page.getByRole('button', { name: 'Clear filter' }).click()
   await expect(entries).toHaveCount(6)
   await page.getByLabel('Filter projects').selectOption('Infrastructure')
@@ -234,12 +235,12 @@ try {
     'Six screenshots and evidence links, live links, dialogs and focus restoration, index navigation, discipline and skill filters',
   )
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'Résumé' }).click()
+  await page.getByRole('link', { name: 'Résumé', exact: true }).click()
   const download = await downloadPromise
-  assert.equal(download.suggestedFilename(), 'Gaurav_Ojha_Resume.docx')
+  assert.equal(download.suggestedFilename(), 'Gaurav.pdf')
   assert.equal(
-    (await readFile(await download.path())).subarray(0, 2).toString(),
-    'PK',
+    (await readFile(await download.path())).subarray(0, 5).toString(),
+    '%PDF-',
   )
   await page.getByRole('button', { name: 'Copy email address' }).click()
   assert.equal(
@@ -252,6 +253,11 @@ try {
       exact: true,
     }),
   ).toHaveAttribute('href', 'mailto:gauravojhavaranasi@gmail.com')
+  assert.deepEqual(
+    await readFile(await download.path()),
+    await readFile('public/assets/Gaurav.pdf'),
+  )
+  await verifyContent({ page, phone, url, output, audit, checks })
   checks.push('Résumé file download, clipboard copy, email composition link')
 
   const result = page.getByRole('tabpanel').getByRole('status')
@@ -328,6 +334,7 @@ try {
   checks.push(
     'Spatial orbit by mouse and keys, both safety outcomes, reversible allocation steps, k-NN voting, failover and neural activations',
   )
+  await phone.getByRole('link', { name: 'Back to top', exact: true }).tap()
   await phone.getByRole('button', { name: 'Open navigation' }).tap()
   await audit(phone, 'Mobile navigation')
   await phone
@@ -338,7 +345,7 @@ try {
   await expect(
     phone.getByRole('button', { name: 'Open navigation' }),
   ).toHaveAttribute('aria-expanded', 'false')
-  await phone.getByLabel('Select project').selectOption('civic')
+  await phone.getByLabel('Select project').selectOption('asl')
   await phone.getByRole('button', { name: 'Next project', exact: true }).tap()
   await expect(phone.getByLabel('Select project')).toHaveValue('aws')
   const touchClient = await mobile.newCDPSession(phone)

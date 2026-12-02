@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react'
+import Architecture from './Architecture'
+import { type SystemId } from './data/architecture'
+import Credentials from './Credentials'
+import Achievements from './Achievements'
 import Hero from './Hero'
 import Navigation, { goToSection, onSectionLink } from './Navigation'
 import ProjectIndex from './ProjectIndex'
@@ -8,6 +12,11 @@ import { About, Contact, Skills } from './Profile'
 export default function App() {
   const [filter, setFilter] = useState('')
   const [experiment, setExperiment] = useState<ExperimentId>('banker')
+  const [system, setSystem] = useState<SystemId>('civic')
+  function showSystem(id: SystemId) {
+    setSystem(id)
+    requestAnimationFrame(() => goToSection('architecture'))
+  }
   function showExperiment(id: ExperimentId) {
     setExperiment(id)
     requestAnimationFrame(() => goToSection('experiments'))
@@ -56,10 +65,14 @@ export default function App() {
           onFilter={setFilter}
           onSkill={showSkill}
           onExperiment={showExperiment}
+          onSystem={showSystem}
         />
+        <Architecture active={system} onSelect={setSystem} />
         <Lab active={experiment} onSelect={setExperiment} />
         <Skills onSkill={showSkill} />
         <About />
+        <Achievements />
+        <Credentials />
         <Contact />
       </main>
     </div>

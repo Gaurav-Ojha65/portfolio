@@ -13,7 +13,8 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react'
-import { projects, type Project } from './data/projects'
+import { additionalProjects, projects, type Project } from './data/projects'
+import { hasArchitecture, type SystemId } from './data/architecture'
 
 const categories = [...new Set(projects.map((project) => project.category))]
 const themes: Record<string, string> = {
@@ -82,11 +83,13 @@ function CaseStudy({
   onClose,
   onSkill,
   onExperiment,
+  onSystem,
 }: {
   project: Project
   onClose: () => void
   onSkill: (skill: string) => void
   onExperiment: (id: Companion) => void
+  onSystem: (id: SystemId) => void
 }) {
   const companion = companions[project.id]
   const ref = useRef<HTMLDialogElement>(null)
@@ -168,6 +171,19 @@ function CaseStudy({
             </button>
           ))}
         </div>
+        {hasArchitecture(project.id) && (
+          <button
+            className="companion-link"
+            onClick={() => {
+              if (hasArchitecture(project.id)) {
+                onClose()
+                onSystem(project.id)
+              }
+            }}
+          >
+            Explore architecture
+          </button>
+        )}
         {companion && (
           <button
             className="companion-link"
@@ -179,6 +195,16 @@ function CaseStudy({
             {companion.action} <ArrowUpRight size={15} />
           </button>
         )}
+        <details className="source-notes">
+          <summary>Implementation sources</summary>
+          <div>
+            {project.readings.map(([label, href]) => (
+              <a href={href} key={href} target="_blank" rel="noreferrer">
+                {label}
+              </a>
+            ))}
+          </div>
+        </details>
         <div className="case-links">
           <a href={project.repo} target="_blank" rel="noreferrer">
             Source code <ArrowUpRight size={15} />
@@ -202,11 +228,13 @@ export default function ProjectIndex({
   onFilter,
   onSkill,
   onExperiment,
+  onSystem,
 }: {
   filter: string
   onFilter: (value: string) => void
   onSkill: (skill: string) => void
   onExperiment: (id: Companion) => void
+  onSystem: (id: SystemId) => void
 }) {
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const suppressClick = useRef(false)
@@ -417,6 +445,22 @@ export default function ProjectIndex({
             </div>
           </>
         )}
+        <details className="additional-work">
+          <summary>
+            Additional projects <ChevronDown size={17} />
+          </summary>
+          <div>
+            {additionalProjects.map((p) => (
+              <article key={p.name}>
+                <h3>{p.name}</h3>
+                <p>{p.note}</p>
+                <a href={p.href} target="_blank" rel="noreferrer">
+                  {p.link}
+                </a>
+              </article>
+            ))}
+          </div>
+        </details>
       </div>
       {detail && (
         <CaseStudy
@@ -424,6 +468,7 @@ export default function ProjectIndex({
           onClose={() => setDetail(null)}
           onSkill={onSkill}
           onExperiment={onExperiment}
+          onSystem={onSystem}
         />
       )}
     </section>

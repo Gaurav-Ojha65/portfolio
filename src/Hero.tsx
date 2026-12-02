@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { resumeUrl } from './Navigation'
 import { ArrowDown, MoveHorizontal } from 'lucide-react'
 import {
   createPortraitRenderer,
@@ -85,7 +86,7 @@ export default function Hero() {
     }
     requestFrame.current = schedule
     const img = new Image()
-    img.src = '/gaurav-ojha.png'
+    img.src = '/gaurav-portrait.webp'
     function lost(event: Event) {
       event.preventDefault()
       if (disposed) return
@@ -187,9 +188,8 @@ export default function Hero() {
               </span>
             </h1>
             <p className="intro">
-              I build learning systems.
-              <br />
-              Then I build the software around them.
+              I build machine learning systems, the backend services that run
+              them and the cloud infrastructure they rely on.
             </p>
             <div className="hero-actions">
               <a className="solid-link" href="#projects">
@@ -198,6 +198,14 @@ export default function Hero() {
               <a className="quiet-link" href="#experiments">
                 Visit experiments
               </a>
+            </div>
+            <div className="hero-resources" aria-label="Profile links">
+              <a href={resumeUrl} download>
+                Download résumé
+              </a>
+              <a href="https://github.com/Gaurav-Ojha65">GitHub</a>
+              <a href="https://www.linkedin.com/in/gaurav-ojha18/">LinkedIn</a>
+              <a href="#contact">Contact me</a>
             </div>
           </div>
           <figure
@@ -251,7 +259,7 @@ export default function Hero() {
                   </mask>
                 </defs>
                 <image
-                  href="/gaurav-ojha.png"
+                  href="/gaurav-portrait.webp"
                   width="463"
                   height="317"
                   clipPath="url(#photograph-edge)"

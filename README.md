@@ -1,6 +1,6 @@
 # Gaurav Ojha · Engineering portfolio
 
-A React and TypeScript portfolio built with Vite. The homepage features Gaurav’s supplied photograph, a six-project index with original screenshots and source-backed case studies, plus four interactive engineering experiments.
+A React and TypeScript portfolio built with Vite. The homepage features Gaurav’s supplied photograph, a six-project index with original screenshots and source-backed case studies, four interactive engineering experiments, four source-linked architecture studies and a nine-document credential gallery.
 
 ## Run locally
 
@@ -24,6 +24,8 @@ npm run test:browser
 ```
 
 The browser suite exercises navigation, project details, skill filters, the playground, clipboard contact, résumé download and responsive layouts. It runs automated WCAG checks and a throttled mobile performance sample. Set `CHROMIUM_PATH` to use an installed Chromium executable, `PORTFOLIO_URL` to test another host, or `SCREENSHOT_DIR` to redirect the captures. [Desktop screenshot](docs/preview/desktop.png) · [Mobile screenshot](docs/preview/mobile.png)
+
+The [content audit](docs/content-audit.md) records evidence, discrepancies, privacy edits and deployment checks.
 
 ## Project evidence
 

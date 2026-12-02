@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /404.html
 
-Sitemap: https://gaurav-ojha-portfolio.netlify.app/sitemap.xml
+Sitemap: https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/sitemap.xml

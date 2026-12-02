@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import { expect } from '@playwright/test'
+
+export async function verifyContent({
+  page,
+  phone,
+  url,
+  output,
+  audit,
+  checks,
+}) {
+  await page
+    .locator('#home .hero-resources')
+    .getByRole('link', { name: 'Contact me' })
+    .click()
+  await page.locator('.email-draft summary').click()
+  await page.getByLabel('Subject', { exact: true }).fill('Interview & project')
+  await page
+    .getByLabel('Message', { exact: true })
+    .fill('Let’s discuss CivicResolve.\nThanks!')
+  const draft = new URL(
+    await page
+      .getByRole('link', { name: 'Open email draft' })
+      .getAttribute('href'),
+  )
+  assert.equal(draft.pathname, 'gauravojhavaranasi@gmail.com')
+  assert.equal(draft.searchParams.get('subject'), 'Interview & project')
+  assert.equal(
+    draft.searchParams.get('body'),
+    'Let’s discuss CivicResolve.\nThanks!',
+  )
+
+  await page
+    .locator('#projects')
+    .getByRole('button', { name: /CivicResolve AI/ })
+    .last()
+    .click()
+  await page.getByRole('button', { name: 'Read case study' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Explore architecture' })
+    .click()
+  await expect(page).toHaveURL(/#architecture$/)
+  const arch = page.locator('#architecture')
+  const switcher = arch.getByRole('group', { name: 'Architecture studies' })
+  for (const [name, length] of [
+    ['CivicResolve AI', 5],
+    ['Mortgage AI', 5],
+    ['ASL Gesture Studio', 4],
+    ['Three-tier AWS', 7],
+  ]) {
+    await switcher.getByRole('button', { name, exact: true }).click()
+    await expect(
+      arch.getByRole('button', { name: 'Previous architecture step' }),
+    ).toBeDisabled()
+    for (let i = 0; i < length; i++) {
+      await expect(
+        arch.getByText('Step ' + (i + 1) + ' of ' + length, { exact: true }),
+      ).toBeVisible()
+      await expect(
+        arch.getByRole('link', { name: 'Inspect source' }),
+      ).toHaveAttribute('href', /\/blob\/[a-f0-9]{40}\//)
+      if (i < length - 1)
+        await arch
+          .getByRole('button', { name: 'Next architecture step' })
+          .click()
+    }
+    await expect(
+      arch.getByRole('button', { name: 'Next architecture step' }),
+    ).toBeDisabled()
+    if (name === 'CivicResolve AI') {
+      await arch
+        .getByRole('button', { name: 'Stale version', exact: true })
+        .click()
+      await expect(arch.getByRole('status')).toHaveText(/HTTP 409/)
+      await arch
+        .getByRole('button', { name: 'Current version', exact: true })
+        .click()
+      await expect(arch.getByRole('status')).toContainText('Accepted')
+    }
+    if (name === 'ASL Gesture Studio') {
+      const joints = arch.locator('.hand-study circle')
+      await expect(joints).toHaveCount(21)
+      const x = await joints.nth(8).getAttribute('cx')
+      await arch.getByRole('slider', { name: 'Rotate hand' }).press('End')
+      assert.notEqual(x, await joints.nth(8).getAttribute('cx'))
+      await arch.getByRole('slider', { name: 'Rotate hand' }).fill('-18')
+      await arch.getByRole('button', { name: 'Landmarks', exact: true }).click()
+      await arch.screenshot({ path: path.join(output, 'asl-architecture.png') })
+    }
+    if (name === 'Mortgage AI' || name === 'Three-tier AWS') {
+      await arch.locator('.arch-archive summary').click()
+      const res = await page.request.get(
+        new URL(
+          await arch
+            .getByRole('link', { name: 'Open original drawing' })
+            .getAttribute('href'),
+          url,
+        ).href,
+      )
+      assert.equal(res.status(), 200)
+      assert.match(await res.text(), /<svg xmlns=/)
+    }
+  }
+  await arch.getByRole('button', { name: 'Public ALB', exact: true }).click()
+  await audit(page, 'Interactive architecture')
+  await arch.screenshot({ path: path.join(output, 'architecture.png') })
+  await page.locator('.additional-work summary').click()
+  await expect(page.locator('.additional-work article')).toHaveCount(4)
+  await page.locator('.additional-work summary').click()
+  await page.locator('#about').getByRole('link', { name: 'Milestones' }).click()
+  await expect(page.locator('#achievements summary')).toHaveCount(5)
+
+  await page
+    .locator('#about')
+    .getByRole('link', { name: 'Credentials' })
+    .click()
+  const creds = page.locator('#certifications'),
+    choices = creds.locator('.credential-choices button')
+  await expect(choices).toHaveCount(9)
+  for (let i = 0; i < 9; i++) {
+    await choices.nth(i).click()
+    const opener = creds.getByRole('button', { name: /^Enlarge / })
+    await opener.click()
+    const modal = page.getByRole('dialog', { name: /./ })
+    await modal.locator('img').evaluate((x) => x.decode())
+    const href = await modal
+      .getByRole('link', { name: /Open document/ })
+      .getAttribute('href')
+    const res = await page.request.get(new URL(href, url).href)
+    assert.equal(res.status(), 200)
+    const bytes = await res.body()
+    if (href.endsWith('.pdf'))
+      assert.equal(bytes.subarray(0, 5).toString(), '%PDF-')
+    else assert.equal(bytes.readUInt32BE(0), 0x89504e47)
+    if (!i) await audit(page, 'Certificate viewer')
+    await page.keyboard.press('Escape')
+    await expect(opener).toBeFocused()
+  }
+  await choices.first().click()
+  await creds.screenshot({ path: path.join(output, 'credentials.png') })
+  await phone
+    .locator('.profile-jumps')
+    .getByRole('link', { name: 'Credentials' })
+    .tap()
+  await phone.getByLabel('Choose certificate').selectOption('1')
+  await phone.locator('.document-mat').tap()
+  await expect(phone.getByRole('dialog').getByRole('heading')).toHaveText(
+    'DevOps to Cloud Engineer',
+  )
+  await phone
+    .getByRole('dialog')
+    .locator('img')
+    .evaluate((img) => img.decode())
+  await audit(phone, 'Mobile certificate viewer')
+  await phone.screenshot({ path: path.join(output, 'mobile-certificate.png') })
+  await phone.getByRole('button', { name: 'Close certificate' }).tap()
+  await phone.getByRole('button', { name: 'Next certificate' }).tap()
+  await expect(phone.getByLabel('Choose certificate')).toHaveValue('2')
+  await phone.locator('#architecture .system-nav button').last().tap()
+  await phone
+    .locator('#architecture')
+    .getByRole('button', { name: 'Bastion', exact: true })
+    .tap()
+  await expect(phone.locator('.system-reading h3')).toHaveText(
+    'Configure the private web tier',
+  )
+  await phone
+    .locator('#architecture')
+    .screenshot({ path: path.join(output, 'mobile-architecture.png') })
+  checks.push(
+    'All four workflows and originals, real 21-point rotation, reviewer-version handling, four additional projects, nine genuine credential documents, mobile viewer and email draft encoding',
+  )
+}

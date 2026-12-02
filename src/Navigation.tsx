@@ -5,10 +5,11 @@ import { Download, Menu, X } from 'lucide-react'
 
 let smooth: Lenis | undefined
 
-export const resumeUrl = '/assets/Gaurav_Ojha_Resume.docx'
+export const resumeUrl = '/assets/Gaurav.pdf'
 
 const sections = [
   ['projects', 'Projects'],
+  ['architecture', 'Architecture'],
   ['experiments', 'Experiments'],
   ['skills', 'Skills'],
   ['about', 'Journey'],
