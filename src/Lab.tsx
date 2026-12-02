@@ -517,9 +517,12 @@ export default function Lab({
       <span className="anchor-alias" id="lab" tabIndex={-1} />
       <div className="wrap">
         <div className="glab-heading" data-reveal>
-          <h2 className="display-title" id={prefix + '-heading'}>
-            Experiments<span>.</span>
-          </h2>
+          <div>
+            <p className="overline">04 // INTERACTIVE LAB</p>
+            <h2 className="display-title" id={prefix + '-heading'}>
+              Experiments<span>.</span>
+            </h2>
+          </div>
           <p>Explore model decisions, resource allocation and failover.</p>
         </div>
         <div className="glab-bench">

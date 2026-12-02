@@ -169,7 +169,29 @@ export async function verifyContent({
   await phone
     .locator('#architecture')
     .screenshot({ path: path.join(output, 'mobile-architecture.png') })
+  // Verify StackStory 4-layer selector and word-by-word tagline reveal
+  const stack = page.locator('#stack-story')
+  await expect(stack.getByRole('heading', { level: 2 })).toHaveText(
+    'End to end, without handoffs.',
+  )
+  await stack
+    .getByRole('group', { name: 'Engineering stack layers' })
+    .getByRole('button', { name: /The bedrock/ })
+    .click()
+  await expect(stack.getByRole('heading', { level: 3 })).toHaveText(
+    'The bedrock.',
+  )
+  await expect(page.locator('.tagline-word')).toHaveCount(13)
+
+  // Verify 3D orbital skills rack yaw control & filter button
+  const orbitYaw = page.getByRole('slider', { name: 'Orbit yaw' })
+  await orbitYaw.fill('120')
+  await expect(orbitYaw).toHaveValue('120')
+  await page.getByRole('button', { name: /^Filter projects \(/ }).click()
+  await expect(page).toHaveURL(/#projects$/)
+  await page.getByRole('button', { name: 'Clear filter' }).click()
+
   checks.push(
-    'All four workflows and originals, real 21-point rotation, reviewer-version handling, four additional projects, nine genuine credential documents, mobile viewer and email draft encoding',
+    'All four workflows and originals, real 21-point rotation, reviewer-version handling, four additional projects, nine genuine credential documents, mobile viewer, email draft encoding, 4-layer stack story, tagline reveal, and 3D skills orbit',
   )
 }

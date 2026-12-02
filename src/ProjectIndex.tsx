@@ -26,6 +26,15 @@ const themes: Record<string, string> = {
   banker: 'umber',
 }
 
+const projectHighlights: Record<string, readonly string[]> = {
+  civic: ['83.80% Macro Acc', '12,726 Val Splits', 'HTTP 409 Locking'],
+  mortgage: ['0.9438 ROC AUC', 'SHAP + Fairlearn', '10k Monte Carlo'],
+  asl: ['21 XYZ Landmarks', '63 Norm Features', 'WebSocket Speech'],
+  aws: ['2-AZ VPC', 'Terraform IaC', 'Ansible + Bastion'],
+  college: ['Next.js + Express', 'PostgreSQL', 'JWT Shortlists'],
+  banker: ['Banker Safety Trace', 'Wait-For Graph', '4 Page Policies'],
+}
+
 type Companion = 'banker' | 'routing'
 const companions: Partial<Record<string, { id: Companion; action: string }>> = {
   banker: { id: 'banker', action: 'Try the safety check' },
@@ -298,9 +307,12 @@ export default function ProjectIndex({
     >
       <div className="wrap">
         <div className="work-heading" data-reveal>
-          <h2 className="display-title" id="projects-title">
-            Selected projects<span>.</span>
-          </h2>
+          <div>
+            <p className="overline">02 // VERIFIED BUILDS</p>
+            <h2 className="display-title" id="projects-title">
+              Selected projects<span>.</span>
+            </h2>
+          </div>
           <div className="filter-control">
             <span className="filter-mobile-label" aria-hidden="true">
               <SlidersHorizontal size={14} /> Filter
@@ -336,39 +348,44 @@ export default function ProjectIndex({
         {active && (
           <>
             <div className="reel-showcase" id="work-preview">
-              <button
-                className={'preview-surface ' + themes[active.id]}
-                aria-label={'Open ' + active.title + ' case study'}
-                onPointerDown={(e) => {
-                  if (e.button !== 0) return
-                  e.currentTarget.setPointerCapture(e.pointerId)
-                  swipe.current = { x: e.clientX, y: e.clientY }
-                  suppressClick.current = false
-                }}
-                onPointerCancel={() => {
-                  swipe.current = null
-                }}
-                onPointerUp={(e) => {
-                  const down = swipe.current
-                  swipe.current = null
-                  if (!down) return
-                  const dx = e.clientX - down.x,
-                    dy = e.clientY - down.y
-                  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-                    suppressClick.current = true
-                    change(dx < 0 ? 1 : -1)
-                  } else if (Math.hypot(dx, dy) < 10) openOnTouch(e)
-                }}
-                onClick={() => {
-                  if (suppressClick.current) {
+              <div className="preview-frame">
+                <span className="preview-index-badge" aria-hidden="true">
+                  {globalIndex(active)} / 06
+                </span>
+                <button
+                  className={'preview-surface ' + themes[active.id]}
+                  aria-label={'Open ' + active.title + ' case study'}
+                  onPointerDown={(e) => {
+                    if (e.button !== 0) return
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                    swipe.current = { x: e.clientX, y: e.clientY }
                     suppressClick.current = false
-                    return
-                  }
-                  setDetail(active)
-                }}
-              >
-                <Screenshot project={active} />
-              </button>
+                  }}
+                  onPointerCancel={() => {
+                    swipe.current = null
+                  }}
+                  onPointerUp={(e) => {
+                    const down = swipe.current
+                    swipe.current = null
+                    if (!down) return
+                    const dx = e.clientX - down.x,
+                      dy = e.clientY - down.y
+                    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                      suppressClick.current = true
+                      change(dx < 0 ? 1 : -1)
+                    } else if (Math.hypot(dx, dy) < 10) openOnTouch(e)
+                  }}
+                  onClick={() => {
+                    if (suppressClick.current) {
+                      suppressClick.current = false
+                      return
+                    }
+                    setDetail(active)
+                  }}
+                >
+                  <Screenshot project={active} />
+                </button>
+              </div>
               <div className="project-copy">
                 <div className="project-meta">
                   <span>{active.category}</span>
@@ -381,13 +398,29 @@ export default function ProjectIndex({
                 >
                   <h3>{active.title}</h3>
                   <p>{active.subtitle}</p>
-                  <button
-                    className="read-link"
-                    onPointerUp={openOnTouch}
-                    onClick={() => setDetail(active)}
-                  >
-                    Read case study <ArrowUpRight size={15} />
-                  </button>
+                  <div className="project-highlights">
+                    {(projectHighlights[active.id] ?? []).map((item) => (
+                      <span key={item}>{item}</span>
+                    ))}
+                  </div>
+                  <div className="project-action-row">
+                    <button
+                      className="read-link"
+                      onPointerUp={openOnTouch}
+                      onClick={() => setDetail(active)}
+                    >
+                      Read case study <ArrowUpRight size={15} />
+                    </button>
+                    {hasArchitecture(active.id) && (
+                      <button
+                        type="button"
+                        className="study-jump-link"
+                        onClick={() => onSystem(active.id as SystemId)}
+                      >
+                        System study
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="preview-paging">
                   <button
@@ -450,12 +483,15 @@ export default function ProjectIndex({
             Additional projects <ChevronDown size={17} />
           </summary>
           <div>
-            {additionalProjects.map((p) => (
+            {additionalProjects.map((p, i) => (
               <article key={p.name}>
+                <span className="archive-row-num">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
                 <h3>{p.name}</h3>
                 <p>{p.note}</p>
                 <a href={p.href} target="_blank" rel="noreferrer">
-                  {p.link}
+                  {p.link} <ArrowUpRight size={14} aria-hidden="true" />
                 </a>
               </article>
             ))}

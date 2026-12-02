@@ -1,0 +1,378 @@
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { projects } from './data/projects'
+
+export type SkillItem = {
+  name: string
+  category: string
+  groupIndex: number
+}
+
+type ProjectedNode = SkillItem & {
+  px: number
+  py: number
+  z: number
+  scale: number
+  accent: string
+}
+
+const goldenAngle = Math.PI * (3 - Math.sqrt(5))
+const categoryPalette = [
+  '#edbf77',
+  '#7cc5e0',
+  '#9be0b5',
+  '#d2b4f8',
+  '#f09e7d',
+  '#b4c7d0',
+]
+
+function projectNodes(
+  skills: readonly SkillItem[],
+  width: number,
+  height: number,
+  yawDeg: number,
+  pitchDeg: number,
+): ProjectedNode[] {
+  const yawRad = (yawDeg * Math.PI) / 180
+  const pitchRad = (pitchDeg * Math.PI) / 180
+  const cy = Math.cos(yawRad)
+  const sy = Math.sin(yawRad)
+  const cx = Math.cos(pitchRad)
+  const sx = Math.sin(pitchRad)
+  const radius = Math.min(width, height) * 0.37
+  const centerX = width / 2
+  const centerY = height / 2
+
+  return skills
+    .map((item, i) => {
+      const y = 1 - (i / Math.max(1, skills.length - 1)) * 2
+      const r = Math.sqrt(Math.max(0, 1 - y * y))
+      const theta = goldenAngle * i
+      const x0 = Math.cos(theta) * r * radius
+      const y0 = y * radius * 0.88
+      const z0 = Math.sin(theta) * r * radius
+
+      const x1 = x0 * cy + z0 * sy
+      const z1 = -x0 * sy + z0 * cy
+      const y2 = y0 * cx - z1 * sx
+      const z2 = y0 * sx + z1 * cx
+
+      const scale = 380 / (380 - z2)
+      return {
+        ...item,
+        px: centerX + x1 * scale,
+        py: centerY + y2 * scale,
+        z: z2,
+        scale,
+        accent: categoryPalette[item.groupIndex % categoryPalette.length],
+      }
+    })
+    .sort((a, b) => a.z - b.z)
+}
+
+export default function SkillsOrbit({
+  skills,
+  active,
+  onFocusSkill,
+  onSelectSkill,
+}: {
+  skills: readonly SkillItem[]
+  active: string
+  onFocusSkill: (skill: string) => void
+  onSelectSkill: (skill: string) => void
+}) {
+  const stageRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const drag = useRef<{
+    x: number
+    y: number
+    yaw: number
+    pitch: number
+    moved: boolean
+  } | null>(null)
+  const paused = useRef(false)
+  const latestNodes = useRef<ProjectedNode[]>([])
+  const [angles, setAngles] = useState({ yaw: 34, pitch: -22 })
+  const [hovered, setHovered] = useState<string | null>(null)
+
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    let visible = false
+    let frame = 0
+    let last = performance.now()
+
+    const tick = (now: number) => {
+      frame = 0
+      const dt = Math.min(48, now - last)
+      last = now
+      if (visible && !paused.current && !drag.current && !reduced.matches) {
+        setAngles((prev) => ({
+          ...prev,
+          yaw: (prev.yaw + dt * 0.015) % 360,
+        }))
+        schedule()
+      }
+    }
+
+    const schedule = () => {
+      if (!frame && visible && !reduced.matches) {
+        frame = requestAnimationFrame(tick)
+      }
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      visible = entries[0].isIntersecting
+      if (visible) {
+        last = performance.now()
+        schedule()
+      }
+    })
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const width = canvas.clientWidth || 400
+    const height = canvas.clientHeight || 340
+    if (
+      canvas.width !== Math.round(width * dpr) ||
+      canvas.height !== Math.round(height * dpr)
+    ) {
+      canvas.width = Math.round(width * dpr)
+      canvas.height = Math.round(height * dpr)
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, width, height)
+
+    const cx = width / 2
+    const cy = height / 2
+    const r = Math.min(width, height) * 0.42
+    const pitchSin = Math.abs(Math.sin((angles.pitch * Math.PI) / 180))
+
+    // Gyroscope rings
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.stroke()
+
+    ctx.setLineDash([4, 5])
+    ctx.beginPath()
+    ctx.arc(cx, cy, r * 0.74, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.setLineDash([])
+
+    for (const lat of [-0.6, 0, 0.6]) {
+      const rx = Math.sqrt(1 - lat * lat) * r * 0.92
+      const ry = Math.max(14, pitchSin * r * 0.38)
+      ctx.beginPath()
+      ctx.ellipse(cx, cy + lat * r * 0.38, rx, ry, 0, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+
+    // Center core
+    ctx.fillStyle = 'rgba(237, 191, 119, 0.1)'
+    ctx.strokeStyle = 'rgba(237, 191, 119, 0.5)'
+    ctx.beginPath()
+    ctx.arc(cx, cy, 24, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+
+    ctx.fillStyle = '#edbf77'
+    ctx.beginPath()
+    ctx.arc(cx, cy, 5.5, 0, Math.PI * 2)
+    ctx.fill()
+
+    const nodes = projectNodes(skills, width, height, angles.yaw, angles.pitch)
+    latestNodes.current = nodes
+
+    const selected = nodes.find((n) => n.name === active)
+    if (selected) {
+      ctx.save()
+      ctx.strokeStyle = 'rgba(237, 191, 119, 0.85)'
+      ctx.lineWidth = 1.5
+      ctx.setLineDash([4, 4])
+      ctx.beginPath()
+      ctx.moveTo(cx, cy)
+      ctx.lineTo(selected.px, selected.py)
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    ctx.textBaseline = 'middle'
+    for (const node of nodes) {
+      const isSelected = node.name === active
+      const isHover = node.name === hovered
+      const depthAlpha = Math.max(0.28, Math.min(1, (node.z + 140) / 245))
+      const fontSize = Math.round(isSelected ? 12 : 9.5 + node.scale * 1.8)
+      ctx.font = `${isSelected ? 650 : 530} ${fontSize}px Geist, system-ui, sans-serif`
+      const textWidth = ctx.measureText(node.name).width
+      const pillW = textWidth + 24
+      const pillH = isSelected ? 26 : 22
+      const rx = node.px - pillW / 2
+      const ry = node.py - pillH / 2
+      const rad = pillH / 2
+
+      ctx.save()
+      ctx.globalAlpha = isSelected || isHover ? 1 : depthAlpha
+      ctx.beginPath()
+      ctx.roundRect(rx, ry, pillW, pillH, rad)
+      ctx.fillStyle = isSelected
+        ? '#edbf77'
+        : isHover
+          ? 'rgba(30, 46, 59, 0.96)'
+          : 'rgba(13, 21, 28, 0.9)'
+      ctx.fill()
+      ctx.strokeStyle = isSelected
+        ? '#edbf77'
+        : isHover
+          ? 'rgba(237, 191, 119, 0.7)'
+          : 'rgba(255, 255, 255, 0.18)'
+      ctx.lineWidth = 1
+      ctx.stroke()
+
+      ctx.fillStyle = isSelected ? '#0e161d' : node.accent
+      ctx.beginPath()
+      ctx.arc(rx + 10, node.py, 3, 0, Math.PI * 2)
+      ctx.fill()
+
+      ctx.fillStyle = isSelected ? '#0e161d' : '#e4ecee'
+      ctx.fillText(node.name, rx + 17, node.py + 0.5)
+      ctx.restore()
+    }
+  }, [skills, active, hovered, angles])
+
+  function findHit(clientX: number, clientY: number) {
+    const canvas = canvasRef.current
+    if (!canvas) return null
+    const rect = canvas.getBoundingClientRect()
+    const x = clientX - rect.left
+    const y = clientY - rect.top
+    for (let i = latestNodes.current.length - 1; i >= 0; i--) {
+      const node = latestNodes.current[i]
+      if (Math.hypot(x - node.px, y - node.py) < 28) return node.name
+    }
+    return null
+  }
+
+  function startDrag(e: PointerEvent<HTMLCanvasElement>) {
+    if (e.button !== 0) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = {
+      x: e.clientX,
+      y: e.clientY,
+      yaw: angles.yaw,
+      pitch: angles.pitch,
+      moved: false,
+    }
+  }
+
+  function moveDrag(e: PointerEvent<HTMLCanvasElement>) {
+    if (!drag.current) {
+      setHovered(findHit(e.clientX, e.clientY))
+      return
+    }
+    const dx = e.clientX - drag.current.x
+    const dy = e.clientY - drag.current.y
+    if (Math.hypot(dx, dy) > 4) drag.current.moved = true
+    setAngles({
+      yaw: drag.current.yaw + dx * 0.42,
+      pitch: Math.max(-55, Math.min(55, drag.current.pitch - dy * 0.35)),
+    })
+  }
+
+  function endDrag(e: PointerEvent<HTMLCanvasElement>) {
+    if (drag.current && !drag.current.moved) {
+      const hit = findHit(e.clientX, e.clientY)
+      if (hit) onFocusSkill(hit)
+    }
+    drag.current = null
+  }
+
+  const activeItem = skills.find((s) => s.name === active) ?? skills[0]
+  const activeProjects = projects.filter((p) => p.skills.includes(active))
+  const yawReadout = Math.round(((angles.yaw % 360) + 360) % 360)
+  const pitchReadout = Math.round(angles.pitch)
+
+  return (
+    <div
+      className="orbit-rack"
+      ref={stageRef}
+      onPointerEnter={() => {
+        paused.current = true
+      }}
+      onPointerLeave={() => {
+        paused.current = false
+        setHovered(null)
+        drag.current = null
+      }}
+    >
+      <div className="orbit-hud">
+        <span>ORBITAL RACK // {String(skills.length).padStart(2, '0')} TOOLS</span>
+        <span>
+          YAW {String(yawReadout).padStart(3, '0')}° · PITCH {pitchReadout}°
+        </span>
+      </div>
+
+      <div className="orbit-viewport">
+        <canvas
+          ref={canvasRef}
+          className="orbit-canvas"
+          role="img"
+          aria-label={`Interactive 3D orbital rack of ${skills.length} verified skills. Currently focused on ${active}.`}
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={endDrag}
+          onPointerCancel={() => {
+            drag.current = null
+          }}
+        />
+      </div>
+
+      <div className="orbit-slider-row">
+        <label>
+          <span>Orbit yaw</span>
+          <input
+            aria-label="Orbit yaw"
+            type="range"
+            min="0"
+            max="359"
+            value={yawReadout}
+            onChange={(e) =>
+              setAngles((prev) => ({ ...prev, yaw: Number(e.target.value) }))
+            }
+          />
+        </label>
+        <span>Drag or select in rack</span>
+      </div>
+
+      <div className="orbit-foot">
+        <div className="orbit-active-meta">
+          <span className="orbit-active-kicker">
+            ACTIVE NODE // {activeItem?.category.toUpperCase()}
+          </span>
+          <strong>{active}</strong>
+          <small>
+            Used in {activeProjects.map((p) => p.title).join(' · ')}
+          </small>
+        </div>
+        <button
+          type="button"
+          className="orbit-filter-btn"
+          onClick={() => onSelectSkill(active)}
+        >
+          Filter projects ({activeProjects.length})
+        </button>
+      </div>
+    </div>
+  )
+}

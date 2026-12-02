@@ -8,6 +8,8 @@ import Navigation, { goToSection, onSectionLink } from './Navigation'
 import ProjectIndex from './ProjectIndex'
 import Lab, { type ExperimentId } from './Lab'
 import { About, Contact, Skills } from './Profile'
+import StackStory from './StackStory'
+import TaglineReveal from './TaglineReveal'
 
 export default function App() {
   const [filter, setFilter] = useState('')
@@ -44,7 +46,7 @@ export default function App() {
           }
         }
       },
-      { threshold: 0.15 },
+      { threshold: 0.12 },
     )
     document
       .querySelectorAll('[data-reveal]')
@@ -60,6 +62,7 @@ export default function App() {
       <Navigation />
       <main id="main" tabIndex={-1}>
         <Hero />
+        <StackStory />
         <ProjectIndex
           filter={filter}
           onFilter={setFilter}
@@ -67,6 +70,7 @@ export default function App() {
           onExperiment={showExperiment}
           onSystem={showSystem}
         />
+        <TaglineReveal />
         <Architecture active={system} onSelect={setSystem} />
         <Lab active={experiment} onSelect={setExperiment} />
         <Skills onSkill={showSkill} />

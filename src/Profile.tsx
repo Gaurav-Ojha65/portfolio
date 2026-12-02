@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Check, Copy, Plus, ArrowUpRight } from 'lucide-react'
+import { Check, Copy, Download, Plus, ArrowUpRight } from 'lucide-react'
 import { projects, mortgageSrc } from './data/projects'
 import { Brand, resumeUrl } from './Navigation'
+import SkillsOrbit, { type SkillItem } from './SkillsOrbit'
 
 const email = 'gauravojhavaranasi@gmail.com'
 const available = new Set(projects.flatMap((p) => [...p.skills]))
@@ -66,11 +67,16 @@ const skillGroups = [
     skills: ['Algorithms', 'Operating Systems', 'Computer Networks'],
   },
 ]
+
+const orbitSkills: readonly SkillItem[] = skillGroups.flatMap(
+  ({ title, skills }, groupIndex) =>
+    skills
+      .filter((skill) => available.has(skill))
+      .map((name) => ({ name, category: title, groupIndex })),
+)
+
 export function Skills({ onSkill }: { onSkill: (skill: string) => void }) {
   const [highlight, setHighlight] = useState('Python')
-  const matched = projects.filter((project) =>
-    project.skills.includes(highlight),
-  )
   return (
     <section
       id="skills"
@@ -78,118 +84,143 @@ export function Skills({ onSkill }: { onSkill: (skill: string) => void }) {
       aria-labelledby="skills-title"
       tabIndex={-1}
     >
-      <div className="wrap skill-spread">
-        <div className="profile-lead" data-reveal>
-          <h2 className="display-title" id="skills-title">
-            Skills in <br />
-            practice<span>.</span>
-          </h2>
-          <p>Select a skill to explore where I used it.</p>
-          <div className="skill-reading">
-            <span>{highlight}</span>
-            <p>{matched.map((p) => p.title).join(' · ')}</p>
+      <div className="wrap">
+        <div className="section-line" data-reveal>
+          <div>
+            <p className="overline">05 // STACK &amp; CAPABILITIES</p>
+            <h2 className="display-title" id="skills-title">
+              Skills in practice<span>.</span>
+            </h2>
           </div>
+          <p>
+            Rotate the 3D orbital rack or pick any skill below to filter the
+            verified projects that use it.
+          </p>
         </div>
-        <div className="skill-groups">
-          {skillGroups.map(({ title, skills }, i) => (
-            <details key={title} open={i === 0 ? true : undefined}>
+
+        <div className="skill-spread">
+          <div className="skill-orbit-column" data-reveal>
+            <SkillsOrbit
+              skills={orbitSkills}
+              active={highlight}
+              onFocusSkill={setHighlight}
+              onSelectSkill={onSkill}
+            />
+          </div>
+
+          <div className="skill-groups">
+            {skillGroups.map(({ title, skills }, i) => (
+              <details key={title} open={i === 0 ? true : undefined}>
+                <summary>
+                  <span className="group-title-wrap">
+                    <small>{String(i + 1).padStart(2, '0')}</small>
+                    {title}
+                  </span>
+                  <Plus size={19} aria-hidden="true" />
+                </summary>
+                <div className="map-legend" aria-hidden="true">
+                  <span>Project coverage</span>
+                  <div>
+                    {projects.map((p, n) => (
+                      <span key={p.id} title={p.title}>
+                        {String(n + 1).padStart(2, '0')}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="skill-map">
+                  {skills
+                    .filter((skill) => available.has(skill))
+                    .map((skill) => (
+                      <button
+                        key={skill}
+                        data-active={highlight === skill}
+                        onFocus={() => setHighlight(skill)}
+                        onPointerEnter={() => setHighlight(skill)}
+                        onClick={() => onSkill(skill)}
+                        aria-label={skill}
+                        title={
+                          'View ' +
+                          projects
+                            .filter((p) => p.skills.includes(skill))
+                            .map((p) => p.title)
+                            .join(', ')
+                        }
+                      >
+                        <span>{skill}</span>
+                        <span className="matrix" aria-hidden="true">
+                          {projects.map((p) => (
+                            <i
+                              key={p.id}
+                              className={p.skills.includes(skill) ? 'used' : ''}
+                            />
+                          ))}
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              </details>
+            ))}
+            <details>
               <summary>
-                {title}
+                <span className="group-title-wrap">
+                  <small>07</small>
+                  Coursework &amp; tooling
+                </span>
                 <Plus size={19} aria-hidden="true" />
               </summary>
-              <div className="map-legend" aria-hidden="true">
-                <span>Project coverage</span>
-                <div>
-                  {projects.map((p, n) => (
-                    <span key={p.id} title={p.title}>
-                      {String(n + 1).padStart(2, '0')}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="skill-map">
-                {skills
-                  .filter((skill) => available.has(skill))
-                  .map((skill) => (
-                    <button
-                      key={skill}
-                      onFocus={() => setHighlight(skill)}
-                      onPointerEnter={() => setHighlight(skill)}
-                      onClick={() => onSkill(skill)}
-                      aria-label={skill}
-                      title={
-                        'View ' +
-                        projects
-                          .filter((p) => p.skills.includes(skill))
-                          .map((p) => p.title)
-                          .join(', ')
-                      }
-                    >
-                      <span>{skill}</span>
-                      <span className="matrix" aria-hidden="true">
-                        {projects.map((p) => (
-                          <i
-                            key={p.id}
-                            className={p.skills.includes(skill) ? 'used' : ''}
-                          />
-                        ))}
-                      </span>
-                    </button>
-                  ))}
-              </div>
+              <dl className="skill-notes">
+                <dt>C and C++</dt>
+                <dd>
+                  Programming coursework.{' '}
+                  <a href="#certifications">View certificates</a>
+                </dd>
+                <dt>DBMS</dt>
+                <dd>
+                  Database Management System, Part 1 at Infosys Springboard.{' '}
+                  <a href="/certs/dbms-infosys.pdf">Open certificate</a>
+                </dd>
+                <dt>Flask</dt>
+                <dd>
+                  Listed in my <a href={resumeUrl}>résumé</a> alongside FastAPI.
+                </dd>
+                <dt>Redis</dt>
+                <dd>
+                  Configured as a service in Mortgage AI’s{' '}
+                  <a href={mortgageSrc + '.github/workflows/ci-cd.yml'}>
+                    CI workflow
+                  </a>
+                  .
+                </dd>
+                <dt>D3.js</dt>
+                <dd>
+                  Listed in the OS toolkit’s{' '}
+                  <a
+                    href={
+                      projects.find((p) => p.id === 'banker')!.repo +
+                      '/blob/b67e48f38c3c14ef8e538f43cc822af530041dfb/package.json'
+                    }
+                  >
+                    dependencies
+                  </a>
+                  . Its wait-for graph uses SVG.
+                </dd>
+              </dl>
             </details>
-          ))}
-          <details>
-            <summary>
-              Coursework & tooling <Plus size={19} />
-            </summary>
-            <dl className="skill-notes">
-              <dt>C and C++</dt>
-              <dd>
-                Programming coursework.{' '}
-                <a href="#certifications">View certificates</a>
-              </dd>
-              <dt>DBMS</dt>
-              <dd>
-                Database Management System, Part 1 at Infosys Springboard.{' '}
-                <a href="/certs/dbms-infosys.pdf">Open certificate</a>
-              </dd>
-              <dt>Flask</dt>
-              <dd>
-                Listed in my <a href={resumeUrl}>résumé</a> alongside FastAPI.
-              </dd>
-              <dt>Redis</dt>
-              <dd>
-                Configured as a service in Mortgage AI’s{' '}
-                <a href={mortgageSrc + '.github/workflows/ci-cd.yml'}>
-                  CI workflow
-                </a>
-                .
-              </dd>
-              <dt>D3.js</dt>
-              <dd>
-                Listed in the OS toolkit’s{' '}
-                <a
-                  href={
-                    projects.find((p) => p.id === 'banker')!.repo +
-                    '/blob/b67e48f38c3c14ef8e538f43cc822af530041dfb/package.json'
-                  }
-                >
-                  dependencies
-                </a>
-                . Its wait-for graph uses SVG.
-              </dd>
-            </dl>
-          </details>
-          <details>
-            <summary>
-              Currently learning <Plus size={19} />
-            </summary>
-            <p className="learning-note">
-              Kafka, Kubernetes, large language models (LLMs) and
-              retrieval-augmented generation (RAG).
-            </p>
-          </details>
+            <details>
+              <summary>
+                <span className="group-title-wrap">
+                  <small>08</small>
+                  Currently learning
+                </span>
+                <Plus size={19} aria-hidden="true" />
+              </summary>
+              <p className="learning-note">
+                Kafka, Kubernetes, large language models (LLMs) and
+                retrieval-augmented generation (RAG).
+              </p>
+            </details>
+          </div>
         </div>
       </div>
     </section>
@@ -236,16 +267,49 @@ export function About() {
     >
       <div className="wrap journey-spread">
         <div className="profile-lead" data-reveal>
-          <p className="overline">About me</p>
+          <p className="overline">06 // ABOUT &amp; DOSSIER</p>
           <h2 className="display-title" id="about-title">
             Engineering <br />
             journey<span>.</span>
           </h2>
+          <figure className="dossier-plate">
+            <div className="dossier-plate-bar">
+              <span>01 // ENGINEER</span>
+              <span>31.25° N, 75.70° E</span>
+            </div>
+            <img
+              src="/gaurav-portrait.webp"
+              alt="Gaurav Ojha portrait"
+              loading="lazy"
+            />
+            <figcaption>
+              <strong>Gaurav Ojha</strong>
+              <span>B.Tech CSE · Lovely Professional University</span>
+            </figcaption>
+          </figure>
           <p>
             I’m a third-year B.Tech CSE student at Lovely Professional
             University with an 8.47 CGPA. I’m pursuing AI/ML software
             development roles.
           </p>
+          <div className="dossier-metrics">
+            <div>
+              <strong>8.47</strong>
+              <span>University CGPA</span>
+            </div>
+            <div>
+              <strong>250+</strong>
+              <span>DSA problems</span>
+            </div>
+            <div>
+              <strong>6</strong>
+              <span>Verified builds</span>
+            </div>
+            <div>
+              <strong>9</strong>
+              <span>Credentials</span>
+            </div>
+          </div>
           <details className="interests">
             <summary>What I’m exploring</summary>
             <p>
@@ -266,13 +330,13 @@ export function About() {
                 <summary>
                   <span>{j.time}</span>
                   <strong>{j.title}</strong>
-                  <Plus size={17} />
+                  <Plus size={17} aria-hidden="true" />
                 </summary>
                 <div>
                   <p>{j.note}</p>
                   <a href={j.href} target="_blank" rel="noreferrer">
                     {j.link}
-                    <ArrowUpRight size={14} />
+                    <ArrowUpRight size={14} aria-hidden="true" />
                   </a>
                 </div>
               </details>
@@ -310,63 +374,91 @@ export function Contact() {
       aria-labelledby="contact-title"
       tabIndex={-1}
     >
-      <div className="wrap">
-        <div className="contact-row">
-          <div data-reveal>
-            <p className="contact-label">Contact</p>
-            <h2 className="display-title" id="contact-title">
-              Let’s talk<span>.</span>
-            </h2>
-          </div>
-          <div className="contact-methods">
-            <div className="email-line">
-              <a href={'mailto:' + email}>{email}</a>
-              <button aria-label="Copy email address" onClick={copyEmail}>
-                {status.startsWith('Email') ? (
-                  <Check size={18} />
-                ) : (
-                  <Copy size={18} />
-                )}
-              </button>
-            </div>
-            <p role="status" className="copy-status">
-              {status}
-            </p>
-            <details className="email-draft">
-              <summary>Compose a message</summary>
-              <div>
-                <label>
-                  Subject
-                  <input
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    maxLength={140}
-                  />
-                </label>
-                <label>
-                  Message
-                  <textarea
-                    rows={3}
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    maxLength={2000}
-                  />
-                </label>
-                <a href={draft}>Open email draft</a>
-                <small>Send it from your email app.</small>
+      <div className="contact-signal-band">
+        <div className="wrap">
+          <p className="contact-label">09 // CONTACT &amp; HIRING</p>
+          <h2 className="display-title" id="contact-title">
+            Let’s build something sharp<span>.</span>
+          </h2>
+          <div className="contact-row">
+            <div className="contact-primary" data-reveal>
+              <span className="contact-sub">Fastest way to reach me</span>
+              <div className="email-line">
+                <a href={'mailto:' + email}>{email}</a>
               </div>
-            </details>
-            <div className="social-links">
-              <a href="https://github.com/Gaurav-Ojha65">GitHub</a>
-              <a href="https://www.linkedin.com/in/gaurav-ojha18/">LinkedIn</a>
+              <div className="contact-buttons">
+                <button
+                  type="button"
+                  className="contact-action-btn"
+                  aria-label="Copy email address"
+                  onClick={copyEmail}
+                >
+                  {status.startsWith('Email') ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <Copy size={16} aria-hidden="true" />
+                  )}
+                  Copy email
+                </button>
+                <a className="contact-resume-btn" href={resumeUrl} download>
+                  Download résumé <Download size={15} aria-hidden="true" />
+                </a>
+              </div>
+              <p role="status" className="copy-status">
+                {status}
+              </p>
+              <details className="email-draft">
+                <summary>Compose a message</summary>
+                <div>
+                  <label>
+                    Subject
+                    <input
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      maxLength={140}
+                    />
+                  </label>
+                  <label>
+                    Message
+                    <textarea
+                      rows={3}
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      maxLength={2000}
+                    />
+                  </label>
+                  <a href={draft}>Open email draft</a>
+                  <small>Send it from your email app.</small>
+                </div>
+              </details>
+            </div>
+            <div className="contact-channels">
+              <a href="https://github.com/Gaurav-Ojha65">
+                <span>GitHub</span>
+                <small>@Gaurav-Ojha65</small>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+              <a href="https://www.linkedin.com/in/gaurav-ojha18/">
+                <span>LinkedIn</span>
+                <small>in/gaurav-ojha18</small>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
             </div>
           </div>
         </div>
-        <footer className="footer">
-          <Brand />
-          <span>© {new Date().getFullYear()} Gaurav Ojha</span>
-          <a href="#home">Back to top</a>
-        </footer>
+      </div>
+
+      <div className="contact-footer-wrap">
+        <div className="wrap">
+          <div className="footer-wordmark" aria-hidden="true">
+            GAURAV OJHA
+          </div>
+          <footer className="footer">
+            <Brand />
+            <span>© {new Date().getFullYear()} Gaurav Ojha</span>
+            <a href="#home">Back to top</a>
+          </footer>
+        </div>
       </div>
     </section>
   )

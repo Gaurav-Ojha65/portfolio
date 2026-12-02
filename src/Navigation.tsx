@@ -71,7 +71,7 @@ export default function Navigation() {
       smooth = enabled.matches
         ? new Lenis({
             autoRaf: true,
-            lerp: 0.15,
+            lerp: 0.14,
             smoothWheel: true,
             syncTouch: false,
             prevent: (node) => Boolean(node.closest('dialog,.work-list')),
@@ -89,6 +89,7 @@ export default function Navigation() {
   const [active, setActive] = useState('home')
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLElement>(null)
+  const bar = useRef<HTMLDivElement>(null)
   const menu = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -99,12 +100,20 @@ export default function Navigation() {
         .find(
           ([id]) =>
             (document.getElementById(id)?.getBoundingClientRect().top ??
-              Infinity) <= 126,
+              Infinity) <= 140,
         )
       const bottom =
         Math.ceil(window.scrollY + window.innerHeight) >=
         document.documentElement.scrollHeight - 2
       setActive(bottom ? 'contact' : (last?.[0] ?? 'home'))
+      const scrollable = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight,
+      )
+      const ratio = Math.max(0, Math.min(1, window.scrollY / scrollable))
+      if (bar.current) {
+        bar.current.style.transform = `scaleX(${ratio.toFixed(4)})`
+      }
       frame = 0
     }
     const schedule = () => {
@@ -152,8 +161,11 @@ export default function Navigation() {
       ref={root}
       className={'site-header' + (active === 'home' ? ' at-home' : '')}
     >
+      <div className="scroll-progress-track" aria-hidden="true">
+        <div className="scroll-progress-bar" ref={bar} />
+      </div>
       <div className="wrap header-inner">
-        <div onClick={() => setOpen(false)}>
+        <div className="brand-pill" onClick={() => setOpen(false)}>
           <Brand />
         </div>
         <nav
@@ -161,10 +173,11 @@ export default function Navigation() {
           aria-label="Primary"
           className={'site-nav' + (open ? ' is-open' : '')}
         >
-          {sections.map(([id, label]) => (
+          {sections.map(([id, label], i) => (
             <a
               key={id}
               href={'#' + id}
+              style={{ ['--nav-order' as string]: i }}
               aria-current={active === id ? 'location' : undefined}
               onClick={() => setOpen(false)}
             >
@@ -174,7 +187,7 @@ export default function Navigation() {
         </nav>
         <div className="header-tools">
           <a className="resume-link" href={resumeUrl} download>
-            Résumé <Download size={15} aria-hidden="true" />
+            Résumé <Download size={14} aria-hidden="true" />
           </a>
           <button
             className="menu-toggle"

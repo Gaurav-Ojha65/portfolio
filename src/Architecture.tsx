@@ -11,12 +11,12 @@ function HandStudy() {
   const [yaw, setYaw] = useState(-12)
   const drag = useRef<{ x: number; angle: number } | null>(null)
   const radians = (yaw * Math.PI) / 180
-  const points = handPoints.map(([x, y, z]) => [
-    175 +
-      ((x - 0.3) * Math.cos(radians) + (z + 0.06) * Math.sin(radians)) * 500,
-    120 + (y - 0.52) * 455,
-    -(x - 0.3) * Math.sin(radians) + (z + 0.06) * Math.cos(radians),
-  ])
+  const points = handPoints.map(([x, y, z]) => {
+    const rx = (x - 0.3) * Math.cos(radians) + (z + 0.06) * Math.sin(radians)
+    const rz = -(x - 0.3) * Math.sin(radians) + (z + 0.06) * Math.cos(radians)
+    const persp = 1 / (1 - rz * 1.1)
+    return [175 + rx * 500 * persp, 120 + (y - 0.52) * 455 * persp, rz]
+  })
   const fingers = [
     [0, 1, 2, 3, 4],
     [0, 5, 6, 7, 8],
@@ -57,6 +57,10 @@ function HandStudy() {
           drag.current = null
         }}
       >
+        <g opacity="0.16" stroke="#85a2ad" strokeWidth="0.7" fill="none">
+          <ellipse cx="175" cy="212" rx="115" ry="18" />
+          <line x1="60" y1="212" x2="290" y2="212" strokeDasharray="3 4" />
+        </g>
         {fingers.map((chain, i) => (
           <polyline
             key={i}
@@ -72,7 +76,7 @@ function HandStudy() {
             key={i}
             cx={x}
             cy={y}
-            r={i === 0 || i === 8 ? 4.7 : 3.1}
+            r={i === 0 || i === 8 ? 4.9 : 3.2}
             fill={i === 0 || i === 8 ? '#f1c784' : '#e1efef'}
             stroke="#223743"
             strokeWidth={1 + Math.max(0, z) * 3}
@@ -292,9 +296,12 @@ export default function Architecture({
     >
       <div className="wrap">
         <div className="section-line" data-reveal>
-          <h2 className="display-title" id="systems-title">
-            System studies<span>.</span>
-          </h2>
+          <div>
+            <p className="overline">03 // SYSTEM STUDIES</p>
+            <h2 className="display-title" id="systems-title">
+              System studies<span>.</span>
+            </h2>
+          </div>
           <p>Explore the decisions inside four projects.</p>
         </div>
         <div

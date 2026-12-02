@@ -13,7 +13,7 @@ void main() {
   at = uv;
   vec4 sampleColor = texture(photo, uv);
   tone = dot(sampleColor.rgb, vec3(.2126,.7152,.0722));
-  vec3 p = vec3((uv.x-.5)*1.88,(.5-uv.y)*1.9,(tone-.36)*pose.x*.52);
+  vec3 p = vec3((uv.x-.5)*1.88,(.5-uv.y)*1.9,(tone-.36)*pose.x*.56);
   float cy=cos(pose.y), sy=sin(pose.y), cx=cos(pose.z), sx=sin(pose.z);
   p = vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy);
   p = vec3(p.x,p.y*cx-p.z*sx,p.y*sx+p.z*cx);
@@ -30,15 +30,21 @@ void main() {
   vec4 source = texture(photo,at);
   if (source.a < .025) discard;
   float y = dot(source.rgb,vec3(.2126,.7152,.0722));
-  vec3 silver = mix(vec3(.032,.075,.12),vec3(.93,.94,.91),smoothstep(.012,.94,y));
-  vec3 photographic = mix(silver,source.rgb,.45);
-  float band = at.y*113.+(tone-.4)*7.;
+  float rightSample = dot(texture(photo, min(at + vec2(.006, 0.), .999)).rgb, vec3(.2126,.7152,.0722));
+  float downSample = dot(texture(photo, min(at + vec2(0., .006), .999)).rgb, vec3(.2126,.7152,.0722));
+  float reliefEdge = clamp(abs(y - rightSample) * 4.5 + abs(y - downSample) * 4.5, 0., 1.);
+  vec3 silver = mix(vec3(.028,.062,.098), vec3(.94,.95,.91), smoothstep(.012,.94,y));
+  vec3 photographic = mix(silver, source.rgb, .56);
+  float band = at.y*118.+(tone-.4)*7.5;
   float dist = abs(fract(band+.5)-.5);
-  float ink = 1.-smoothstep(.065,.065+max(fwidth(band),.10),dist);
-  vec3 printColor = mix(vec3(.065,.12,.18)+y*.19, mix(vec3(.30,.46,.60),vec3(1.,.91,.72),y),ink);
+  float ink = 1.-smoothstep(.062,.062+max(fwidth(band),.10),dist);
+  vec3 amberGlow = vec3(.93,.75,.47) * reliefEdge * .55;
+  vec3 printColor = mix(vec3(.055,.10,.15)+y*.18, mix(vec3(.28,.44,.58), vec3(1.,.90,.70), y), ink) + amberGlow;
   float edge = smoothstep(1.01-pose.x*1.22,1.12-pose.x*1.22,at.x);
-  float fade = (1.-smoothstep(.64,.99,at.y)) * source.a;
-  outColor = vec4(mix(photographic,printColor,edge),fade);
+  float rim = smoothstep(.18, .92, abs(at.x - .5) * 1.45) * pose.x * .22 * reliefEdge;
+  vec3 litPhoto = photographic + vec3(.93,.75,.47) * rim;
+  float fade = (1.-smoothstep(.65,.99,at.y)) * source.a;
+  outColor = vec4(mix(litPhoto, printColor, edge), fade);
 }`
 
 export type ReliefFrame = { amount: number; yaw: number; pitch: number }

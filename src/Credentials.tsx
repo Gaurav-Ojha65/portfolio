@@ -165,9 +165,12 @@ export default function Credentials() {
     >
       <div className="wrap">
         <div className="section-line" data-reveal>
-          <h2 className="display-title" id="certs-title">
-            Credentials<span>.</span>
-          </h2>
+          <div>
+            <p className="overline">08 // VERIFIED DOCUMENTS</p>
+            <h2 className="display-title" id="certs-title">
+              Credentials<span>.</span>
+            </h2>
+          </div>
           <p>Certificates from my coursework and training.</p>
         </div>
         <div className="credentials-spread">
