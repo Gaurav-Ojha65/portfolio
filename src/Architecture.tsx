@@ -171,32 +171,42 @@ function Walkthrough({ id }: { id: SystemId }) {
                 const [x, y] = system.steps[a].at,
                   [tx, ty] = system.steps[b].at
                 const active = index === a || index === b
+                const d =
+                  Math.abs(y - ty) < 1
+                    ? 'M ' + x + ' ' + y + ' L ' + tx + ' ' + ty
+                    : 'M ' +
+                      x +
+                      ' ' +
+                      y +
+                      ' C ' +
+                      x +
+                      ' ' +
+                      (y + ty) / 2 +
+                      ' ' +
+                      tx +
+                      ' ' +
+                      (y + ty) / 2 +
+                      ' ' +
+                      tx +
+                      ' ' +
+                      ty
                 return (
-                  <path
-                    key={i}
-                    d={
-                      Math.abs(y - ty) < 1
-                        ? 'M ' + x + ' ' + y + ' L ' + tx + ' ' + ty
-                        : 'M ' +
-                          x +
-                          ' ' +
-                          y +
-                          ' C ' +
-                          x +
-                          ' ' +
-                          (y + ty) / 2 +
-                          ' ' +
-                          tx +
-                          ' ' +
-                          (y + ty) / 2 +
-                          ' ' +
-                          tx +
-                          ' ' +
-                          ty
-                    }
-                    className={active ? 'path-active' : ''}
-                    vectorEffect="non-scaling-stroke"
-                  />
+                  <g key={i}>
+                    <path
+                      d={d}
+                      className={active ? 'path-active' : ''}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    {active && (
+                      <circle r="1.4" className="flow-orb">
+                        <animateMotion
+                          dur="2.1s"
+                          repeatCount="indefinite"
+                          path={d}
+                        />
+                      </circle>
+                    )}
+                  </g>
                 )
               })}
             </svg>

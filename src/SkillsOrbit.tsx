@@ -38,17 +38,17 @@ function projectNodes(
   const sy = Math.sin(yawRad)
   const cx = Math.cos(pitchRad)
   const sx = Math.sin(pitchRad)
-  const radius = Math.min(width, height) * 0.37
+  const radius = Math.min(width, height) * 0.41
   const centerX = width / 2
   const centerY = height / 2
 
-  return skills
+  const raw = skills
     .map((item, i) => {
       const y = 1 - (i / Math.max(1, skills.length - 1)) * 2
       const r = Math.sqrt(Math.max(0, 1 - y * y))
       const theta = goldenAngle * i
       const x0 = Math.cos(theta) * r * radius
-      const y0 = y * radius * 0.88
+      const y0 = y * radius * 0.85
       const z0 = Math.sin(theta) * r * radius
 
       const x1 = x0 * cy + z0 * sy
@@ -56,7 +56,7 @@ function projectNodes(
       const y2 = y0 * cx - z1 * sx
       const z2 = y0 * sx + z1 * cx
 
-      const scale = 380 / (380 - z2)
+      const scale = 440 / (440 - z2)
       return {
         ...item,
         px: centerX + x1 * scale,
@@ -67,6 +67,26 @@ function projectNodes(
       }
     })
     .sort((a, b) => a.z - b.z)
+
+  // Declutter front-facing pills so labels never crowd or overlap in the middle of the sphere.
+  const front = raw.filter((n) => n.z > -8)
+  for (let pass = 0; pass < 5; pass++) {
+    for (let i = 0; i < front.length; i++) {
+      for (let j = i + 1; j < front.length; j++) {
+        const a = front[i]
+        const b = front[j]
+        const dx = Math.abs(a.px - b.px)
+        const dy = b.py - a.py
+        if (dx < 96 && Math.abs(dy) < 28) {
+          const push = (28 - Math.abs(dy)) * 0.42
+          const sign = dy >= 0 ? 1 : -1
+          a.py -= sign * push
+          b.py += sign * push
+        }
+      }
+    }
+  }
+  return raw
 }
 
 export default function SkillsOrbit({
@@ -212,8 +232,25 @@ export default function SkillsOrbit({
     for (const node of nodes) {
       const isSelected = node.name === active
       const isHover = node.name === hovered
-      const depthAlpha = Math.max(0.28, Math.min(1, (node.z + 140) / 245))
-      const fontSize = Math.round(isSelected ? 12 : 9.5 + node.scale * 1.8)
+      const showPill = isSelected || isHover || node.z > -8
+
+      if (!showPill) {
+        const backAlpha = Math.max(0.24, Math.min(0.65, (node.z + 180) / 180))
+        ctx.save()
+        ctx.globalAlpha = backAlpha
+        ctx.fillStyle = node.accent
+        ctx.beginPath()
+        ctx.arc(node.px, node.py, 4, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'
+        ctx.lineWidth = 1
+        ctx.stroke()
+        ctx.restore()
+        continue
+      }
+
+      const depthAlpha = Math.max(0.62, Math.min(1, (node.z + 110) / 210))
+      const fontSize = Math.round(isSelected ? 12 : 9.5 + node.scale * 1.6)
       ctx.font = `${isSelected ? 650 : 530} ${fontSize}px Geist, system-ui, sans-serif`
       const textWidth = ctx.measureText(node.name).width
       const pillW = textWidth + 24
@@ -230,13 +267,13 @@ export default function SkillsOrbit({
         ? '#edbf77'
         : isHover
           ? 'rgba(30, 46, 59, 0.96)'
-          : 'rgba(13, 21, 28, 0.9)'
+          : 'rgba(13, 21, 28, 0.92)'
       ctx.fill()
       ctx.strokeStyle = isSelected
         ? '#edbf77'
         : isHover
           ? 'rgba(237, 191, 119, 0.7)'
-          : 'rgba(255, 255, 255, 0.18)'
+          : 'rgba(255, 255, 255, 0.2)'
       ctx.lineWidth = 1
       ctx.stroke()
 
@@ -317,9 +354,9 @@ export default function SkillsOrbit({
       }}
     >
       <div className="orbit-hud">
-        <span>ORBITAL RACK // {String(skills.length).padStart(2, '0')} TOOLS</span>
+        <span>Capability sphere · {skills.length} verified tools</span>
         <span>
-          YAW {String(yawReadout).padStart(3, '0')}° · PITCH {pitchReadout}°
+          {yawReadout}° / {pitchReadout}°
         </span>
       </div>
 
@@ -357,9 +394,7 @@ export default function SkillsOrbit({
 
       <div className="orbit-foot">
         <div className="orbit-active-meta">
-          <span className="orbit-active-kicker">
-            ACTIVE NODE // {activeItem?.category.toUpperCase()}
-          </span>
+          <span className="orbit-active-kicker">{activeItem?.category}</span>
           <strong>{active}</strong>
           <small>
             Used in {activeProjects.map((p) => p.title).join(' · ')}

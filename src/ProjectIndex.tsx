@@ -27,13 +27,14 @@ const themes: Record<string, string> = {
 }
 
 const projectHighlights: Record<string, readonly string[]> = {
-  civic: ['83.80% Macro Acc', '12,726 Val Splits', 'HTTP 409 Locking'],
+  civic: ['83.80% Validation Accuracy', '0.7453 Macro-F1', 'HTTP 409 Locking'],
   mortgage: ['0.9438 ROC AUC', 'SHAP + Fairlearn', '10k Monte Carlo'],
   asl: ['21 XYZ Landmarks', '63 Norm Features', 'WebSocket Speech'],
   aws: ['2-AZ VPC', 'Terraform IaC', 'Ansible + Bastion'],
   college: ['Next.js + Express', 'PostgreSQL', 'JWT Shortlists'],
   banker: ['Banker Safety Trace', 'Wait-For Graph', '4 Page Policies'],
 }
+const priorityIds = new Set(['civic', 'mortgage', 'asl'])
 
 type Companion = 'banker' | 'routing'
 const companions: Partial<Record<string, { id: Companion; action: string }>> = {
@@ -75,6 +76,7 @@ function Screenshot({ project }: { project: Project }) {
         src={display.current.image}
         alt={display.current.imageAlt}
         decoding="async"
+        fetchPriority="low"
         className="preview-image"
         onAnimationEnd={() =>
           setDisplay((before) =>
@@ -265,6 +267,7 @@ export default function ProjectIndex({
       : false,
   )
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const cardRefs = useRef<(HTMLElement | null)[]>([])
 
   const visible = projects.filter(
     (p) => !filter || p.category === filter || p.skills.includes(filter),
@@ -327,6 +330,13 @@ export default function ProjectIndex({
       if (fill) {
         fill.style.transform = `scaleX(${Math.max(0.08, ratio).toFixed(4)})`
       }
+      const exactIdx = ratio * Math.max(0, visible.length - 1)
+      cardRefs.current.forEach((card, i) => {
+        if (!card) return
+        const dist = Math.abs(i - exactIdx)
+        const focus = Math.max(0, 1 - dist * 0.78)
+        card.style.setProperty('--card-focus', focus.toFixed(3))
+      })
       if (
         visibleInScreen &&
         performance.now() > programmaticScrollUntil.current &&
@@ -509,10 +519,25 @@ export default function ProjectIndex({
             {isMobile ? (
               <div className="wrap mobile-showcase" id="work-preview">
                 <article className="showcase-card is-active">
-                  <div className="card-media-wrap">
-                    <span className="card-badge" aria-hidden="true">
-                      {globalIndex(active)} / 06
+                  <div className="card-header-strip">
+                    <span className="card-index-meta">
+                      {globalIndex(active)} / 06 · {active.category}
                     </span>
+                    <div className="card-quick-links">
+                      {priorityIds.has(active.id) && (
+                        <span className="card-flagship">Featured</span>
+                      )}
+                      <a href={active.repo} target="_blank" rel="noreferrer">
+                        GitHub <ArrowUpRight size={12} aria-hidden="true" />
+                      </a>
+                      {active.live && (
+                        <a href={active.live} target="_blank" rel="noreferrer">
+                          Live <ArrowUpRight size={12} aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                  <div className="card-media-wrap">
                     <button
                       className={'preview-surface ' + themes[active.id]}
                       aria-label={'Open ' + active.title + ' case study'}
@@ -553,10 +578,8 @@ export default function ProjectIndex({
                   <div className="card-body">
                     <div className="card-title-row">
                       <h3>{active.title}</h3>
-                      <span>{active.category}</span>
+                      <p className="card-subtitle">{active.subtitle}</p>
                     </div>
-                    <p className="card-subtitle">{active.subtitle}</p>
-                    <p className="card-desc">{active.description}</p>
                     <div className="project-highlights">
                       {(projectHighlights[active.id] ?? []).map((item) => (
                         <span key={item}>{item}</span>
@@ -602,22 +625,30 @@ export default function ProjectIndex({
             ) : (
               <div className="work-viewport" ref={viewportRef} id="work-preview">
                 <div className="work-track" ref={trackRef}>
-                  {visible.map((p) => {
+                  {visible.map((p, i) => {
                     const isActive = p.id === active.id
                     return (
                       <article
                         key={p.id}
+                        ref={(el) => {
+                          cardRefs.current[i] = el
+                        }}
                         className={
-                          'showcase-card' + (isActive ? ' is-active' : '')
+                          'showcase-card' +
+                          (isActive ? ' is-active' : '') +
+                          (priorityIds.has(p.id) ? ' is-priority' : '')
                         }
                       >
-                        <div className="card-media-wrap">
-                          <span className="card-badge" aria-hidden="true">
-                            {globalIndex(p)} / 06
+                        <div className="card-header-strip">
+                          <span className="card-index-meta">
+                            {globalIndex(p)} / 06 · {p.category}
                           </span>
                           <div className="card-quick-links">
+                            {priorityIds.has(p.id) && (
+                              <span className="card-flagship">Featured</span>
+                            )}
                             <a href={p.repo} target="_blank" rel="noreferrer">
-                              Code <ArrowUpRight size={12} aria-hidden="true" />
+                              GitHub <ArrowUpRight size={12} aria-hidden="true" />
                             </a>
                             {p.live && (
                               <a href={p.live} target="_blank" rel="noreferrer">
@@ -626,6 +657,8 @@ export default function ProjectIndex({
                               </a>
                             )}
                           </div>
+                        </div>
+                        <div className="card-media-wrap">
                           <button
                             className={
                               (isActive ? 'preview-surface ' : 'card-surface ') +
@@ -643,10 +676,8 @@ export default function ProjectIndex({
                         <div className="card-body">
                           <div className="card-title-row">
                             <h3>{p.title}</h3>
-                            <span>{p.category}</span>
+                            <p className="card-subtitle">{p.subtitle}</p>
                           </div>
-                          <p className="card-subtitle">{p.subtitle}</p>
-                          <p className="card-desc">{p.description}</p>
                           <div className="card-bottom-row">
                             <div className="project-highlights">
                               {(projectHighlights[p.id] ?? []).map((item) => (

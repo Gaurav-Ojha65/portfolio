@@ -295,7 +295,7 @@ function renderPlateTextures(): HTMLCanvasElement[] {
 
     // Right metric readout cards
     const cards = [
-      { k: 'NLP MACRO ACC', v: '83.80%', fill: 0.84 },
+      { k: 'VALIDATION ACC · 0.7453 F1', v: '83.80%', fill: 0.84 },
       { k: 'LANDMARK GRAPH', v: '21 XYZ', fill: 0.91 },
       { k: 'FAIRNESS AUDIT', v: 'SHAP + LIME', fill: 0.78 },
     ]
@@ -744,14 +744,15 @@ export default function StackScene3D({
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const textures = renderPlateTextures()
+    let textures: HTMLCanvasElement[] | null = null
+    const getTextures = () => textures ?? (textures = renderPlateTextures())
     const packets = createPackets()
     const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     let width = 0
     let height = 0
     let dpr = 1
-    let visible = true
+    let visible = false
     let raf = 0
     let lastTs = performance.now()
 
@@ -1092,7 +1093,7 @@ export default function StackScene3D({
         // Project crisp 960x600 telemetry canvas texture onto perspective surface
         drawProjectedTexture(
           ctx,
-          textures[idx],
+          getTextures()[idx],
           yTop,
           cam,
           isActive ? 0.98 : 0.62 + focusStrength * 0.25 + st.hoverSmooth[idx] * 0.18
@@ -1207,18 +1208,22 @@ export default function StackScene3D({
           raf = window.requestAnimationFrame(renderFrame)
         }
       },
-      { threshold: 0.02 }
+      { threshold: 0.01, rootMargin: '400px 0px' }
     )
 
     const ro = new ResizeObserver(() => {
       resize()
-      window.cancelAnimationFrame(raf)
-      raf = window.requestAnimationFrame(renderFrame)
+      if (visible) {
+        window.cancelAnimationFrame(raf)
+        raf = window.requestAnimationFrame(renderFrame)
+      }
     })
 
     resize()
     observer.observe(host)
     ro.observe(host)
+    // Draw a crisp initial frame after mount for full-page screenshots even when scrolled at top;
+    // continuous particle/orbit rAF loop remains gated on `visible` via IntersectionObserver.
     raf = window.requestAnimationFrame(renderFrame)
 
     return () => {

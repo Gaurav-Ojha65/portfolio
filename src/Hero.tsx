@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { resumeUrl } from './Navigation'
-import { ArrowDown, ArrowDownRight, MoveHorizontal } from 'lucide-react'
+import { ArrowDown, MoveHorizontal } from 'lucide-react'
 import {
   createPortraitRenderer,
   portraitOutline,
@@ -181,37 +181,20 @@ export default function Hero() {
     >
       <div className="hero-grid-bg" aria-hidden="true" />
       <div className="hero-pin">
-        <div className="wrap hero-telemetry">
-          <p className="identity">
-            <span className="status-beacon" aria-hidden="true" />
-            AI/ML &amp; software engineering
-          </p>
-          <span className="telemetry-pill">
-            LPU B.Tech CSE · 8.47 CGPA · 6 Shipped Systems
-          </span>
-          <span className="telemetry-loc">Punjab, India</span>
-        </div>
-
         <div className="wrap hero-layout">
           <div className="hero-copy">
+            <p className="hero-eyebrow">
+              AI/ML &amp; Software Engineer · 6 Engineering Projects
+            </p>
             <h1 id="intro-name">
               <span className="name-line">Gaurav</span>{' '}
               <span className="name-line last-name">
-                <span className="name-framed">
-                  <span className="frame-measure" aria-hidden="true">
-                    126×142 · 3D MESH
-                  </span>
-                  Ojha
-                </span>
-                <span className="signature-period">.</span>
+                Ojha<span className="signature-period">.</span>
               </span>
             </h1>
             <p className="intro">
-              I build machine learning systems, the backend services that run
-              them and the cloud infrastructure they rely on.
-            </p>
-            <p className="hero-proof-strip">
-              83.80% NLP triage · 0.9438 ROC AUC · 2-AZ Terraform IaC
+              B.Tech CSE undergraduate building calibrated ML pipelines, Spring
+              Boot &amp; FastAPI services, and reproducible AWS infrastructure.
             </p>
             <div className="hero-actions">
               <a className="solid-link" href="#projects">
@@ -219,34 +202,6 @@ export default function Hero() {
               </a>
               <a className="quiet-link" href="#experiments">
                 Visit experiments
-              </a>
-              <a
-                className="orbit-badge"
-                href="#stack-story"
-                aria-label="Scroll to architecture layers"
-              >
-                <svg viewBox="0 0 100 100" aria-hidden="true">
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="44"
-                    fill="none"
-                    stroke="rgba(237, 191, 119, 0.48)"
-                    strokeWidth="1.5"
-                    strokeDasharray="4 6"
-                  />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="35"
-                    fill="none"
-                    stroke="rgba(244, 242, 236, 0.24)"
-                    strokeWidth="1"
-                  />
-                </svg>
-                <span>
-                  <ArrowDownRight size={16} aria-hidden="true" />
-                </span>
               </a>
             </div>
             <div className="hero-resources" aria-label="Profile links">
@@ -271,18 +226,7 @@ export default function Hero() {
               requestFrame.current()
             }}
           >
-            <div className="portrait-reticle" aria-hidden="true">
-              <i className="corner tl" />
-              <i className="corner tr" />
-              <i className="corner bl" />
-              <i className="corner br" />
-              <span className="reticle-label">
-                01 // PORTRAIT RELIEF
-              </span>
-              <span className="reticle-coord">
-                {mode === 'photo' ? '2D SOURCE' : 'YAW ' + rotation + '°'}
-              </span>
-            </div>
+            <div className="portrait-halo" aria-hidden="true" />
             <div
               className={'portrait-art' + (ready ? ' is-ready' : '')}
               ref={surface}
@@ -308,26 +252,12 @@ export default function Hero() {
                   <clipPath id="photograph-edge">
                     <path d={portraitOutline} />
                   </clipPath>
-                  <linearGradient id="photograph-fade" x2="0" y2="1">
-                    <stop offset=".7" stopColor="white" />
-                    <stop offset="1" stopColor="black" />
-                  </linearGradient>
-                  <mask id="photograph-mask">
-                    <rect
-                      x="72"
-                      y="19"
-                      width="255"
-                      height="286"
-                      fill="url(#photograph-fade)"
-                    />
-                  </mask>
                 </defs>
                 <image
                   href="/gaurav-portrait.webp"
                   width="463"
                   height="317"
                   clipPath="url(#photograph-edge)"
-                  mask="url(#photograph-mask)"
                 />
               </svg>
             </div>
@@ -380,20 +310,6 @@ export default function Hero() {
               ) : null}
             </figcaption>
           </figure>
-        </div>
-
-        <div className="wrap hero-foot">
-          <span>Drag portrait or switch relief modes</span>
-          <span>
-            Portrait study <i aria-hidden="true" />{' '}
-            {mode === 'relief'
-              ? 'Brightness mapped to height'
-              : mode === 'photo'
-                ? 'Original photograph'
-                : reduced
-                  ? 'Photograph and relief'
-                  : 'Scroll to reveal depth'}
-          </span>
         </div>
       </div>
     </section>

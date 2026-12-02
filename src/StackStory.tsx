@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import StackScene3D from './StackScene3D'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+const StackScene3D = lazy(() => import('./StackScene3D'))
 
 type StackLayer = {
   code: string
@@ -17,7 +17,12 @@ const layers: readonly StackLayer[] = [
     title: 'The models.',
     summary:
       'Predictive pipelines, fairness auditing and real time landmark inference backed by held out evaluation splits.',
-    metrics: ['0.9438 ROC AUC', '83.80% NLP Acc', '21 XYZ Landmarks'],
+    metrics: [
+      '0.9438 ROC AUC',
+      '83.80% Validation Accuracy',
+      '0.7453 Macro-F1',
+      '21 XYZ Landmarks',
+    ],
     tools: [
       'PyTorch',
       'MediaPipe',
@@ -197,12 +202,14 @@ export default function StackStory() {
           </div>
 
           <div className="stack-stage">
-            <StackScene3D
-              layers={layers}
-              active={active}
-              progress={progress}
-              onSelect={selectLayer}
-            />
+            <Suspense fallback={<div className="stack-canvas-host" aria-hidden="true" />}>
+              <StackScene3D
+                layers={layers}
+                active={active}
+                progress={progress}
+                onSelect={selectLayer}
+              />
+            </Suspense>
           </div>
         </div>
 

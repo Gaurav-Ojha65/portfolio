@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   ChevronDown,
   ChevronLeft,
@@ -70,8 +70,7 @@ const certificates = [
   },
 ]
 type Credential = (typeof certificates)[number]
-const preview = (c: Credential) =>
-  '/certs/previews/' + c.file.split('.')[0] + '.webp'
+const CertificateMat = lazy(() => import('./CertificateMat'))
 function DocumentLinks({ doc }: { doc: Credential }) {
   return (
     <div className="document-links">
@@ -91,6 +90,8 @@ function DocumentLinks({ doc }: { doc: Credential }) {
     </div>
   )
 }
+const preview = (c: Credential) =>
+  '/certs/previews/' + c.file.split('.')[0] + '.webp'
 function Viewer({ doc, close }: { doc: Credential; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -180,12 +181,13 @@ export default function Credentials() {
               onClick={() => setOpen(true)}
               aria-label={'Enlarge ' + selected.name + ' certificate'}
             >
-              <img
-                key={selected.file}
-                src={preview(selected)}
-                alt={selected.name + ' certificate awarded to Gaurav Ojha'}
-                loading="lazy"
-              />
+              <Suspense fallback={null}>
+                <CertificateMat
+                  key={selected.file}
+                  src={preview(selected)}
+                  alt={selected.name + ' certificate awarded to Gaurav Ojha'}
+                />
+              </Suspense>
               <span>
                 <Maximize2 size={15} /> Enlarge
               </span>
@@ -211,7 +213,10 @@ export default function Credentials() {
                 aria-pressed={i === index}
                 onClick={() => setIndex(i)}
               >
-                <span>{c.name}</span>
+                <span className="cert-row-title">
+                  <b>{String(i + 1).padStart(2, '0')}</b>
+                  {c.name}
+                </span>
                 <small>{c.issuer}</small>
               </button>
             ))}

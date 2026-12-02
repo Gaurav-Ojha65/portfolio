@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import Lenis from 'lenis'
+import type Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import { Download, Menu, X } from 'lucide-react'
 
@@ -66,21 +66,25 @@ export default function Navigation() {
     const enabled = matchMedia(
       '(pointer:fine) and (prefers-reduced-motion:no-preference)',
     )
-    function sync() {
+    let cancelled = false
+    async function sync() {
       smooth?.destroy()
-      smooth = enabled.matches
-        ? new Lenis({
-            autoRaf: true,
-            lerp: 0.14,
-            smoothWheel: true,
-            syncTouch: false,
-            prevent: (node) => Boolean(node.closest('dialog,.work-list')),
-          })
-        : undefined
+      smooth = undefined
+      if (!enabled.matches) return
+      const { default: LenisCtor } = await import('lenis')
+      if (cancelled || !enabled.matches) return
+      smooth = new LenisCtor({
+        autoRaf: true,
+        lerp: 0.14,
+        smoothWheel: true,
+        syncTouch: false,
+        prevent: (node) => Boolean(node.closest('dialog,.work-list')),
+      })
     }
-    sync()
+    void sync()
     enabled.addEventListener('change', sync)
     return () => {
+      cancelled = true
       enabled.removeEventListener('change', sync)
       smooth?.destroy()
       smooth = undefined
@@ -100,7 +104,7 @@ export default function Navigation() {
         .find(
           ([id]) =>
             (document.getElementById(id)?.getBoundingClientRect().top ??
-              Infinity) <= 140,
+              Infinity) <= 160,
         )
       const bottom =
         Math.ceil(window.scrollY + window.innerHeight) >=

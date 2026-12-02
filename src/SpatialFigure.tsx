@@ -8,10 +8,10 @@ type Column = {
 }
 type Vertex = [number, number, number]
 type Material = readonly [string, string, string]
-const stone: Material = ['#9fbbc5', '#75919d', '#526b7a']
-const clay: Material = ['#f1cc8c', '#b88a43', '#8b632d']
-const deck: Material = ['#c3d1ce', '#a3b3b6', '#869ba0']
-const cool: Material = ['#a5bec1', '#708e99', '#4b6c7c']
+const stone: Material = ['#a7c3cf', '#6b8d9c', '#45606e']
+const clay: Material = ['#f5d296', '#d69d46', '#946722']
+const deck: Material = ['#2d414e', '#1c2b35', '#121d24']
+const cool: Material = ['#8ac4de', '#558ba6', '#33596d']
 
 export default function SpatialFigure({
   columns,

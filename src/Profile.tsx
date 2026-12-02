@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Check, Copy, Download, Plus, ArrowUpRight } from 'lucide-react'
 import { projects, mortgageSrc } from './data/projects'
 import { Brand, resumeUrl } from './Navigation'
-import SkillsOrbit, { type SkillItem } from './SkillsOrbit'
+import type { SkillItem } from './SkillsOrbit'
+
+const SkillsOrbit = lazy(() => import('./SkillsOrbit'))
 
 const email = 'gauravojhavaranasi@gmail.com'
 const available = new Set(projects.flatMap((p) => [...p.skills]))
@@ -100,12 +102,14 @@ export function Skills({ onSkill }: { onSkill: (skill: string) => void }) {
 
         <div className="skill-spread">
           <div className="skill-orbit-column" data-reveal>
-            <SkillsOrbit
-              skills={orbitSkills}
-              active={highlight}
-              onFocusSkill={setHighlight}
-              onSelectSkill={onSkill}
-            />
+            <Suspense fallback={<div className="orbit-rack" style={{ minHeight: 420 }} />}>
+              <SkillsOrbit
+                skills={orbitSkills}
+                active={highlight}
+                onFocusSkill={setHighlight}
+                onSelectSkill={onSkill}
+              />
+            </Suspense>
           </div>
 
           <div className="skill-groups">
@@ -231,6 +235,7 @@ const journey = [
   {
     time: 'August 2024 – present',
     title: 'B.Tech in Computer Science and Engineering',
+    sub: 'Lovely Professional University · Phagwara, Punjab · 8.47 CGPA',
     note: 'Lovely Professional University, Phagwara, Punjab. Current CGPA is 8.47.',
     href: resumeUrl,
     link: 'Read résumé',
@@ -238,6 +243,7 @@ const journey = [
   {
     time: 'March 2025',
     title: 'Cloud foundations',
+    sub: 'Core cloud architecture & service models',
     note: 'A first course in cloud computing, followed by hands-on infrastructure work.',
     href: '/certs/cloud-fundamentals.png',
     link: 'View certificate',
@@ -245,6 +251,7 @@ const journey = [
   {
     time: 'June – July 2026',
     title: 'Cloud engineering at CipherSchools',
+    sub: 'Two-zone AWS VPC provisioned with Terraform & Ansible',
     note: 'I provisioned a two-zone AWS application with Terraform and configured it with Ansible. CipherSchools issued my course completion certificate in August.',
     href: '/certs/cipher-devops.pdf',
     link: 'View training certificate',
@@ -252,6 +259,7 @@ const journey = [
   {
     time: 'School education',
     title: 'Before university',
+    sub: 'Intermediate 72.8% (Varanasi) · Matriculation 88% (Arrah)',
     note: 'Little Flower House, Varanasi · Intermediate, March 2023 – May 2024, 72.8%. Vivekanad Public School, Arrah · Matriculation, March 2021 – May 2022, 88%.',
     href: resumeUrl,
     link: 'Read education record',
@@ -273,14 +281,11 @@ export function About() {
             journey<span>.</span>
           </h2>
           <figure className="dossier-plate">
-            <div className="dossier-plate-bar">
-              <span>01 // ENGINEER</span>
-              <span>31.25° N, 75.70° E</span>
-            </div>
             <img
               src="/gaurav-portrait.webp"
               alt="Gaurav Ojha portrait"
-              loading="lazy"
+              loading="eager"
+              decoding="async"
             />
             <figcaption>
               <strong>Gaurav Ojha</strong>
@@ -303,7 +308,7 @@ export function About() {
             </div>
             <div>
               <strong>6</strong>
-              <span>Verified builds</span>
+              <span>Projects</span>
             </div>
             <div>
               <strong>9</strong>
@@ -330,6 +335,7 @@ export function About() {
                 <summary>
                   <span>{j.time}</span>
                   <strong>{j.title}</strong>
+                  <small className="journey-sub">{j.sub}</small>
                   <Plus size={17} aria-hidden="true" />
                 </summary>
                 <div>

@@ -62,7 +62,7 @@ export default function Achievements() {
         </div>
         <div className="milestone-list">
           {milestones.map((m, i) => (
-            <details key={m.title} data-reveal>
+            <details key={m.title} data-reveal open={i === 0 ? true : undefined}>
               <summary>
                 <span className="milestone-meta">
                   <b>{String(i + 1).padStart(2, '0')}</b>
