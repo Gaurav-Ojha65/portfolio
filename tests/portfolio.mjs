@@ -27,7 +27,7 @@ async function visit(context) {
   await page.evaluate(() => document.fonts.ready)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page
-    .locator('.project-preview img')
+    .locator('.preview-image')
     .evaluateAll((images) => Promise.all(images.map((img) => img.decode())))
   return page
 }
@@ -70,61 +70,168 @@ async function fits(page, width) {
 
 try {
   const desktop = await browser.newContext({
-    viewport: { width: 1440, height: 1120 },
+    viewport: { width: 1440, height: 1000 },
     reducedMotion: 'reduce',
     permissions: ['clipboard-read', 'clipboard-write'],
   })
-  const page = await visit(desktop)
-  await fits(page, 1440)
-  await page.screenshot({ path: path.join(output, 'desktop.png') })
-  await page.screenshot({
-    path: path.join(output, 'desktop-full.png'),
-    fullPage: true,
+  const mobile = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
   })
-  await audit(page, 'Desktop homepage')
-  const input = page.getByRole('button', { name: 'Input 1', exact: true })
-  const networkBefore = await page.locator('.neural-readout output').innerText()
-  await input.focus()
-  await page.keyboard.press('Space')
-  await expect(input).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.locator('.neural-readout output')).not.toHaveText(
-    networkBefore,
-  )
-  checks.push('Neural network toggles and recomputes its output')
-  await expect(page.locator('.project-card')).toHaveCount(4)
-  await page.getByRole('button', { name: 'View all 6' }).click()
-  await expect(page.locator('.project-card')).toHaveCount(6)
-  for (const card of await page.locator('.project-card').all()) {
-    await card.click()
-    await expect(page.getByRole('dialog')).toBeVisible()
-    await expect(
-      page.getByRole('button', { name: 'Close project details' }),
-    ).toBeFocused()
-    assert.ok(
-      await page
-        .locator('.detail-image img')
-        .evaluate((img) => img.complete && img.naturalWidth > 0),
+  const [page, phone] = await Promise.all([visit(desktop), visit(mobile)])
+  for (const [screen, name] of [
+    [page, 'desktop'],
+    [phone, 'mobile'],
+  ]) {
+    await expect(screen.locator('.portrait-art')).toHaveClass(/is-ready/)
+    await fits(screen, screen.viewportSize().width)
+    assert.equal(
+      await screen
+        .locator('.name-line')
+        .first()
+        .evaluate((el) => getComputedStyle(el).clipPath),
+      'none',
     )
-    await expect(
-      page.getByRole('link', { name: 'Repository', exact: true }),
-    ).toHaveAttribute('href', /^https:\/\/github\.com\/Gaurav-Ojha65\//)
-    if ((await card.textContent()).includes('Mortgage'))
-      await audit(page, 'Project dialog')
-    await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(card).toBeFocused()
+    await screen.screenshot({ path: path.join(output, name + '.png') })
+    await screen.screenshot({
+      path: path.join(output, name + '-full.png'),
+      fullPage: true,
+    })
   }
-  await page.getByRole('button', { name: /^Infrastructure Cloud/ }).click()
-  await expect(page.locator('.project-card')).toHaveCount(1)
-  await page.locator('.project-card').click()
-  await page
-    .getByRole('button', { name: 'Find projects using Terraform' })
-    .click()
-  await expect(page.getByRole('heading', { name: 'Terraform.' })).toBeVisible()
-  await page.getByRole('button', { name: 'Clear filter' }).click()
-  await expect(page.locator('.project-card')).toHaveCount(6)
+  const portrait = page.locator('.portrait-art')
+  const renderer = await portrait.getAttribute('data-renderer')
+  assert.match(renderer, /^(webgl|canvas)$/)
+  const original = await portrait.screenshot()
+  await page.getByRole('button', { name: '3D relief' }).click()
+  await page.getByRole('slider', { name: 'Turn portrait' }).press('End')
+  assert.equal(
+    await page.getByRole('slider', { name: 'Turn portrait' }).inputValue(),
+    '38',
+  )
+  assert.equal((await portrait.screenshot()).equals(original), false)
+  await page.screenshot({ path: path.join(output, 'portrait-relief.png') })
+  await page.getByRole('button', { name: 'Photograph', exact: true }).click()
+  await expect(page.getByRole('slider', { name: 'Turn portrait' })).toHaveCount(
+    0,
+  )
   checks.push(
-    'All six case studies, keyboard dismissal, focus restoration, discipline and skill filtering',
+    'Photograph and interactive luminance relief (' +
+      renderer +
+      '), keyboard orbit, mode restoration',
+  )
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: 'Journey' })
+    .click()
+  await page.getByText('Cloud foundations', { exact: true }).click()
+  const certificate = page.locator('.journey-line details[open] a')
+  assert.equal(
+    (
+      await page.request.get(
+        await certificate
+          .getAttribute('href')
+          .then((h) => new URL(h, url).href),
+      )
+    ).status(),
+    200,
+  )
+  await page.getByRole('link', { name: 'Back to top', exact: true }).click()
+  await audit(page, 'Desktop homepage')
+  await audit(phone, 'Mobile homepage')
+  await page.getByRole('link', { name: 'Explore projects' }).click()
+  const entries = page
+    .getByRole('group', { name: 'Project index' })
+    .getByRole('button')
+  const studies = [
+    'Mortgage AI',
+    'ASL Gesture Studio',
+    'CivicResolve AI',
+    'Three-tier AWS',
+    'CollegeFind',
+    'Deadlock Toolkit',
+  ]
+  await expect(entries).toHaveCount(studies.length)
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: 'Projects' }),
+  ).toHaveAttribute('aria-current', 'location')
+  await page.screenshot({ path: path.join(output, 'projects.png') })
+  for (const [i, name] of studies.entries()) {
+    const row = entries.nth(i)
+    await row.click()
+    await expect(row).toHaveAttribute('aria-pressed', 'true')
+    const opener = page.getByRole('button', {
+      name: 'Open ' + name + ' case study',
+    })
+    await opener.click()
+    const dialog = page.getByRole('dialog')
+    await expect(
+      dialog.getByRole('heading', { name, exact: true }),
+    ).toBeVisible()
+    await expect(
+      dialog.getByRole('button', { name: 'Close case study' }),
+    ).toBeFocused()
+    await dialog.locator('img').evaluate((img) => img.decode())
+    await expect(
+      dialog.getByRole('link', { name: 'Source code' }),
+    ).toHaveAttribute('href', /^https:\/\/github\.com\/Gaurav-Ojha65\//)
+    await expect(
+      dialog.getByRole('link', { name: 'Project evidence' }),
+    ).toHaveAttribute('href', /\/blob\//)
+    await expect(
+      dialog.getByRole('link', { name: 'Live project' }),
+    ).toHaveCount(i < 2 ? 1 : 0)
+    if (!i) await audit(page, 'Project case study')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(opener).toBeFocused()
+  }
+  await entries.last().press('Home')
+  await entries.first().press('ArrowDown')
+  await expect(entries.nth(1)).toBeFocused()
+  await expect(entries.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Next project', exact: true }).click()
+  await expect(entries.nth(2)).toHaveAttribute('aria-pressed', 'true')
+  await page
+    .getByRole('button', { name: 'Previous project', exact: true })
+    .click()
+  await expect(entries.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await page.getByLabel('Filter projects').selectOption('Infrastructure')
+  await expect(entries).toHaveCount(1)
+  await page.getByRole('button', { name: 'Read case study' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Terraform' })
+    .click()
+  await expect(page.getByLabel('Filter projects')).toHaveValue('Terraform')
+  await expect(
+    page.getByRole('button', { name: 'Next project', exact: true }),
+  ).toBeDisabled()
+  await page.getByRole('button', { name: 'Clear filter' }).click()
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: 'Skills' })
+    .click()
+  await page
+    .locator('#skills')
+    .getByRole('button', { name: 'Python', exact: true })
+    .click()
+  await expect(page.getByLabel('Filter projects')).toHaveValue('Python')
+  await expect(entries).toHaveCount(2)
+  await page.getByRole('button', { name: 'Clear filter' }).click()
+  await expect(entries).toHaveCount(6)
+  await page.getByLabel('Filter projects').selectOption('Infrastructure')
+  await page.getByRole('button', { name: 'Read case study' }).click()
+  await page.getByRole('button', { name: 'Simulate zone failover' }).click()
+  await expect(page).toHaveURL(/#experiments$/)
+  await expect(
+    page.getByRole('tab', { name: 'Cloud routing' }),
+  ).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('button', { name: 'Clear filter' }).click()
+  checks.push(
+    'Six screenshots and evidence links, live links, dialogs and focus restoration, index navigation, discipline and skill filters',
   )
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Résumé' }).click()
@@ -146,104 +253,189 @@ try {
     }),
   ).toHaveAttribute('href', 'mailto:gauravojhavaranasi@gmail.com')
   checks.push('Résumé file download, clipboard copy, email composition link')
-  await page.getByRole('slider', { name: /Feature X/ }).press('Home')
-  await page.getByRole('slider', { name: /Feature Y/ }).press('Home')
-  await expect(page.locator('.glab-result:visible')).toContainText('Class A')
-  await page.getByRole('slider', { name: /Feature X/ }).press('End')
-  await page.getByRole('slider', { name: /Feature Y/ }).press('End')
-  await expect(page.locator('.glab-result:visible')).toContainText('Class B')
-  await page.getByRole('tab', { name: 'ML classifier' }).focus()
-  await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('tab', { name: 'Cloud routing' })).toBeFocused()
-  await page.getByRole('button', { name: /Zone A/ }).click()
-  await expect(page.locator('.glab-result:visible')).toContainText(
-    '20 unserved',
-  )
-  await page.getByRole('button', { name: /Zone B/ }).click()
-  await expect(page.locator('.glab-result:visible')).toContainText(
-    '80 unserved',
-  )
-  await audit(page, 'Cloud routing')
-  await page.getByRole('tab', { name: 'Banker’s algorithm' }).click()
+
+  const result = page.getByRole('tabpanel').getByRole('status')
+  await page.getByRole('tab', { name: 'Resource safety' }).click()
+  const model = page.getByRole('img', { name: /Rotatable model/ })
+  await expect(model).toHaveAttribute('aria-label', /A 3, B 3, C 2/)
+  const angle = page.getByRole('slider', { name: 'View angle' })
+  const pointList = () =>
+    model.locator('polygon').first().getAttribute('points')
+  const initialPoints = await pointList()
+  await angle.press('ArrowRight')
+  assert.notEqual(initialPoints, await pointList())
+  await model.scrollIntoViewIfNeeded()
+  const box = await model.boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2)
+  await page.mouse.up()
+  assert.notEqual(await angle.inputValue(), '-21')
+  await page.getByRole('button', { name: 'Run next step' }).click()
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: 'Experiments' })
+    .click()
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: 'Experiments' }),
+  ).toHaveAttribute('aria-current', 'location')
+  await page.screenshot({ path: path.join(output, 'experiments.png') })
+  await expect(model).toHaveAttribute('aria-label', /A 5, B 3, C 2/)
+  await expect(model.locator('[data-released]')).toHaveCount(2)
+  await page.getByText('Inspect process allocations', { exact: true }).click()
+  await expect(
+    page.getByRole('rowheader', { name: 'P1', exact: true }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Previous step' }).click()
   for (let i = 0; i < 5; i++)
     await page.getByRole('button', { name: 'Run next step' }).click()
-  await expect(page.locator('.glab-result:visible')).toContainText(
-    'Safe sequence found',
+  await expect(result).toContainText('Safe sequence found')
+  await expect(page.locator('.glab-sequence')).toContainText(
+    'P1 → P3 → P0 → P2 → P4',
   )
-  await page.getByRole('button', { name: 'Reset' }).click()
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
   await page.getByRole('button', { name: '0 · 1 · 0' }).click()
-  await expect(page.locator('.glab-result:visible')).toContainText(
-    'No safe sequence',
+  await expect(result).toContainText('No safe sequence')
+  await page.getByRole('tab', { name: 'ML classifier' }).click()
+  await page.getByRole('slider', { name: /Feature X/ }).press('Home')
+  await page.getByRole('slider', { name: /Feature Y/ }).press('Home')
+  await expect(result).toContainText('Class A')
+  await page.getByRole('slider', { name: /Feature X/ }).press('End')
+  await page.getByRole('slider', { name: /Feature Y/ }).press('End')
+  await expect(result).toContainText('Class B')
+  await page.getByRole('slider', { name: /Neighbors/ }).press('End')
+  await expect(result).toContainText('of 9 votes')
+  await audit(page, 'Classifier')
+  await page.getByRole('tab', { name: 'ML classifier' }).press('ArrowRight')
+  await expect(page.getByRole('tab', { name: 'Cloud routing' })).toBeFocused()
+  await expect(model).toHaveAttribute('aria-label', /Zone A 40, Zone B 40/)
+  await page.getByRole('button', { name: /Zone A/ }).click()
+  await expect(result).toContainText('20 unserved')
+  await expect(model).toHaveAttribute(
+    'aria-label',
+    /Zone A 0 offline, Zone B 60/,
   )
-  await audit(page, 'Banker safety check')
+  await page.getByRole('button', { name: /Zone B/ }).click()
+  await expect(result).toContainText('80 unserved')
+  await audit(page, 'Cloud routing')
+  await page.getByRole('tab', { name: 'Neural network' }).click()
+  const before = await result.innerText()
+  const input = page.getByRole('button', { name: /^Input 1/ })
+  await input.press('Space')
+  await expect(input).toHaveAttribute('aria-pressed', 'false')
+  assert.notEqual(await result.innerText(), before)
+  await audit(page, 'Neural network')
   checks.push(
-    'Classifier voting, traffic failover, safe and unsafe resource allocations',
+    'Spatial orbit by mouse and keys, both safety outcomes, reversible allocation steps, k-NN voting, failover and neural activations',
   )
-  await desktop.close()
-  const mobile = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 1,
-    isMobile: true,
-    hasTouch: true,
-    reducedMotion: 'reduce',
-  })
-  const phone = await visit(mobile)
-  await fits(phone, 390)
-  await phone.screenshot({ path: path.join(output, 'mobile.png') })
-  await phone.screenshot({
-    path: path.join(output, 'mobile-full.png'),
-    fullPage: true,
-  })
-  await phone.getByRole('button', { name: 'Open navigation' }).click()
+  await phone.getByRole('button', { name: 'Open navigation' }).tap()
   await audit(phone, 'Mobile navigation')
   await phone
     .getByRole('navigation')
     .getByRole('link', { name: 'Projects' })
-    .click()
+    .tap()
   await expect(phone).toHaveURL(/#projects$/)
   await expect(
     phone.getByRole('button', { name: 'Open navigation' }),
   ).toHaveAttribute('aria-expanded', 'false')
-  await phone.locator('.project-card').first().click()
-  await audit(phone, 'Mobile project dialog')
-  await phone.getByRole('button', { name: 'Close project details' }).click()
-  for (const width of [320, 360, 700, 768, 1024]) {
+  await phone.getByLabel('Select project').selectOption('civic')
+  await phone.getByRole('button', { name: 'Next project', exact: true }).tap()
+  await expect(phone.getByLabel('Select project')).toHaveValue('aws')
+  const touchClient = await mobile.newCDPSession(phone)
+  const preview = phone.locator('.preview-surface')
+  await preview.scrollIntoViewIfNeeded()
+  const area = await preview.boundingBox()
+  const y = area.y + area.height * 0.55
+  for (const [i, x] of [0.8, 0.65, 0.5, 0.35, 0.15].entries())
+    await touchClient.send('Input.dispatchTouchEvent', {
+      type: i === 0 ? 'touchStart' : 'touchMove',
+      touchPoints: [{ x: area.x + area.width * x, y }],
+    })
+  await touchClient.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+  await expect(phone.getByLabel('Select project')).toHaveValue('college')
+  await expect(phone.getByRole('dialog')).toHaveCount(0)
+  await phone.getByRole('button', { name: 'Read case study' }).tap()
+  await audit(phone, 'Mobile case study')
+  await phone.getByRole('button', { name: 'Close case study' }).tap()
+  await phone.getByRole('button', { name: 'Open navigation' }).tap()
+  await phone
+    .getByRole('navigation')
+    .getByRole('link', { name: 'Experiments' })
+    .tap()
+  await phone.getByRole('button', { name: 'Run next step' }).tap()
+  await expect(phone.getByRole('tabpanel').getByRole('status')).toContainText(
+    '5 / 3 / 2',
+  )
+  for (const width of [320, 360, 650, 651, 700, 768, 820, 821, 1024]) {
     await phone.setViewportSize({ width, height: 844 })
     await fits(phone, width)
   }
   checks.push(
-    'Mobile navigation, touch case study, overflow checks from 320px to 1440px',
+    'Phone navigation, project picker, touch case study and resource model, layout from 320 to 1440 pixels',
   )
-  await mobile.close()
-
   const motion = await browser.newContext({
     viewport: { width: 1280, height: 880 },
     reducedMotion: 'no-preference',
   })
   const animated = await visit(motion)
   const stage = animated.locator('.portrait-stage')
-  await stage.hover({ position: { x: 40, y: 40 } })
-  assert.notEqual(
-    await stage.evaluate((el) => el.style.getPropertyValue('--px')),
-    '0',
+  await stage.hover({ position: { x: 30, y: 30 } })
+  assert.ok(
+    Math.abs(
+      await stage.evaluate((el) =>
+        parseFloat(el.style.getPropertyValue('--dx')),
+      ),
+    ) > 0.1,
   )
-  await animated.getByRole('link', { name: 'Explore lab' }).click()
-  await expect(animated).toHaveURL(/#lab$/)
+  await animated.getByRole('link', { name: 'Visit experiments' }).click()
+  await expect(animated).toHaveURL(/#experiments$/)
   await expect(
-    animated.getByRole('tab', { name: 'ML classifier' }),
+    animated.getByRole('tab', { name: 'Resource safety' }),
   ).toBeInViewport()
   await animated
     .getByRole('navigation')
-    .getByRole('link', { name: 'About' })
+    .getByRole('link', { name: 'Skills' })
     .click()
   await expect(
-    animated.getByRole('navigation').getByRole('link', { name: 'About' }),
+    animated.getByRole('navigation').getByRole('link', { name: 'Skills' }),
   ).toHaveAttribute('aria-current', 'location')
   await animated.goBack()
-  await expect(animated).toHaveURL(/#lab$/)
-  await motion.close()
-  checks.push('Pointer depth, animated section navigation and browser history')
-
+  await expect(animated).toHaveURL(/#experiments$/)
+  await animated.goto(url + '/#lab')
+  await expect(
+    animated.getByRole('tab', { name: 'Resource safety' }),
+  ).toBeInViewport()
+  checks.push(
+    'Pointer portrait depth, section transitions, reduced-motion mode, browser history and previous lab link',
+  )
+  await Promise.all([desktop.close(), mobile.close(), motion.close()])
+  const fallback = await browser.newContext({
+    reducedMotion: 'reduce',
+    viewport: { width: 390, height: 844 },
+  })
+  await fallback.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl2' ? null : get.call(this, type, ...args)
+    }
+  })
+  const two = await visit(fallback)
+  await expect(two.locator('.portrait-art')).toHaveAttribute(
+    'data-renderer',
+    'canvas',
+  )
+  const beforeRelief = await two.locator('.portrait-art').screenshot()
+  await two.getByRole('button', { name: '3D relief' }).click()
+  await two.getByRole('slider', { name: 'Turn portrait' }).press('Home')
+  assert.equal(
+    (await two.locator('.portrait-art').screenshot()).equals(beforeRelief),
+    false,
+  )
+  await fallback.close()
+  checks.push('Canvas fallback without WebGL and journey certificate')
   const fast = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,

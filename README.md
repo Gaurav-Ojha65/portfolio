@@ -1,6 +1,6 @@
 # Gaurav Ojha · Engineering portfolio
 
-A React and TypeScript portfolio built with Vite. The homepage features Gaurav’s supplied photograph, a working neural-network forward pass, six source-backed project studies and a browser-based engineering lab.
+A React and TypeScript portfolio built with Vite. The homepage features Gaurav’s supplied photograph, a six-project index with original screenshots and source-backed case studies, plus four interactive engineering experiments.
 
 ## Run locally
 
@@ -38,6 +38,6 @@ Project descriptions link directly to evidence in each repository. The independe
 | CollegeFind | [Deployed frontend](https://college-find-one.vercel.app) | [College controller](https://github.com/Gaurav-Ojha65/CollegeFind/blob/main/backend/src/controllers/collegeController.js) |
 | Deadlock Toolkit | Local capture of the original simulator running its safety check | [Implementation at capture revision](https://github.com/Gaurav-Ojha65/Deadlock-Prevention-Bankers_Algorithm-Toolkit/blob/b67e48f38c3c14ef8e538f43cc822af530041dfb/src/App.jsx#L109-L136) |
 
-The portrait file is the uploaded photograph. An SVG clipping path preserves its original pixels inside the layered frame. Pointer motion and section transitions respect reduced-motion preferences.
+The uploaded photograph also supplies the height field for the portrait. WebGL displaces a mesh using pixel luminance. A Canvas renderer supports devices without WebGL. Scroll and pointer motion respect reduced-motion preferences. The resource and routing experiments project their live state into rotatable 3D views.
 
 Fonts, icons and the production React runtime are distributed with their notices in [public/licenses](public/licenses).

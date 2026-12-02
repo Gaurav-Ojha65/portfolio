@@ -1,52 +1,20 @@
 import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
+import SpatialFigure from './SpatialFigure'
+import NeuralExperiment from './NeuralExperiment'
 import './lab.css'
 
-type ExperimentId = 'classifier' | 'routing' | 'banker'
+export type ExperimentId = 'classifier' | 'routing' | 'banker' | 'network'
 type Point = { x: number; y: number }
 type Sample = Point & { kind: 'A' | 'B' }
 type Resources = [number, number, number]
 
 const experiments: { id: ExperimentId; label: string }[] = [
+  { id: 'banker', label: 'Resource safety' },
   { id: 'classifier', label: 'ML classifier' },
   { id: 'routing', label: 'Cloud routing' },
-  { id: 'banker', label: 'Banker’s algorithm' },
+  { id: 'network', label: 'Neural network' },
 ]
-
-function ExperimentIcon({ id }: { id: ExperimentId }) {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {id === 'classifier' ? (
-        <>
-          <path d="m6 6 11 5M6 18l11-6M6 8v8" />
-          <circle cx="5" cy="5" r="2.3" />
-          <circle cx="5" cy="19" r="2.3" />
-          <circle cx="19" cy="11" r="2.3" />
-        </>
-      ) : id === 'routing' ? (
-        <>
-          <path d="M7 17H6a4 4 0 0 1-.8-7.9 6 6 0 0 1 11.6-1.2A4.6 4.6 0 0 1 18 17h-1M12 14v7m-3-3 3-4 3 4" />
-        </>
-      ) : (
-        <>
-          <rect x="3" y="3" width="6" height="6" rx="1" />
-          <rect x="15" y="15" width="6" height="6" rx="1" />
-          <path d="M12 6h6v6M6 12v6h6" />
-        </>
-      )}
-    </svg>
-  )
-}
 
 const classA: Point[] = [
   { x: 11, y: 26 },
@@ -297,27 +265,14 @@ function Routing() {
           <h3>Multi-zone routing</h3>
           <span>Capacity model</span>
         </div>
-        <div className="glab-routing">
-          <div className="glab-balancer">
-            <ExperimentIcon id="routing" />
-            <strong>Load balancer</strong>
-            <span>{rate} req/s in</span>
-          </div>
-          <div className="glab-zones">
-            {zones.map((healthy, i) => (
-              <div
-                className={`glab-zone ${healthy ? '' : 'glab-offline'}`}
-                key={i}
-              >
-                <span>Zone {i === 0 ? 'A' : 'B'}</span>
-                <strong>
-                  {traffic[i]} <small>req/s</small>
-                </strong>
-                <span>{healthy ? 'Online' : 'Offline'}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <SpatialFigure
+          units="requests"
+          columns={zones.map((online, i) => ({
+            label: i === 0 ? 'Zone A' : 'Zone B',
+            value: traffic[i],
+            online,
+          }))}
+        />
       </div>
       <div className="glab-controls">
         <p>
@@ -412,39 +367,50 @@ function Banker() {
     <div className="glab-split">
       <div className="glab-display">
         <div className="glab-viz-header">
-          <h3>Resource safety check</h3>
+          <h3>Banker’s algorithm</h3>
           <span>3 resource types</span>
         </div>
-        <table className="glab-table">
-          <caption className="glab-sr">
-            Process allocation, remaining need, and completion state. Triples
-            list resource types A, B and C.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Process</th>
-              <th scope="col">Allocated</th>
-              <th scope="col">Need</th>
-              <th scope="col">State</th>
-            </tr>
-          </thead>
-          <tbody>
-            {need.map((row, i) => (
-              <tr key={i} data-ready={sequence[step] === i}>
-                <th scope="row">P{i}</th>
-                <td>{allocation[i].join(' · ')}</td>
-                <td>{row.join(' · ')}</td>
-                <td>
-                  {done.includes(i)
-                    ? 'Finished'
-                    : row.every((n, j) => n <= work[j])
-                      ? 'Ready'
-                      : 'Waiting'}
-                </td>
+        <SpatialFigure
+          units="resources"
+          columns={work.map((value, j) => ({
+            label: ['A', 'B', 'C'][j],
+            value,
+            returned: done.length ? allocation[done[done.length - 1]][j] : 0,
+          }))}
+        />
+        <details className="allocation-details">
+          <summary>Inspect process allocations</summary>
+          <table className="glab-table">
+            <caption className="glab-sr">
+              Process allocation, remaining need, and completion state. Triples
+              list resource types A, B and C.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Process</th>
+                <th scope="col">Allocated</th>
+                <th scope="col">Need</th>
+                <th scope="col">State</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {need.map((row, i) => (
+                <tr key={i} data-ready={sequence[step] === i}>
+                  <th scope="row">P{i}</th>
+                  <td>{allocation[i].join(' · ')}</td>
+                  <td>{row.join(' · ')}</td>
+                  <td>
+                    {done.includes(i)
+                      ? 'Finished'
+                      : row.every((n, j) => n <= work[j])
+                        ? 'Ready'
+                        : 'Waiting'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
         <div className="glab-sequence">
           Sequence{' '}
           <strong>
@@ -455,7 +421,7 @@ function Banker() {
       <div className="glab-controls">
         <p>
           Finish a process whose remaining needs fit the available resources.
-          Its allocation returns to the pool.
+          Each block is one available unit. Newly released units appear in gold.
         </p>
         <fieldset className="glab-options">
           <legend>Initial availability (A, B, C)</legend>
@@ -487,6 +453,13 @@ function Banker() {
           <button
             type="button"
             disabled={step === 0}
+            onClick={() => setStep((n) => Math.max(0, n - 1))}
+          >
+            Previous step
+          </button>
+          <button
+            type="button"
+            disabled={step === 0}
             onClick={() => setStep(0)}
           >
             Reset
@@ -501,11 +474,17 @@ function Banker() {
   )
 }
 
-export default function Lab() {
-  const [selected, setSelected] = useState(0)
+export default function Lab({
+  active,
+  onSelect,
+}: {
+  active: ExperimentId
+  onSelect: (id: ExperimentId) => void
+}) {
+  const selected = experiments.findIndex((item) => item.id === active)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const prefix = useId()
-  const items = [Classifier, Routing, Banker]
+  const items = [Banker, Classifier, Routing, NeuralExperiment]
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>, i: number) {
     let next: number
     switch (event.key) {
@@ -525,54 +504,61 @@ export default function Lab() {
         return
     }
     event.preventDefault()
-    setSelected(next)
+    onSelect(experiments[next].id)
     tabRefs.current[next]?.focus()
   }
   return (
-    <section id="lab" className="glab" aria-labelledby={`${prefix}-heading`}>
-      <div className="glab-heading">
-        <p className="glab-eyebrow">Engineering lab</p>
-        <h2 id={`${prefix}-heading`}>
-          Run an experiment<span>.</span>
-        </h2>
-      </div>
-      <div className="glab-bench">
-        <div
-          role="tablist"
-          aria-label="Engineering experiments"
-          className="glab-tabs"
-        >
-          {experiments.map(({ id, label }, i) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`${prefix}-${id}`}
-              aria-controls={`${prefix}-panel-${id}`}
-              aria-selected={selected === i}
-              tabIndex={selected === i ? 0 : -1}
-              ref={(el) => {
-                tabRefs.current[i] = el
-              }}
-              onClick={() => setSelected(i)}
-              onKeyDown={(e) => onTabKey(e, i)}
+    <section
+      id="experiments"
+      className="glab"
+      aria-labelledby={prefix + '-heading'}
+      tabIndex={-1}
+    >
+      <span className="anchor-alias" id="lab" tabIndex={-1} />
+      <div className="wrap">
+        <div className="glab-heading" data-reveal>
+          <h2 className="display-title" id={prefix + '-heading'}>
+            Experiments<span>.</span>
+          </h2>
+          <p>Explore model decisions, resource allocation and failover.</p>
+        </div>
+        <div className="glab-bench">
+          <div
+            role="tablist"
+            aria-label="Engineering experiments"
+            className="glab-tabs"
+          >
+            {experiments.map(({ id, label }, i) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`${prefix}-${id}`}
+                aria-controls={`${prefix}-panel-${id}`}
+                aria-selected={selected === i}
+                tabIndex={selected === i ? 0 : -1}
+                ref={(el) => {
+                  tabRefs.current[i] = el
+                }}
+                onClick={() => onSelect(id)}
+                onKeyDown={(e) => onTabKey(e, i)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {items.map((Panel, i) => (
+            <div
+              key={experiments[i].id}
+              role="tabpanel"
+              hidden={selected !== i}
+              id={`${prefix}-panel-${experiments[i].id}`}
+              aria-labelledby={`${prefix}-${experiments[i].id}`}
             >
-              <ExperimentIcon id={id} />
-              {label}
-            </button>
+              <Panel />
+            </div>
           ))}
         </div>
-        {items.map((Panel, i) => (
-          <div
-            key={experiments[i].id}
-            role="tabpanel"
-            hidden={selected !== i}
-            id={`${prefix}-panel-${experiments[i].id}`}
-            aria-labelledby={`${prefix}-${experiments[i].id}`}
-          >
-            <Panel />
-          </div>
-        ))}
       </div>
     </section>
   )

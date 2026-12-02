@@ -1,0 +1,192 @@
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import Lenis from 'lenis'
+import 'lenis/dist/lenis.css'
+import { Download, Menu, X } from 'lucide-react'
+
+let smooth: Lenis | undefined
+
+export const resumeUrl = '/assets/Gaurav_Ojha_Resume.docx'
+
+const sections = [
+  ['projects', 'Projects'],
+  ['experiments', 'Experiments'],
+  ['skills', 'Skills'],
+  ['about', 'Journey'],
+  ['contact', 'Contact'],
+] as const
+
+export function goToSection(id: string) {
+  const target = document.getElementById(id)
+  if (!target) return
+  const jump = () => {
+    if (window.location.hash !== '#' + id) history.pushState(null, '', '#' + id)
+    if (smooth) smooth.scrollTo(target, { immediate: true, force: true })
+    else target.scrollIntoView({ behavior: 'instant', block: 'start' })
+    target.focus({ preventScroll: true })
+  }
+  if (
+    document.startViewTransition &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    const transition = document.startViewTransition(jump)
+    // A second navigation may supersede the first transition.
+    void transition.ready.catch(() => {})
+  } else jump()
+}
+
+export function onSectionLink(event: MouseEvent<HTMLDivElement>) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return
+  const link = (event.target as Element).closest<HTMLAnchorElement>(
+    'a[href^="#"]',
+  )
+  if (!link || !document.getElementById(link.hash.slice(1))) return
+  event.preventDefault()
+  goToSection(link.hash.slice(1))
+}
+
+export function Brand() {
+  return (
+    <a href="#home" className="wordmark" aria-label="G/O, Gaurav Ojha, home">
+      G<span>/</span>O
+    </a>
+  )
+}
+
+export default function Navigation() {
+  useEffect(() => {
+    const enabled = matchMedia(
+      '(pointer:fine) and (prefers-reduced-motion:no-preference)',
+    )
+    function sync() {
+      smooth?.destroy()
+      smooth = enabled.matches
+        ? new Lenis({
+            autoRaf: true,
+            lerp: 0.15,
+            smoothWheel: true,
+            syncTouch: false,
+            prevent: (node) => Boolean(node.closest('dialog,.work-list')),
+          })
+        : undefined
+    }
+    sync()
+    enabled.addEventListener('change', sync)
+    return () => {
+      enabled.removeEventListener('change', sync)
+      smooth?.destroy()
+      smooth = undefined
+    }
+  }, [])
+  const [active, setActive] = useState('home')
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLElement>(null)
+  const menu = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      const last = [...sections]
+        .reverse()
+        .find(
+          ([id]) =>
+            (document.getElementById(id)?.getBoundingClientRect().top ??
+              Infinity) <= 126,
+        )
+      const bottom =
+        Math.ceil(window.scrollY + window.innerHeight) >=
+        document.documentElement.scrollHeight - 2
+      setActive(bottom ? 'contact' : (last?.[0] ?? 'home'))
+      frame = 0
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        menu.current?.focus()
+      }
+    }
+    const outside = (e: Event) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const wide = matchMedia('(min-width: 821px)')
+    const resize = () => {
+      if (wide.matches) setOpen(false)
+    }
+    document.addEventListener('keydown', escape)
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    wide.addEventListener('change', resize)
+    return () => {
+      document.removeEventListener('keydown', escape)
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+      wide.removeEventListener('change', resize)
+    }
+  }, [open])
+
+  return (
+    <header
+      ref={root}
+      className={'site-header' + (active === 'home' ? ' at-home' : '')}
+    >
+      <div className="wrap header-inner">
+        <div onClick={() => setOpen(false)}>
+          <Brand />
+        </div>
+        <nav
+          id="main-nav"
+          aria-label="Primary"
+          className={'site-nav' + (open ? ' is-open' : '')}
+        >
+          {sections.map(([id, label]) => (
+            <a
+              key={id}
+              href={'#' + id}
+              aria-current={active === id ? 'location' : undefined}
+              onClick={() => setOpen(false)}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+        <div className="header-tools">
+          <a className="resume-link" href={resumeUrl} download>
+            Résumé <Download size={15} aria-hidden="true" />
+          </a>
+          <button
+            className="menu-toggle"
+            ref={menu}
+            aria-controls="main-nav"
+            aria-expanded={open}
+            aria-label={open ? 'Close navigation' : 'Open navigation'}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X /> : <Menu />}
+          </button>
+        </div>
+      </div>
+    </header>
+  )
+}
