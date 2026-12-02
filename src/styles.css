@@ -660,7 +660,11 @@ p {
 .stack-story {
   position: relative;
   min-height: 230vh;
-  background: #0c141c;
+  background-color: #0b1219;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 64px 64px;
   color: #f4f2ec;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -732,10 +736,10 @@ p {
 }
 .stack-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
   align-items: center;
-  gap: clamp(24px, 4vw, 64px);
-  padding-block: clamp(20px, 3vw, 44px);
+  gap: clamp(20px, 3.6vw, 56px);
+  padding-block: clamp(14px, 2.4vw, 32px);
 }
 .stack-copy {
   animation: project-in 0.36s var(--ease-out) both;
@@ -790,117 +794,41 @@ p {
   color: #e4ecee;
 }
 .stack-stage {
-  display: grid;
-  place-items: center;
-  min-height: 360px;
-  perspective: 1200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: clamp(390px, 56vh, 540px);
 }
-.slab-scene {
+.stack-canvas-host {
   position: relative;
-  width: min(100%, 380px);
-  height: 360px;
-  transform-style: preserve-3d;
+  width: 100%;
+  height: clamp(390px, 56vh, 540px);
   display: grid;
   place-items: center;
 }
-.slab-plate {
-  position: absolute;
-  width: 315px;
-  height: 184px;
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  text-align: left;
-  background: linear-gradient(145deg, #1a2733, #0e161d);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
-  transition:
-    transform 0.48s var(--ease-out),
-    border-color 0.3s var(--ease-out),
-    box-shadow 0.3s var(--ease-out);
-}
-.slab-plate.is-active {
-  border-color: var(--signal);
-  background: linear-gradient(145deg, #213241, #121d26);
-  box-shadow:
-    0 24px 48px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(237, 191, 119, 0.45);
-}
-.slab-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: #9cb1bb;
-}
-.slab-plate.is-active .slab-head {
-  color: var(--signal);
-}
-.slab-head strong {
-  font-family: var(--display);
-  font-size: 13px;
-  color: #f4f2ec;
-}
-.slab-schematic {
-  height: 76px;
-  display: flex;
-  align-items: center;
-}
-.slab-schematic svg {
-  width: 100%;
-  height: 60px;
-  fill: none;
-  stroke: #7ca2b5;
-  stroke-width: 2;
-}
-.slab-plate.is-active svg {
-  stroke: var(--signal);
-}
-.slab-schematic svg circle {
-  fill: var(--signal);
-  stroke: none;
-}
-.slab-routes {
-  display: grid;
-  gap: 5px;
-  width: 100%;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: #b9cad2;
-}
-.slab-routes span {
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.05);
-}
-.slab-bars {
-  width: 100%;
-  display: grid;
-  gap: 8px;
-}
-.slab-bars i {
+.stack-canvas {
   display: block;
-  height: 8px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #5d8aa0, var(--signal));
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
 }
-.slab-vpc {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
+.stack-canvas:active {
+  cursor: grabbing;
+}
+.stack-canvas.is-hover {
+  cursor: pointer;
+}
+.stack-scene-caption {
+  position: absolute;
+  bottom: 4px;
+  right: 8px;
+  pointer-events: none;
   font-family: var(--mono);
   font-size: 10px;
-}
-.slab-vpc span {
-  padding: 6px;
-  text-align: center;
-  border-radius: 4px;
-  border: 1px dashed rgba(237, 191, 119, 0.4);
-  color: #dbe5e8;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(202, 214, 219, 0.52);
 }
 .stack-ticker {
   border-top: 1px solid rgba(255, 255, 255, 0.12);
@@ -2171,21 +2099,17 @@ details[open] > summary svg {
   .stack-pin {
     position: relative;
     min-height: 0;
-    padding-top: 54px;
+    padding-top: calc(var(--header-height) + 28px);
   }
   .stack-grid {
     grid-template-columns: 1fr;
     gap: 28px;
   }
   .stack-stage {
-    min-height: 270px;
+    min-height: 360px;
   }
-  .slab-scene {
-    height: 240px;
-  }
-  .slab-plate {
-    width: 245px;
-    height: 150px;
+  .stack-canvas-host {
+    height: 360px;
   }
   .showcase-card {
     width: min(76vw, 660px);

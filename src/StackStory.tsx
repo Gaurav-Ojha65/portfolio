@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import StackScene3D from './StackScene3D'
 
 type StackLayer = {
   code: string
@@ -85,8 +86,15 @@ const marqueeItems = [
 
 export default function StackStory() {
   const section = useRef<HTMLElement>(null)
+  const manualLock = useRef<{ layer: number; y: number } | null>(null)
   const [active, setActive] = useState(0)
   const [progress, setProgress] = useState(0)
+
+  const selectLayer = (index: number) => {
+    manualLock.current = { layer: index, y: window.scrollY }
+    setActive(index)
+    setProgress(index / 3)
+  }
 
   useEffect(() => {
     const el = section.current
@@ -99,6 +107,10 @@ export default function StackStory() {
     const sync = () => {
       raf = 0
       if (!visible || reduced.matches || narrow.matches) return
+      if (manualLock.current !== null) {
+        if (Math.abs(window.scrollY - manualLock.current.y) < 42) return
+        manualLock.current = null
+      }
       const rect = el.getBoundingClientRect()
       const total = Math.max(1, el.offsetHeight - window.innerHeight)
       const ratio = Math.max(0, Math.min(1, -rect.top / total))
@@ -132,7 +144,6 @@ export default function StackStory() {
   }, [])
 
   const current = layers[active]
-  const spread = 34 + progress * 24
 
   return (
     <section
@@ -159,7 +170,7 @@ export default function StackStory() {
                 key={layer.code}
                 type="button"
                 aria-pressed={active === i}
-                onClick={() => setActive(i)}
+                onClick={() => selectLayer(i)}
               >
                 <span>{layer.code}</span>
                 {layer.title.replace('.', '')}
@@ -185,63 +196,13 @@ export default function StackStory() {
             </ul>
           </div>
 
-          <div className="stack-stage" aria-hidden="true">
-            <div className="slab-scene">
-              {layers.map((layer, i) => {
-                const offset = (i - 1.5) * spread
-                const isActive = i === active
-                return (
-                  <button
-                    key={layer.code}
-                    type="button"
-                    tabIndex={-1}
-                    onClick={() => setActive(i)}
-                    className={'slab-plate' + (isActive ? ' is-active' : '')}
-                    style={{
-                      transform: `translate3d(0, ${offset.toFixed(1)}px, ${(isActive ? 28 : 0) - i * 8}px) rotateX(55deg) rotateZ(-26deg)`,
-                      zIndex: layers.length - i + (isActive ? 10 : 0),
-                    }}
-                  >
-                    <div className="slab-head">
-                      <span>{layer.code} //</span>
-                      <strong>{layer.title.replace('.', '')}</strong>
-                    </div>
-                    <div className="slab-schematic">
-                      {i === 0 && (
-                        <svg viewBox="0 0 180 64">
-                          <path d="M8 52 C42 48, 60 18, 92 22 C122 26, 146 10, 172 14" />
-                          <circle cx="38" cy="40" r="3" />
-                          <circle cx="92" cy="22" r="4" />
-                          <circle cx="144" cy="14" r="3" />
-                        </svg>
-                      )}
-                      {i === 1 && (
-                        <div className="slab-routes">
-                          <span>POST /grievances</span>
-                          <span>PUT /review · 409</span>
-                          <span>WS /stream</span>
-                        </div>
-                      )}
-                      {i === 2 && (
-                        <div className="slab-bars">
-                          <i style={{ width: '84%' }} />
-                          <i style={{ width: '94%' }} />
-                          <i style={{ width: '68%' }} />
-                        </div>
-                      )}
-                      {i === 3 && (
-                        <div className="slab-vpc">
-                          <span>ALB</span>
-                          <span>AZ-A</span>
-                          <span>AZ-B</span>
-                          <span>RDS</span>
-                        </div>
-                      )}
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
+          <div className="stack-stage">
+            <StackScene3D
+              layers={layers}
+              active={active}
+              progress={progress}
+              onSelect={selectLayer}
+            />
           </div>
         </div>
 
