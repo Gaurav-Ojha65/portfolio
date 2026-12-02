@@ -8,9 +8,9 @@ This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is now an independ
 | --- | --- | --- |
 | Active Portfolio Workspace | `C:\Users\gaura\OneDrive\Desktop\Portfolio` | Independent Git repo & `node_modules` |
 | Portfolio GitHub Remote | `https://github.com/Gaurav-Ojha65/portfolio.git` | Connected as `origin` |
-| Recoverable Backup | `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` | Git bundle (`portfolio-all-branches.bundle`), `tar.gz` archive, SHA-256 manifest |
-| Legacy Nested Directory | `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT\portfolio` | Retained untouched pending explicit owner approval to remove |
-| GrievanceGPT / CivicResolveAI | `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT\CivicResolveAI` | Verified completely unaffected |
+| Recoverable Backup & Archive | `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` | Git bundle (`portfolio-all-branches.bundle`), pre-migration archive (`portfolio-pre-migration.tar.gz`), unique helper artifacts archive (`portfolio-helper-artifacts-20261202.tar.gz`), SHA-256 manifests |
+| Legacy Nested Directory & Helpers | `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT\portfolio` + 9 portfolio helper items | Archived (where unique) and cleanly removed after explicit owner approval |
+| GrievanceGPT / CivicResolveAI | `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT\CivicResolveAI` & `CivicResolveAI-civicassist` | Verified completely unaffected |
 
 ## 2. Project Structure
 
@@ -122,10 +122,17 @@ Two separate deployment targets exist and were left undisturbed:
    - Preview target referenced in `public/robots.txt`, `public/sitemap.xml`, and `docs/content-audit.md`: `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/`
    - Configuration: `.openai/hosting.json` (`"static": { "directory": "dist" }`).
 
-## 6. Pending Tasks
+## 6. Cleanup Archive & Retained Items
 
-1. **Approve removal of old nested portfolio directory**: Confirm deletion of `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT\portfolio` now that `C:\Users\gaura\OneDrive\Desktop\Portfolio` is verified and backed up.
-2. **Review leftover Codex helper directories in `GrievanceGPT\`**: The previous Codex session also left helper review clones and archives inside `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT\` (`portfolio-concepts`, `portfolio-evidence-aws`, `portfolio-evidence-os`, `.project-review-asl`, `.project-review-civic`, `.project-review-mortgage`, `.portfolio-certificate-qr-links.json`, `portfolio-portrait-relief-preview.tar.gz`, `portfolio-private-preview.tar.gz`). Decide whether to keep, move, or clean those up separately.
-3. **Pre-merge production URL update (before merging to `main`)**: Before merging `design/photographic-relief-portfolio` into `main` for Netlify deployment, update `public/robots.txt` and `public/sitemap.xml` from `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/` back to `https://gaurav-ojha-portfolio.netlify.app/`, and optionally remove the pre-Vite legacy root files (`script.js`, `styles.css`, `favicon.svg`, `og-image.png`, `og-image.svg`) once confirmed unneeded.
-4. **Global Git email cleanup (optional)**: `C:\Users\gaura\.gitconfig` currently has `user.email = your_actual_github_gauravojhavaranasi@gmail.com`. Update it globally (`git config --global user.email "gauravojhavaranasi@gmail.com"`) if you want future repos to use your real email by default.
-5. **Archive / clean backup folder when satisfied**: Keep `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` until you have verified the new workspace in regular use, then delete or archive it off Desktop/OneDrive if desired.
+Before removing the nested portfolio and Codex helper items from `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT\`, all items were verified unrelated to CivicResolve AI / CivicAssist AI and handled as follows:
+
+- **Archived to `portfolio-helper-artifacts-20261202.tar.gz`**: `portfolio-concepts/` (28 concept mockups, PDF review, studio files), `.portfolio-certificate-qr-links.json`, `portfolio-portrait-relief-preview.tar.gz`, and `portfolio-private-preview.tar.gz`.
+- **Removed reproducible GitHub review clones** (all clean, zero unpushed commits, zero untracked/ignored files; SHAs recorded in `helper-artifacts-manifest.txt`): `.project-review-asl` (`ae8f2d4`), `.project-review-civic` (`0a8a1dc`), `.project-review-mortgage` (`4f150d5`), `portfolio-evidence-aws` (`42d8968`), and `portfolio-evidence-os` (`b67e48f`).
+- **Removed legacy nested directory**: `GrievanceGPT\portfolio` (backed up in `portfolio-all-branches.bundle` and `portfolio-pre-migration.tar.gz`).
+- **Retained untouched in `GrievanceGPT\`**: `CivicResolveAI`, `CivicResolveAI-civicassist`, `CivicResolveAI_Backup_Phase81B_PreIntervention_20261102`, `CivicResolveAI_Backup_Phase831_20261102_120108`, `CivicResolveAI_Phase7B_AuditBundle.zip`, and `CivicResolveAI_Phase7B_AuditBundle.zip.sha256`.
+
+## 7. Pending Tasks
+
+1. **Pre-merge production URL update (before merging to `main`)**: Before merging `design/photographic-relief-portfolio` into `main` for Netlify deployment, update `public/robots.txt` and `public/sitemap.xml` from `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/` back to `https://gaurav-ojha-portfolio.netlify.app/`, and optionally remove the pre-Vite legacy root files (`script.js`, `styles.css`, `favicon.svg`, `og-image.png`, `og-image.svg`) once confirmed unneeded.
+2. **Global Git email cleanup (optional)**: `C:\Users\gaura\.gitconfig` currently has `user.email = your_actual_github_gauravojhavaranasi@gmail.com`. Update it globally (`git config --global user.email "gauravojhavaranasi@gmail.com"`) if you want future repos to use your real email by default.
+3. **Archive / clean backup folder when satisfied**: Keep `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` until you have verified the new workspace and concept archives, then move or remove it if desired.
