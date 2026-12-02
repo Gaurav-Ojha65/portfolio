@@ -55,7 +55,6 @@ function Screenshot({ project }: { project: Project }) {
       if (current)
         setDisplay((before) => ({ current: project, previous: before.current }))
     }
-    // Keep the outgoing screenshot visible while the next one decodes.
     void image.decode().then(switchImage, switchImage)
     return () => {
       current = false
@@ -245,18 +244,145 @@ export default function ProjectIndex({
   onExperiment: (id: Companion) => void
   onSystem: (id: SystemId) => void
 }) {
+  const sectionRef = useRef<HTMLElement>(null)
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const fillRef = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const suppressClick = useRef(false)
+  const programmaticScrollUntil = useRef(0)
+
   const [chosen, setChosen] = useState(projects[0].id)
   const [detail, setDetail] = useState<Project | null>(null)
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined'
+      ? matchMedia('(max-width: 650px)').matches
+      : false,
+  )
+  const [isReduced, setIsReduced] = useState(() =>
+    typeof window !== 'undefined'
+      ? matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false,
+  )
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([])
+
   const visible = projects.filter(
     (p) => !filter || p.category === filter || p.skills.includes(filter),
   )
   const active = visible.find((p) => p.id === chosen) ?? visible[0]
-  const index = visible.indexOf(active)
+  const index = Math.max(0, visible.indexOf(active))
+  const canPinHorizontal = !isMobile && !isReduced && visible.length > 1
+
   const globalIndex = (p: Project) =>
     String(projects.indexOf(p) + 1).padStart(2, '0')
+
+  useEffect(() => {
+    const mobileMq = matchMedia('(max-width: 650px)')
+    const motionMq = matchMedia('(prefers-reduced-motion: reduce)')
+    const updateMedia = () => {
+      setIsMobile(mobileMq.matches)
+      setIsReduced(motionMq.matches)
+    }
+    updateMedia()
+    mobileMq.addEventListener('change', updateMedia)
+    motionMq.addEventListener('change', updateMedia)
+    return () => {
+      mobileMq.removeEventListener('change', updateMedia)
+      motionMq.removeEventListener('change', updateMedia)
+    }
+  }, [])
+
+  // Scroll-driven horizontal glide for desktop when motion is enabled.
+  useEffect(() => {
+    const section = sectionRef.current
+    const viewport = viewportRef.current
+    const track = trackRef.current
+    const fill = fillRef.current
+    if (!section || !viewport || !track) return
+
+    if (!canPinHorizontal) {
+      if (isMobile || visible.length <= 1) {
+        track.style.transform = ''
+        if (fill) fill.style.transform = 'scaleX(1)'
+      } else {
+        // Reduced motion on desktop: keep active card snapped into view without tall pin.
+        const maxShift = Math.max(0, track.scrollWidth - viewport.clientWidth)
+        const ratio = visible.length > 1 ? index / (visible.length - 1) : 0
+        track.style.transform = `translate3d(${-(ratio * maxShift).toFixed(1)}px, 0, 0)`
+        if (fill) fill.style.transform = `scaleX(${Math.max(0.16, ratio).toFixed(4)})`
+      }
+      return
+    }
+
+    let visibleInScreen = false
+    let raf = 0
+
+    const sync = () => {
+      raf = 0
+      const rect = section.getBoundingClientRect()
+      const scrollSpan = Math.max(1, section.offsetHeight - window.innerHeight)
+      const ratio = Math.max(0, Math.min(1, -rect.top / scrollSpan))
+      const maxShift = Math.max(0, track.scrollWidth - viewport.clientWidth)
+      track.style.transform = `translate3d(${-(ratio * maxShift).toFixed(2)}px, 0, 0)`
+      if (fill) {
+        fill.style.transform = `scaleX(${Math.max(0.08, ratio).toFixed(4)})`
+      }
+      if (
+        visibleInScreen &&
+        performance.now() > programmaticScrollUntil.current &&
+        rect.top <= 40 &&
+        rect.bottom >= window.innerHeight * 0.65
+      ) {
+        const nearest = Math.min(
+          visible.length - 1,
+          Math.max(0, Math.round(ratio * (visible.length - 1))),
+        )
+        const targetId = visible[nearest]?.id
+        if (targetId) {
+          setChosen((curr) => (curr === targetId ? curr : targetId))
+        }
+      }
+    }
+
+    const schedule = () => {
+      if (!raf && visibleInScreen) raf = requestAnimationFrame(sync)
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        visibleInScreen = entries[0].isIntersecting
+        if (visibleInScreen) schedule()
+      },
+      { rootMargin: '120px 0px' },
+    )
+    observer.observe(section)
+    sync()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      cancelAnimationFrame(raf)
+    }
+  }, [canPinHorizontal, isMobile, index, visible])
+
+  function selectProject(id: string, syncScroll = true) {
+    setChosen(id)
+    if (!syncScroll || !canPinHorizontal) return
+    const nextIdx = visible.findIndex((p) => p.id === id)
+    const section = sectionRef.current
+    if (nextIdx < 0 || !section) return
+    const scrollSpan = Math.max(1, section.offsetHeight - window.innerHeight)
+    const ratio = visible.length > 1 ? nextIdx / (visible.length - 1) : 0
+    const sectionTop = section.getBoundingClientRect().top + window.scrollY
+    programmaticScrollUntil.current = performance.now() + 650
+    window.scrollTo({
+      top: Math.round(sectionTop + ratio * scrollSpan),
+      behavior: 'smooth',
+    })
+  }
+
   function openOnTouch(event: PointerEvent<HTMLButtonElement>) {
     if (event.pointerType !== 'touch') return
     const box = event.currentTarget.getBoundingClientRect()
@@ -267,13 +393,15 @@ export default function ProjectIndex({
       event.clientY > box.bottom
     )
       return
-    // Chromium can suppress its compatibility click immediately after a horizontal swipe.
     event.currentTarget.focus({ preventScroll: true })
     setDetail(active)
   }
+
   function change(direction: number) {
-    setChosen(visible[(index + direction + visible.length) % visible.length].id)
+    const next = visible[(index + direction + visible.length) % visible.length]
+    if (next) selectProject(next.id, true)
   }
+
   function navigate(event: KeyboardEvent<HTMLButtonElement>, i: number) {
     let next = i
     switch (event.key) {
@@ -295,49 +423,79 @@ export default function ProjectIndex({
         return
     }
     event.preventDefault()
-    setChosen(visible[next].id)
+    selectProject(visible[next].id, true)
     rowRefs.current[next]?.focus({ preventScroll: true })
   }
+
   return (
     <section
       id="projects"
-      className="projects-section paper-section"
+      ref={sectionRef}
+      className={
+        'projects-section' + (canPinHorizontal ? ' is-pinned-gallery' : '')
+      }
+      style={
+        canPinHorizontal
+          ? { ['--project-count' as string]: visible.length }
+          : undefined
+      }
       aria-labelledby="projects-title"
       tabIndex={-1}
     >
-      <div className="wrap">
-        <div className="work-heading" data-reveal>
+      <div className="projects-pin">
+        <div className="wrap work-heading" data-reveal>
           <div>
-            <p className="overline">02 // VERIFIED BUILDS</p>
+            <p className="overline">02 // SELECTED WORK</p>
             <h2 className="display-title" id="projects-title">
               Selected projects<span>.</span>
             </h2>
           </div>
-          <div className="filter-control">
-            <span className="filter-mobile-label" aria-hidden="true">
-              <SlidersHorizontal size={14} /> Filter
-            </span>
-            <label htmlFor="work-filter" className="sr-only">
-              Filter projects
-            </label>
-            <select
-              id="work-filter"
-              value={filter}
-              onChange={(e) => onFilter(e.target.value)}
-            >
-              <option value="">All disciplines</option>
-              {categories.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-              {filter && !categories.some((c) => c === filter) && (
-                <option value={filter}>{filter}</option>
-              )}
-            </select>
-            <ChevronDown size={15} aria-hidden="true" />
+          <div className="work-header-tools">
+            <div className="filter-control">
+              <span className="filter-mobile-label" aria-hidden="true">
+                <SlidersHorizontal size={14} /> Filter
+              </span>
+              <label htmlFor="work-filter" className="sr-only">
+                Filter projects
+              </label>
+              <select
+                id="work-filter"
+                value={filter}
+                onChange={(e) => onFilter(e.target.value)}
+              >
+                <option value="">All disciplines</option>
+                {categories.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+                {filter && !categories.some((c) => c === filter) && (
+                  <option value={filter}>{filter}</option>
+                )}
+              </select>
+              <ChevronDown size={15} aria-hidden="true" />
+            </div>
+            <div className="preview-paging">
+              <button
+                className="icon-button"
+                onClick={() => change(-1)}
+                disabled={visible.length < 2}
+                aria-label="Previous project"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                className="icon-button"
+                onClick={() => change(1)}
+                disabled={visible.length < 2}
+                aria-label="Next project"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
           </div>
         </div>
+
         {filter && (
-          <div className="filter-summary" aria-live="polite">
+          <div className="wrap filter-summary" aria-live="polite">
             <span>
               {visible.length} {visible.length === 1 ? 'project' : 'projects'} ·{' '}
               {filter}
@@ -345,139 +503,222 @@ export default function ProjectIndex({
             <button onClick={() => onFilter('')}>Clear filter</button>
           </div>
         )}
+
         {active && (
           <>
-            <div className="reel-showcase" id="work-preview">
-              <div className="preview-frame">
-                <span className="preview-index-badge" aria-hidden="true">
-                  {globalIndex(active)} / 06
-                </span>
-                <button
-                  className={'preview-surface ' + themes[active.id]}
-                  aria-label={'Open ' + active.title + ' case study'}
-                  onPointerDown={(e) => {
-                    if (e.button !== 0) return
-                    e.currentTarget.setPointerCapture(e.pointerId)
-                    swipe.current = { x: e.clientX, y: e.clientY }
-                    suppressClick.current = false
-                  }}
-                  onPointerCancel={() => {
-                    swipe.current = null
-                  }}
-                  onPointerUp={(e) => {
-                    const down = swipe.current
-                    swipe.current = null
-                    if (!down) return
-                    const dx = e.clientX - down.x,
-                      dy = e.clientY - down.y
-                    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-                      suppressClick.current = true
-                      change(dx < 0 ? 1 : -1)
-                    } else if (Math.hypot(dx, dy) < 10) openOnTouch(e)
-                  }}
-                  onClick={() => {
-                    if (suppressClick.current) {
-                      suppressClick.current = false
-                      return
-                    }
-                    setDetail(active)
-                  }}
-                >
-                  <Screenshot project={active} />
-                </button>
-              </div>
-              <div className="project-copy">
-                <div className="project-meta">
-                  <span>{active.category}</span>
-                  <span>{globalIndex(active)} / 06</span>
-                </div>
-                <div
-                  key={active.id}
-                  className="caption-copy"
-                  aria-live="polite"
-                >
-                  <h3>{active.title}</h3>
-                  <p>{active.subtitle}</p>
-                  <div className="project-highlights">
-                    {(projectHighlights[active.id] ?? []).map((item) => (
-                      <span key={item}>{item}</span>
-                    ))}
-                  </div>
-                  <div className="project-action-row">
+            {isMobile ? (
+              <div className="wrap mobile-showcase" id="work-preview">
+                <article className="showcase-card is-active">
+                  <div className="card-media-wrap">
+                    <span className="card-badge" aria-hidden="true">
+                      {globalIndex(active)} / 06
+                    </span>
                     <button
-                      className="read-link"
-                      onPointerUp={openOnTouch}
-                      onClick={() => setDetail(active)}
+                      className={'preview-surface ' + themes[active.id]}
+                      aria-label={'Open ' + active.title + ' case study'}
+                      onPointerDown={(e) => {
+                        if (e.button !== 0) return
+                        e.currentTarget.setPointerCapture(e.pointerId)
+                        swipe.current = { x: e.clientX, y: e.clientY }
+                        suppressClick.current = false
+                      }}
+                      onPointerCancel={() => {
+                        swipe.current = null
+                      }}
+                      onPointerUp={(e) => {
+                        const down = swipe.current
+                        swipe.current = null
+                        if (!down) return
+                        const dx = e.clientX - down.x,
+                          dy = e.clientY - down.y
+                        if (
+                          Math.abs(dx) > 48 &&
+                          Math.abs(dx) > Math.abs(dy) * 1.4
+                        ) {
+                          suppressClick.current = true
+                          change(dx < 0 ? 1 : -1)
+                        } else if (Math.hypot(dx, dy) < 10) openOnTouch(e)
+                      }}
+                      onClick={() => {
+                        if (suppressClick.current) {
+                          suppressClick.current = false
+                          return
+                        }
+                        setDetail(active)
+                      }}
                     >
-                      Read case study <ArrowUpRight size={15} />
+                      <Screenshot project={active} />
                     </button>
-                    {hasArchitecture(active.id) && (
-                      <button
-                        type="button"
-                        className="study-jump-link"
-                        onClick={() => onSystem(active.id as SystemId)}
-                      >
-                        System study
-                      </button>
-                    )}
                   </div>
-                </div>
-                <div className="preview-paging">
-                  <button
-                    className="icon-button"
-                    onClick={() => change(-1)}
-                    disabled={visible.length < 2}
-                    aria-label="Previous project"
+                  <div className="card-body">
+                    <div className="card-title-row">
+                      <h3>{active.title}</h3>
+                      <span>{active.category}</span>
+                    </div>
+                    <p className="card-subtitle">{active.subtitle}</p>
+                    <p className="card-desc">{active.description}</p>
+                    <div className="project-highlights">
+                      {(projectHighlights[active.id] ?? []).map((item) => (
+                        <span key={item}>{item}</span>
+                      ))}
+                    </div>
+                    <div className="card-actions">
+                      <button
+                        className="read-link"
+                        onPointerUp={openOnTouch}
+                        onClick={() => setDetail(active)}
+                      >
+                        Read case study <ArrowUpRight size={15} />
+                      </button>
+                      {hasArchitecture(active.id) && (
+                        <button
+                          type="button"
+                          className="study-jump-link"
+                          onClick={() => onSystem(active.id as SystemId)}
+                        >
+                          System study
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+                <div className="mobile-picker">
+                  <label htmlFor="choose-project">Jump to project</label>
+                  <select
+                    id="choose-project"
+                    aria-label="Select project"
+                    value={active.id}
+                    onChange={(e) => selectProject(e.target.value, false)}
                   >
-                    <ChevronLeft size={18} />
-                  </button>
-                  <button
-                    className="icon-button"
-                    onClick={() => change(1)}
-                    disabled={visible.length < 2}
-                    aria-label="Next project"
-                  >
-                    <ChevronRight size={18} />
-                  </button>
+                    {visible.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {globalIndex(p)} · {p.title}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={15} />
                 </div>
               </div>
-            </div>
-            <div className="work-list" role="group" aria-label="Project index">
-              {visible.map((p, i) => (
-                <button
-                  key={p.id}
-                  aria-pressed={p.id === active.id}
-                  aria-controls="work-preview"
-                  ref={(el) => {
-                    rowRefs.current[i] = el
-                  }}
-                  onKeyDown={(e) => navigate(e, i)}
-                  onClick={() => setChosen(p.id)}
-                >
-                  <img loading="lazy" src={p.image} alt="" />
-                  <span className="work-number">{globalIndex(p)}</span>
-                  <span className="work-name">{p.title}</span>
-                </button>
-              ))}
-            </div>
-            <div className="mobile-picker">
-              <label htmlFor="choose-project">Jump to project</label>
-              <select
-                id="choose-project"
-                aria-label="Select project"
-                value={active.id}
-                onChange={(e) => setChosen(e.target.value)}
+            ) : (
+              <div className="work-viewport" ref={viewportRef} id="work-preview">
+                <div className="work-track" ref={trackRef}>
+                  {visible.map((p) => {
+                    const isActive = p.id === active.id
+                    return (
+                      <article
+                        key={p.id}
+                        className={
+                          'showcase-card' + (isActive ? ' is-active' : '')
+                        }
+                      >
+                        <div className="card-media-wrap">
+                          <span className="card-badge" aria-hidden="true">
+                            {globalIndex(p)} / 06
+                          </span>
+                          <div className="card-quick-links">
+                            <a href={p.repo} target="_blank" rel="noreferrer">
+                              Code <ArrowUpRight size={12} aria-hidden="true" />
+                            </a>
+                            {p.live && (
+                              <a href={p.live} target="_blank" rel="noreferrer">
+                                Live{' '}
+                                <ArrowUpRight size={12} aria-hidden="true" />
+                              </a>
+                            )}
+                          </div>
+                          <button
+                            className={
+                              (isActive ? 'preview-surface ' : 'card-surface ') +
+                              themes[p.id]
+                            }
+                            aria-label={'Open ' + p.title + ' case study'}
+                            onClick={() => {
+                              setChosen(p.id)
+                              setDetail(p)
+                            }}
+                          >
+                            <Screenshot project={p} />
+                          </button>
+                        </div>
+                        <div className="card-body">
+                          <div className="card-title-row">
+                            <h3>{p.title}</h3>
+                            <span>{p.category}</span>
+                          </div>
+                          <p className="card-subtitle">{p.subtitle}</p>
+                          <p className="card-desc">{p.description}</p>
+                          <div className="card-bottom-row">
+                            <div className="project-highlights">
+                              {(projectHighlights[p.id] ?? []).map((item) => (
+                                <span key={item}>{item}</span>
+                              ))}
+                            </div>
+                            <div className="card-actions">
+                              <button
+                                className="read-link"
+                                onClick={() => {
+                                  setChosen(p.id)
+                                  setDetail(p)
+                                }}
+                              >
+                                {isActive ? 'Read case study' : 'Open study'}{' '}
+                                <ArrowUpRight size={15} aria-hidden="true" />
+                              </button>
+                              {hasArchitecture(p.id) && (
+                                <button
+                                  type="button"
+                                  className="study-jump-link"
+                                  onClick={() => onSystem(p.id as SystemId)}
+                                >
+                                  Architecture
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="wrap work-dock">
+              <div className="work-progress-row" aria-hidden="true">
+                <span>{globalIndex(active)}</span>
+                <div className="work-progress-track">
+                  <div className="work-progress-fill" ref={fillRef} />
+                </div>
+                <span>{String(visible.length).padStart(2, '0')}</span>
+              </div>
+              <div
+                className="work-list"
+                role="group"
+                aria-label="Project index"
               >
-                {visible.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {globalIndex(p)} · {p.title}
-                  </option>
+                {visible.map((p, i) => (
+                  <button
+                    key={p.id}
+                    aria-pressed={p.id === active.id}
+                    aria-controls="work-preview"
+                    ref={(el) => {
+                      rowRefs.current[i] = el
+                    }}
+                    onKeyDown={(e) => navigate(e, i)}
+                    onClick={() => selectProject(p.id, true)}
+                  >
+                    <img loading="lazy" src={p.image} alt="" />
+                    <span className="work-number">{globalIndex(p)}</span>
+                    <span className="work-name">{p.title}</span>
+                  </button>
                 ))}
-              </select>
-              <ChevronDown size={15} />
+              </div>
             </div>
           </>
         )}
+      </div>
+
+      <div className="wrap work-archive-wrap">
         <details className="additional-work">
           <summary>
             Additional projects <ChevronDown size={17} />
@@ -498,6 +739,7 @@ export default function ProjectIndex({
           </div>
         </details>
       </div>
+
       {detail && (
         <CaseStudy
           project={detail}

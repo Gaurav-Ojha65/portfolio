@@ -54,8 +54,8 @@
   color: var(--muted);
 }
 .additional-work {
-  margin-top: clamp(26px, 3.2vw, 42px);
-  border-block: 1px solid var(--rule);
+  margin-top: clamp(20px, 3vw, 36px);
+  border-block: 1px solid rgba(255, 255, 255, 0.16);
 }
 .additional-work summary,
 .interests summary,
@@ -72,6 +72,7 @@
   align-items: center;
   list-style: none;
   padding: 12px 0;
+  color: #f4f2ec;
 }
 .additional-work[open] summary svg {
   transform: rotate(180deg);
@@ -85,18 +86,19 @@
 .additional-work article {
   max-width: 48ch;
   padding-top: 14px;
-  border-top: 1px solid rgba(19, 28, 36, 0.14);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 .archive-row-num {
   display: inline-block;
   font-family: var(--mono);
   font-size: 11px;
-  color: var(--accent);
+  color: var(--signal);
   margin-bottom: 6px;
 }
 .additional-work h3 {
   font: 620 1.38rem/1.15 var(--display);
   letter-spacing: -0.035em;
+  color: #f4f2ec;
 }
 .additional-work p,
 .source-notes {
@@ -104,7 +106,16 @@
   line-height: 1.5;
   margin: 7px 0;
 }
-.additional-work a,
+.additional-work p {
+  color: #c2cfd6;
+}
+.additional-work a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.9rem;
+  color: var(--signal);
+}
 .source-notes a {
   display: inline-flex;
   align-items: center;

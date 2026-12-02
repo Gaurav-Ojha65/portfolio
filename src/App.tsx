@@ -63,6 +63,7 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <Hero />
         <StackStory />
+        <TaglineReveal />
         <ProjectIndex
           filter={filter}
           onFilter={setFilter}
@@ -70,7 +71,6 @@ export default function App() {
           onExperiment={showExperiment}
           onSystem={showSystem}
         />
-        <TaglineReveal />
         <Architecture active={system} onSelect={setSystem} />
         <Lab active={experiment} onSelect={setExperiment} />
         <Skills onSkill={showSkill} />
