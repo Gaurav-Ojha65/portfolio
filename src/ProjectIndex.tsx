@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { additionalProjects, projects, type Project } from './data/projects'
 import { hasArchitecture, type SystemId } from './data/architecture'
+import { scrollToPosition } from './Navigation'
 
 const categories = [...new Set(projects.map((project) => project.category))]
 const themes: Record<string, string> = {
@@ -386,11 +387,8 @@ export default function ProjectIndex({
     const scrollSpan = Math.max(1, section.offsetHeight - window.innerHeight)
     const ratio = visible.length > 1 ? nextIdx / (visible.length - 1) : 0
     const sectionTop = section.getBoundingClientRect().top + window.scrollY
-    programmaticScrollUntil.current = performance.now() + 650
-    window.scrollTo({
-      top: Math.round(sectionTop + ratio * scrollSpan),
-      behavior: 'smooth',
-    })
+    programmaticScrollUntil.current = performance.now() + 800
+    scrollToPosition(Math.round(sectionTop + ratio * scrollSpan))
   }
 
   function openOnTouch(event: PointerEvent<HTMLButtonElement>) {

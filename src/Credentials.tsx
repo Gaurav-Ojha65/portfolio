@@ -1,11 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Maximize2,
-  X,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react'
+import { scrollToPosition } from './Navigation'
 
 const certificates = [
   {
@@ -69,8 +64,15 @@ const certificates = [
     file: 'interview-skills.png',
   },
 ]
+
 type Credential = (typeof certificates)[number]
 const CertificateMat = lazy(() => import('./CertificateMat'))
+
+const preview = (c: Credential) =>
+  '/certs/previews/' + c.file.split('.')[0] + '.webp'
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
 function DocumentLinks({ doc }: { doc: Credential }) {
   return (
     <div className="document-links">
@@ -90,8 +92,7 @@ function DocumentLinks({ doc }: { doc: Credential }) {
     </div>
   )
 }
-const preview = (c: Credential) =>
-  '/certs/previews/' + c.file.split('.')[0] + '.webp'
+
 function Viewer({ doc, close }: { doc: Credential; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -153,113 +154,448 @@ function Viewer({ doc, close }: { doc: Credential; close: () => void }) {
     </dialog>
   )
 }
+
 export default function Credentials() {
-  const [index, setIndex] = useState(0),
-    [open, setOpen] = useState(false)
-  const selected = certificates[index]
+  const sectionRef = useRef<HTMLElement>(null)
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([])
+  const fillRef = useRef<HTMLDivElement>(null)
+  const entryRefs = useRef<(HTMLElement | null)[]>([])
+  const scrollLockUntil = useRef(0)
+
+  const [active, setActive] = useState(0)
+  const [viewerDoc, setViewerDoc] = useState<Credential | null>(null)
+  const [certsWarmed, setCertsWarmed] = useState(false)
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined'
+      ? matchMedia('(max-width: 820px)').matches
+      : false,
+  )
+  const [isReduced, setIsReduced] = useState(() =>
+    typeof window !== 'undefined'
+      ? matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false,
+  )
+
+  const isPinnedMode = !isMobile && !isReduced
+  const selected = certificates[active]
+
+  useEffect(() => {
+    const mobileMq = matchMedia('(max-width: 820px)')
+    const motionMq = matchMedia('(prefers-reduced-motion: reduce)')
+    const syncMedia = () => {
+      setIsMobile(mobileMq.matches)
+      setIsReduced(motionMq.matches)
+    }
+    syncMedia()
+    mobileMq.addEventListener('change', syncMedia)
+    motionMq.addEventListener('change', syncMedia)
+    return () => {
+      mobileMq.removeEventListener('change', syncMedia)
+      motionMq.removeEventListener('change', syncMedia)
+    }
+  }, [])
+
+  // Warm off-viewport certificate thumbnails after initial load so full-page
+  // captures and fast scrolling never expose unloaded obsidian frames.
+  useEffect(() => {
+    const startWarm = () => {
+      certificates.slice(1).forEach((c) => {
+        const img = new Image()
+        img.decoding = 'async'
+        img.src = preview(c)
+      })
+      setCertsWarmed(true)
+    }
+    if (document.readyState === 'complete') {
+      startWarm()
+      return
+    }
+    window.addEventListener('load', startWarm, { once: true })
+    const fallback = window.setTimeout(startWarm, 900)
+    return () => {
+      window.removeEventListener('load', startWarm)
+      window.clearTimeout(fallback)
+    }
+  }, [])
+
+  // Desktop pinned scroll-driven 3D stacked certificate choreography
+  useEffect(() => {
+    if (!isPinnedMode) return
+    const section = sectionRef.current
+    if (!section) return
+
+    let visibleInScreen = false
+    let raf = 0
+
+    const paintStack = () => {
+      raf = 0
+      const rect = section.getBoundingClientRect()
+      const scrollSpan = Math.max(1, section.offsetHeight - window.innerHeight)
+      const progress = Math.max(0, Math.min(1, -rect.top / scrollSpan))
+      const floatIdx = progress * (certificates.length - 1)
+
+      cardRefs.current.forEach((card, i) => {
+        if (!card) return
+        const delta = i - floatIdx
+
+        if (delta < -1.15 || delta > 3.6) {
+          card.style.opacity = '0'
+          card.style.visibility = 'hidden'
+          card.style.pointerEvents = 'none'
+          return
+        }
+
+        card.style.visibility = 'visible'
+
+        if (delta < 0) {
+          const out = Math.min(1.05, -delta)
+          const tx = -out * 255
+          const ty = out * 10
+          const rx = out * 1.2
+          const ry = -out * 6.5
+          const sc = 1 - out * 0.055
+          const brightness = Math.max(0.76, 1 - out * 0.24)
+          const op = out < 0.64 ? 1 : Math.max(0, 1 - (out - 0.64) * 2.8)
+          card.style.transform = `perspective(1600px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0px) scale(${sc.toFixed(3)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`
+          card.style.filter = brightness >= 0.995 ? 'none' : `brightness(${brightness.toFixed(3)})`
+          card.style.opacity = op.toFixed(3)
+          card.style.zIndex = String(40 - i)
+          card.style.pointerEvents = out < 0.35 ? 'auto' : 'none'
+        } else {
+          const depth = Math.min(3.5, delta)
+          const tx = depth * 18
+          const ty = depth * 12
+          const rx = -depth * 1.1
+          const ry = -depth * 1.5
+          const sc = 1 - depth * 0.048
+          const brightness = depth <= 0.35 ? 1 : Math.max(0.32, 1 - depth * 0.24)
+          const op = depth <= 2.3 ? 1 : Math.max(0, 1 - (depth - 2.3) * 0.85)
+          card.style.transform = `perspective(1600px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0px) scale(${sc.toFixed(3)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`
+          card.style.filter = brightness >= 0.995 ? 'none' : `brightness(${brightness.toFixed(3)})`
+          card.style.opacity = op.toFixed(3)
+          card.style.zIndex = String(Math.round(30 - depth * 8))
+          card.style.pointerEvents = delta < 0.45 ? 'auto' : 'none'
+        }
+      })
+
+      if (fillRef.current) {
+        const barScale = Math.max(
+          1 / certificates.length,
+          (floatIdx + 1) / certificates.length,
+        )
+        fillRef.current.style.transform = `scaleX(${barScale.toFixed(4)})`
+      }
+
+      if (performance.now() > scrollLockUntil.current) {
+        const nextIdx = Math.min(
+          certificates.length - 1,
+          Math.max(0, Math.round(floatIdx)),
+        )
+        setActive((prev) => (prev === nextIdx ? prev : nextIdx))
+      }
+    }
+
+    const schedule = () => {
+      if (!raf && visibleInScreen) raf = requestAnimationFrame(paintStack)
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        visibleInScreen = entries[0].isIntersecting
+        if (visibleInScreen) schedule()
+      },
+      { rootMargin: '160px 0px' },
+    )
+    observer.observe(section)
+    paintStack()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      cancelAnimationFrame(raf)
+    }
+  }, [isPinnedMode])
+
+  // Natural vertical sequential reveal on mobile when motion is enabled
+  useEffect(() => {
+    if (isPinnedMode || isReduced || !('IntersectionObserver' in window)) {
+      entryRefs.current.forEach((el) => el?.classList.add('is-visible'))
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible')
+            observer.unobserve(entry.target)
+          }
+        }
+      },
+      { threshold: 0.08 },
+    )
+    entryRefs.current.forEach((el) => {
+      if (el) observer.observe(el)
+    })
+    return () => observer.disconnect()
+  }, [isPinnedMode, isReduced])
+
+  const stepTo = (nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(certificates.length - 1, nextIdx))
+    setActive(clamped)
+    const section = sectionRef.current
+    if (!section || !isPinnedMode) return
+    const scrollSpan = Math.max(1, section.offsetHeight - window.innerHeight)
+    const ratio = clamped / (certificates.length - 1)
+    const sectionTop = section.getBoundingClientRect().top + window.scrollY
+    scrollLockUntil.current = performance.now() + 900
+    scrollToPosition(Math.round(sectionTop + ratio * scrollSpan))
+  }
+
   return (
     <section
       id="certifications"
-      className="credentials-section"
+      ref={sectionRef}
+      className={
+        'credentials-section' + (isPinnedMode ? ' is-pinned-certs' : '')
+      }
+      style={
+        isPinnedMode
+          ? { ['--cert-count' as string]: certificates.length }
+          : undefined
+      }
       tabIndex={-1}
       aria-labelledby="certs-title"
     >
-      <div className="wrap">
-        <div className="section-line" data-reveal>
-          <div>
-            <p className="overline">08 // VERIFIED DOCUMENTS</p>
-            <h2 className="display-title" id="certs-title">
-              Credentials<span>.</span>
-            </h2>
-          </div>
-          <p>Certificates from my coursework and training.</p>
-        </div>
-        <div className="credentials-spread">
-          <figure className="featured-credential">
-            <button
-              className="document-mat"
-              onClick={() => setOpen(true)}
-              aria-label={'Enlarge ' + selected.name + ' certificate'}
-            >
-              <Suspense fallback={null}>
-                <CertificateMat
-                  key={selected.file}
-                  src={preview(selected)}
-                  alt={selected.name + ' certificate awarded to Gaurav Ojha'}
-                />
-              </Suspense>
-              <span>
-                <Maximize2 size={15} /> Enlarge
-              </span>
-            </button>
-            <figcaption>
-              <div aria-live="polite">
-                <h3>{selected.name}</h3>
-                <p>
-                  {selected.issuer} · {selected.date}
-                </p>
+      {isPinnedMode ? (
+        <div className="credentials-pin">
+          <div className="wrap certs-pin-shell">
+            <div className="section-line certs-pin-head">
+              <div>
+                <p className="overline">08 // VERIFIED DOCUMENTS</p>
+                <h2 className="display-title" id="certs-title">
+                  Credentials<span>.</span>
+                </h2>
               </div>
-              <DocumentLinks doc={selected} />
-            </figcaption>
-          </figure>
-          <div
-            className="credential-choices"
-            role="group"
-            aria-label="Certificate collection"
-          >
-            {certificates.map((c, i) => (
-              <button
-                key={c.file}
-                aria-pressed={i === index}
-                onClick={() => setIndex(i)}
-              >
-                <span className="cert-row-title">
-                  <b>{String(i + 1).padStart(2, '0')}</b>
-                  {c.name}
+              <div className="certs-head-progress">
+                <span className="cert-counter" aria-hidden="true">
+                  <b>{pad(active + 1)}</b> / {pad(certificates.length)}
                 </span>
-                <small>{c.issuer}</small>
-              </button>
+                <div className="cert-progress-track" aria-hidden="true">
+                  <div className="cert-progress-fill" ref={fillRef} />
+                </div>
+              </div>
+            </div>
+
+            <div className="certs-stage-grid">
+              <div
+                className="cert-deck"
+                role="region"
+                aria-label="Scroll-driven certificate exhibition"
+              >
+                {certificates.map((c, i) => {
+                  const isActive = i === active
+                  const nearActive = Math.abs(i - active) <= 2
+                  return (
+                    <div
+                      key={c.file}
+                      ref={(el) => {
+                        cardRefs.current[i] = el
+                      }}
+                      className={
+                        'cert-deck-card' + (isActive ? ' is-active' : '')
+                      }
+                      aria-hidden={!isActive || undefined}
+                    >
+                      {isActive ? (
+                        <button
+                          type="button"
+                          className="cert-deck-frame"
+                          onClick={() => setViewerDoc(c)}
+                          aria-label={'Enlarge ' + c.name + ' certificate'}
+                        >
+                          {i === 0 ? (
+                            <Suspense fallback={null}>
+                              <CertificateMat
+                                src={preview(c)}
+                                alt={
+                                  c.name +
+                                  ' certificate awarded to Gaurav Ojha'
+                                }
+                              />
+                            </Suspense>
+                          ) : (
+                            <img
+                              src={preview(c)}
+                              alt={
+                                c.name + ' certificate awarded to Gaurav Ojha'
+                              }
+                              loading={certsWarmed || nearActive ? 'eager' : 'lazy'}
+                              decoding={certsWarmed ? 'sync' : 'async'}
+                              fetchPriority="low"
+                            />
+                          )}
+                          <span className="cert-enlarge-chip">
+                            <Maximize2 size={14} aria-hidden="true" /> Enlarge
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="cert-deck-frame" aria-hidden="true">
+                          {i === 0 ? (
+                            <Suspense fallback={null}>
+                              <CertificateMat src={preview(c)} alt="" />
+                            </Suspense>
+                          ) : (
+                            <img
+                              src={preview(c)}
+                              alt=""
+                              loading={certsWarmed || nearActive ? 'eager' : 'lazy'}
+                              decoding={certsWarmed ? 'sync' : 'async'}
+                              fetchPriority="low"
+                            />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+
+              <aside className="cert-plaque">
+                <div className="cert-plaque-top">
+                  <span className="cert-plaque-index">
+                    Certificate {pad(active + 1)} of {pad(certificates.length)}
+                  </span>
+                  <div
+                    className="cert-step-controls"
+                    role="group"
+                    aria-label="Step through certificates"
+                  >
+                    <button
+                      type="button"
+                      className="icon-button cert-step-btn"
+                      aria-label="Previous certificate"
+                      disabled={active === 0}
+                      onClick={() => stepTo(active - 1)}
+                    >
+                      <ChevronLeft size={18} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button cert-step-btn"
+                      aria-label="Next certificate"
+                      disabled={active === certificates.length - 1}
+                      onClick={() => stepTo(active + 1)}
+                    >
+                      <ChevronRight size={18} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  className="cert-plaque-body"
+                  key={selected.file}
+                  aria-live="polite"
+                >
+                  <h3>{selected.name}</h3>
+                  <p className="cert-issuer">
+                    {selected.issuer} · {selected.date}
+                  </p>
+                  <div className="cert-plaque-actions">
+                    <button
+                      type="button"
+                      className="cert-open-viewer"
+                      onClick={() => setViewerDoc(selected)}
+                    >
+                      <Maximize2 size={14} aria-hidden="true" /> Inspect
+                      fullscreen
+                    </button>
+                  </div>
+                  <DocumentLinks doc={selected} />
+                </div>
+
+                <p className="privacy-caption">
+                  Public copies preserve the awards and omit personal
+                  identifiers.
+                </p>
+              </aside>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="wrap">
+          <div className="section-line" data-reveal>
+            <div>
+              <p className="overline">08 // VERIFIED DOCUMENTS</p>
+              <h2 className="display-title" id="certs-title">
+                Credentials<span>.</span>
+              </h2>
+            </div>
+            <p>Certificates from my coursework and training.</p>
+          </div>
+
+          <div className="cert-sequence-list">
+            {certificates.map((c, i) => (
+              <article
+                key={c.file}
+                ref={(el) => {
+                  entryRefs.current[i] = el
+                }}
+                className={
+                  'cert-sequence-item' + (i === 0 ? ' is-visible' : '')
+                }
+              >
+                <button
+                  type="button"
+                  className="document-mat"
+                  onClick={() => setViewerDoc(c)}
+                  aria-label={'Enlarge ' + c.name + ' certificate'}
+                >
+                  {i === 0 ? (
+                    <Suspense fallback={null}>
+                      <CertificateMat
+                        src={preview(c)}
+                        alt={c.name + ' certificate awarded to Gaurav Ojha'}
+                      />
+                    </Suspense>
+                  ) : (
+                    <img
+                      src={preview(c)}
+                      alt={c.name + ' certificate awarded to Gaurav Ojha'}
+                      loading={certsWarmed ? 'eager' : 'lazy'}
+                      decoding={certsWarmed ? 'sync' : 'async'}
+                      fetchPriority="low"
+                    />
+                  )}
+                  <span className="cert-enlarge-chip">
+                    <Maximize2 size={15} aria-hidden="true" /> Enlarge
+                  </span>
+                </button>
+                <div className="cert-sequence-meta">
+                  <span className="cert-sequence-num">
+                    {pad(i + 1)} / {pad(certificates.length)}
+                  </span>
+                  <h3>{c.name}</h3>
+                  <p>
+                    {c.issuer} · {c.date}
+                  </p>
+                  <DocumentLinks doc={c} />
+                </div>
+              </article>
             ))}
           </div>
-          <div className="credential-mobile">
-            <label htmlFor="certificate-choice">Choose certificate</label>
-            <div>
-              <select
-                id="certificate-choice"
-                value={index}
-                onChange={(e) => setIndex(+e.target.value)}
-              >
-                {certificates.map((c, i) => (
-                  <option key={c.file} value={i}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={16} />
-            </div>
-            <button
-              aria-label="Previous certificate"
-              onClick={() =>
-                setIndex(
-                  (index + certificates.length - 1) % certificates.length,
-                )
-              }
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              aria-label="Next certificate"
-              onClick={() => setIndex((index + 1) % certificates.length)}
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
+
+          <p className="privacy-caption">
+            Public copies preserve the awards and omit personal identifiers.
+          </p>
         </div>
-        <p className="privacy-caption">
-          Public copies preserve the awards and omit personal identifiers.
-        </p>
-      </div>
-      {open && <Viewer doc={selected} close={() => setOpen(false)} />}
+      )}
+
+      {viewerDoc && (
+        <Viewer doc={viewerDoc} close={() => setViewerDoc(null)} />
+      )}
     </section>
   )
 }

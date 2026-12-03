@@ -16,6 +16,21 @@ const sections = [
   ['contact', 'Contact'],
 ] as const
 
+export function scrollToPosition(top: number) {
+  if (smooth) {
+    if (Math.abs(smooth.scroll - window.scrollY) > 12) {
+      smooth.scrollTo(window.scrollY, { immediate: true, force: true })
+    }
+    smooth.scrollTo(top, { force: true })
+  } else
+    window.scrollTo({
+      top,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    })
+}
+
 export function goToSection(id: string) {
   const target = document.getElementById(id)
   if (!target) return

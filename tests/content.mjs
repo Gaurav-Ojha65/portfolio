@@ -117,11 +117,11 @@ export async function verifyContent({
     .getByRole('link', { name: 'Credentials' })
     .click()
   const creds = page.locator('#certifications'),
-    choices = creds.locator('.credential-choices button')
-  await expect(choices).toHaveCount(9)
+    openers = creds.getByRole('button', { name: /^Enlarge / })
+  await expect(creds.locator('.cert-sequence-item')).toHaveCount(9)
+  await expect(openers).toHaveCount(9)
   for (let i = 0; i < 9; i++) {
-    await choices.nth(i).click()
-    const opener = creds.getByRole('button', { name: /^Enlarge / })
+    const opener = openers.nth(i)
     await opener.click()
     const modal = page.getByRole('dialog', { name: /./ })
     await modal.locator('img').evaluate((x) => x.decode())
@@ -138,14 +138,19 @@ export async function verifyContent({
     await page.keyboard.press('Escape')
     await expect(opener).toBeFocused()
   }
-  await choices.first().click()
   await creds.screenshot({ path: path.join(output, 'credentials.png') })
   await phone
     .locator('.profile-jumps')
     .getByRole('link', { name: 'Credentials' })
     .tap()
-  await phone.getByLabel('Choose certificate').selectOption('1')
-  await phone.locator('.document-mat').tap()
+  await expect(phone.locator('#certifications .cert-sequence-item')).toHaveCount(
+    9,
+  )
+  const devopsCard = phone
+    .locator('#certifications .document-mat')
+    .nth(1)
+  await devopsCard.scrollIntoViewIfNeeded()
+  await devopsCard.tap()
   await expect(phone.getByRole('dialog').getByRole('heading')).toHaveText(
     'DevOps to Cloud Engineer',
   )
@@ -156,8 +161,7 @@ export async function verifyContent({
   await audit(phone, 'Mobile certificate viewer')
   await phone.screenshot({ path: path.join(output, 'mobile-certificate.png') })
   await phone.getByRole('button', { name: 'Close certificate' }).tap()
-  await phone.getByRole('button', { name: 'Next certificate' }).tap()
-  await expect(phone.getByLabel('Choose certificate')).toHaveValue('2')
+  await expect(devopsCard).toBeFocused()
   await phone.locator('#architecture .system-nav button').last().tap()
   await phone
     .locator('#architecture')

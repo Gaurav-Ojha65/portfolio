@@ -97,6 +97,23 @@ try {
       'none',
     )
     await screen.screenshot({ path: path.join(output, name + '.png') })
+    await screen.evaluate(() =>
+      Promise.all(
+        [...document.querySelectorAll('#certifications img')].map((img) =>
+          img.complete && img.naturalWidth > 0
+            ? img.decode().catch(() => {})
+            : new Promise((resolve) => {
+                img.addEventListener(
+                  'load',
+                  () => img.decode().catch(() => {}).finally(resolve),
+                  { once: true },
+                )
+                img.addEventListener('error', resolve, { once: true })
+                window.setTimeout(resolve, 2500)
+              }),
+        ),
+      ),
+    )
     await screen.screenshot({
       path: path.join(output, name + '-full.png'),
       fullPage: true,
@@ -415,8 +432,63 @@ try {
   await expect(
     animated.getByRole('tab', { name: 'Resource safety' }),
   ).toBeInViewport()
+
+  // Allow any navigation view-transition animations to complete before testing scroll-pinned interactions
+  await animated.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect?.pseudoElement)
+        .map((a) => a.finished),
+    ),
+  )
+
+  // Verify scroll-driven pinned 3D certificate stack & reverse scrolling
+  const animCreds = animated.locator('#certifications')
+  await expect(animCreds).toHaveClass(/is-pinned-certs/)
+  const certGeo = await animCreds.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return {
+      top: r.top + window.scrollY,
+      span: Math.max(1, el.offsetHeight - window.innerHeight),
+    }
+  })
+  await animated.evaluate((y) => window.scrollTo(0, y), Math.round(certGeo.top + 8))
+  await expect(animCreds.locator('.cert-counter')).toHaveText('01 / 09')
+  await expect(animCreds.locator('.cert-plaque h3')).toHaveText(
+    'Agentic AI Certified Foundations Associate',
+  )
+  await animated.evaluate(
+    (y) => window.scrollTo(0, y),
+    Math.round(certGeo.top + certGeo.span * 0.5),
+  )
+  await expect(animCreds.locator('.cert-counter')).toHaveText('05 / 09')
+  await expect(animCreds.locator('.cert-plaque h3')).toHaveText('Gen AI NASSCOM')
+  await animated.evaluate(
+    (y) => window.scrollTo(0, y),
+    Math.round(certGeo.top + certGeo.span),
+  )
+  await expect(animCreds.locator('.cert-counter')).toHaveText('09 / 09')
+  await expect(animCreds.locator('.cert-plaque h3')).toHaveText(
+    'Interview Skills',
+  )
+  // Reverse scroll restores previous certificate
+  await animated.evaluate(
+    (y) => window.scrollTo(0, y),
+    Math.round(certGeo.top + certGeo.span * 0.125),
+  )
+  await expect(animCreds.locator('.cert-counter')).toHaveText('02 / 09')
+  await expect(animCreds.locator('.cert-plaque h3')).toHaveText(
+    'DevOps to Cloud Engineer',
+  )
+  await animated
+    .getByRole('button', { name: 'Next certificate', exact: true })
+    .click()
+  await expect(animCreds.locator('.cert-counter')).toHaveText('03 / 09')
+  await audit(animated, 'Pinned scroll credentials')
+
   checks.push(
-    'Pointer portrait depth, section transitions, reduced-motion mode, browser history and previous lab link',
+    'Pointer portrait depth, section transitions, reduced-motion mode, pinned scroll credentials, browser history and previous lab link',
   )
   await Promise.all([desktop.close(), mobile.close(), motion.close()])
   const fallback = await browser.newContext({
