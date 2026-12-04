@@ -129,6 +129,12 @@ export async function verifyContent({
   await page.locator('#about').getByRole('link', { name: 'Milestones' }).click()
   await expect(page.locator('#achievements .milestone-card')).toHaveCount(5)
   await expect(page.locator('#achievements .milestone-source')).toHaveCount(5)
+  await expect(
+    page.locator('#achievements .milestone-card--marquee'),
+  ).toHaveCount(1)
+  await expect(
+    page.locator('#achievements .milestone-card--fieldnote'),
+  ).toHaveCount(1)
   await audit(page, 'Milestones proof ledger')
   await page
     .locator('#achievements')
@@ -164,6 +170,7 @@ export async function verifyContent({
   await phone
     .locator('#about')
     .scrollIntoViewIfNeeded()
+  await audit(phone, 'Mobile journey contrast')
   await phone
     .locator('#about')
     .screenshot({ path: path.join(output, 'mobile-journey.png') })

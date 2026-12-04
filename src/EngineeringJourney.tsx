@@ -576,7 +576,10 @@ export default function EngineeringJourney({
             />
             <figcaption>
               <strong>Gaurav Ojha</strong>
-              <span>B.Tech CSE · Lovely Professional University</span>
+              <span>
+                Genuine portrait (463×317 WebP) · B.Tech CSE, Lovely Professional
+                University
+              </span>
             </figcaption>
           </figure>
 
