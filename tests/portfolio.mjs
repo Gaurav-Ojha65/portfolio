@@ -165,48 +165,103 @@ try {
     .getByRole('group', { name: 'Project index' })
     .getByRole('button')
   const studies = [
-    'CivicResolve AI',
-    'Mortgage AI',
-    'ASL Gesture Studio',
-    'Three-tier AWS',
-    'CollegeFind',
-    'Deadlock Toolkit',
+    ['CivicResolve AI', 'civicresolve-ai'],
+    ['Mortgage AI', 'mortgage-ai'],
+    ['ASL Gesture Studio', 'asl-gesture-studio'],
+    ['Three-tier AWS', 'three-tier-aws'],
+    ['CollegeFind', 'collegefind'],
+    ['Deadlock Toolkit', 'deadlock-toolkit'],
   ]
   await expect(entries).toHaveCount(studies.length)
   await expect(
     page.getByRole('navigation').getByRole('link', { name: 'Projects' }),
   ).toHaveAttribute('aria-current', 'location')
   await page.screenshot({ path: path.join(output, 'projects.png') })
-  for (const [i, name] of studies.entries()) {
+
+  // Interactive domain visuals on flagship showcase stages
+  const projectsSec = page.locator('#projects')
+  await projectsSec.getByRole('button', { name: 'Credit report', exact: true }).click()
+  await expect(projectsSec.getByText('Credit reporting · Bureau error')).toBeVisible()
+  await projectsSec.getByRole('button', { name: 'Test HTTP 409', exact: true }).click()
+  await expect(
+    projectsSec.getByText('HTTP 409 Conflict', { exact: true }),
+  ).toBeVisible()
+  await projectsSec.screenshot({ path: path.join(output, 'projects-civic.png') })
+
+  await entries.nth(1).click()
+  await projectsSec.getByRole('button', { name: '10k Monte Carlo', exact: true }).click()
+  await projectsSec.getByRole('button', { name: 'Apply rate shock', exact: true }).click()
+  await expect(projectsSec.getByText(/rightward across 10k paths/)).toBeVisible()
+  await projectsSec.screenshot({ path: path.join(output, 'projects-mortgage.png') })
+
+  await entries.nth(2).click()
+  const aslSvg = projectsSec.locator('.asl-mini-svg')
+  await expect(aslSvg.locator('circle')).toHaveCount(21)
+  const tipBefore = await aslSvg.locator('circle').nth(8).getAttribute('cx')
+  await projectsSec.getByRole('button', { name: '+34°', exact: true }).click()
+  assert.notEqual(tipBefore, await aslSvg.locator('circle').nth(8).getAttribute('cx'))
+  await projectsSec.screenshot({ path: path.join(output, 'projects-asl.png') })
+
+  for (const [i, [name, slug]] of studies.entries()) {
     const row = entries.nth(i)
     await row.click()
     await expect(row).toHaveAttribute('aria-pressed', 'true')
-    const opener = page.getByRole('button', {
+    const opener = page.getByRole('link', {
       name: 'Open ' + name + ' case study',
     })
     await opener.click()
-    const dialog = page.getByRole('dialog')
+    await expect(page).toHaveURL(new RegExp(`/projects/${slug}$`))
     await expect(
-      dialog.getByRole('heading', { name, exact: true }),
+      page.getByRole('heading', { level: 1, name, exact: true }),
     ).toBeVisible()
+    await page.locator('.case-hero-frame img').evaluate((img) => img.decode())
     await expect(
-      dialog.getByRole('button', { name: 'Close case study' }),
-    ).toBeFocused()
-    await dialog.locator('img').evaluate((img) => img.decode())
-    await expect(
-      dialog.getByRole('link', { name: 'Source code' }),
+      page.getByRole('link', { name: 'Source code repository' }),
     ).toHaveAttribute('href', /^https:\/\/github\.com\/Gaurav-Ojha65\//)
     await expect(
-      dialog.getByRole('link', { name: 'Project evidence' }),
+      page.getByRole('link', { name: 'Primary technical evidence' }),
     ).toHaveAttribute('href', /\/blob\//)
     await expect(
-      dialog.getByRole('link', { name: 'Live project' }),
+      page.getByRole('link', { name: 'Live project deployment' }),
     ).toHaveCount(['Mortgage AI', 'ASL Gesture Studio'].includes(name) ? 1 : 0)
-    if (!i) await audit(page, 'Project case study')
+    if (!i) {
+      await page.getByRole('button', { name: 'Share project URL' }).click()
+      assert.equal(
+        await page.evaluate(() => navigator.clipboard.readText()),
+        new URL('/projects/' + slug, url).href,
+      )
+      await audit(page, 'Project case study')
+      await page.screenshot({ path: path.join(output, 'case-study-civic.png') })
+    }
     await page.keyboard.press('Escape')
-    await expect(dialog).toHaveCount(0)
+    await expect(page).not.toHaveURL(/\/projects\//)
     await expect(opener).toBeFocused()
   }
+
+  // Verify direct URL visits, HTTP 200 static routes, page reload and browser history
+  for (const [, slug] of studies) {
+    const res = await page.request.get(url + '/projects/' + slug)
+    assert.equal(res.status(), 200)
+  }
+  await page.goto(url + '/projects/civicresolve-ai', { waitUntil: 'networkidle' })
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'CivicResolve AI' }),
+  ).toBeVisible()
+  await page.reload({ waitUntil: 'networkidle' })
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'CivicResolve AI' }),
+  ).toBeVisible()
+  await page.getByRole('link', { name: /Next case study/ }).click()
+  await expect(page).toHaveURL(/\/projects\/mortgage-ai$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/projects\/civicresolve-ai$/)
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Return to portfolio' })
+    .click()
+  await expect(page).not.toHaveURL(/\/projects\//)
+  await page.getByRole('link', { name: 'Explore projects' }).click()
+
   await entries.last().press('Home')
   await entries.first().press('ArrowDown')
   await expect(entries.nth(1)).toBeFocused()
@@ -219,11 +274,10 @@ try {
   await expect(entries.nth(1)).toHaveAttribute('aria-pressed', 'true')
   await page.getByLabel('Filter projects').selectOption('Infrastructure')
   await expect(entries).toHaveCount(1)
-  await page.getByRole('button', { name: 'Read case study' }).click()
   await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Terraform' })
+    .getByRole('link', { name: /Read case study for Three-tier AWS/ })
     .click()
+  await page.getByRole('button', { name: 'Terraform' }).click()
   await expect(page.getByLabel('Filter projects')).toHaveValue('Terraform')
   await expect(
     page.getByRole('button', { name: 'Next project', exact: true }),
@@ -242,15 +296,17 @@ try {
   await page.getByRole('button', { name: 'Clear filter' }).click()
   await expect(entries).toHaveCount(6)
   await page.getByLabel('Filter projects').selectOption('Infrastructure')
-  await page.getByRole('button', { name: 'Read case study' }).click()
-  await page.getByRole('button', { name: 'Simulate zone failover' }).click()
+  await page
+    .getByRole('link', { name: /Read case study for Three-tier AWS/ })
+    .click()
+  await page.getByRole('button', { name: /Simulate zone failover/ }).first().click()
   await expect(page).toHaveURL(/#experiments$/)
   await expect(
     page.getByRole('tab', { name: 'Cloud routing' }),
   ).toHaveAttribute('aria-selected', 'true')
   await page.getByRole('button', { name: 'Clear filter' }).click()
   checks.push(
-    'Six screenshots and evidence links, live links, dialogs and focus restoration, index navigation, discipline and skill filters',
+    'Six screenshots and evidence links, live links, dedicated case study URLs and focus restoration, index navigation, discipline and skill filters',
   )
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Résumé', exact: true }).click()
@@ -360,6 +416,7 @@ try {
     .getByRole('link', { name: 'Projects' })
     .tap()
   await expect(phone).toHaveURL(/#projects$/)
+  await phone.locator('#projects').screenshot({ path: path.join(output, 'mobile-projects.png') })
   await expect(
     phone.getByRole('button', { name: 'Open navigation' }),
   ).toHaveAttribute('aria-expanded', 'false')
@@ -381,10 +438,17 @@ try {
     touchPoints: [],
   })
   await expect(phone.getByLabel('Select project')).toHaveValue('college')
-  await expect(phone.getByRole('dialog')).toHaveCount(0)
-  await phone.getByRole('button', { name: 'Read case study' }).tap()
+  await expect(phone).not.toHaveURL(/\/projects\//)
+  await phone
+    .getByRole('link', { name: /Read case study for CollegeFind/ })
+    .tap()
+  await expect(phone).toHaveURL(/\/projects\/collegefind$/)
   await audit(phone, 'Mobile case study')
-  await phone.getByRole('button', { name: 'Close case study' }).tap()
+  await phone
+    .getByRole('banner')
+    .getByRole('button', { name: 'Return to portfolio' })
+    .tap()
+  await expect(phone).not.toHaveURL(/\/projects\//)
   await phone.getByRole('button', { name: 'Open navigation' }).tap()
   await phone
     .getByRole('navigation')
@@ -394,7 +458,7 @@ try {
   await expect(phone.getByRole('tabpanel').getByRole('status')).toContainText(
     '5 / 3 / 2',
   )
-  for (const width of [320, 360, 650, 651, 700, 768, 820, 821, 1024]) {
+  for (const width of [320, 360, 650, 651, 700, 760, 768, 820, 821, 1024]) {
     await phone.setViewportSize({ width, height: 844 })
     await fits(phone, width)
   }
@@ -443,6 +507,35 @@ try {
         .map((a) => a.finished),
     ),
   )
+
+  // Verify horizontal forward and reverse scrolling inside Selected Projects
+  const animProjects = animated.locator('#projects')
+  await expect(animProjects).toHaveClass(/is-pinned-gallery/)
+  const projGeo = await animProjects.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return {
+      top: r.top + window.scrollY,
+      span: Math.max(1, el.offsetHeight - window.innerHeight),
+    }
+  })
+  await animated.evaluate((y) => window.scrollTo(0, y), Math.round(projGeo.top + 8))
+  await expect(
+    animProjects.getByRole('group', { name: 'Project index' }).getByRole('button').nth(0),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await animated.evaluate(
+    (y) => window.scrollTo(0, y),
+    Math.round(projGeo.top + projGeo.span * 0.42),
+  )
+  await expect(
+    animProjects.getByRole('group', { name: 'Project index' }).getByRole('button').nth(2),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await animated.evaluate(
+    (y) => window.scrollTo(0, y),
+    Math.round(projGeo.top + projGeo.span * 0.2),
+  )
+  await expect(
+    animProjects.getByRole('group', { name: 'Project index' }).getByRole('button').nth(1),
+  ).toHaveAttribute('aria-pressed', 'true')
 
   // Verify scroll-driven pinned 3D certificate stack & reverse scrolling
   const animCreds = animated.locator('#certifications')

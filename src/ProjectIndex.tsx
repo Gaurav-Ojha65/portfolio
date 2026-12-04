@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useEffect,
   useRef,
   useState,
@@ -7,40 +9,86 @@ import {
 } from 'react'
 import {
   ArrowUpRight,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Share2,
   SlidersHorizontal,
-  X,
 } from 'lucide-react'
-import { additionalProjects, projects, type Project } from './data/projects'
 import { hasArchitecture, type SystemId } from './data/architecture'
+import {
+  additionalProjects,
+  projects,
+  projectPath,
+  type Project,
+} from './data/projects'
 import { scrollToPosition } from './Navigation'
 
+const ProjectVisuals = lazy(() => import('./ProjectVisuals'))
+
 const categories = [...new Set(projects.map((project) => project.category))]
-const themes: Record<string, string> = {
-  mortgage: 'aubergine',
-  asl: 'ochre',
-  civic: 'slate',
-  aws: 'forest',
-  college: 'indigo',
-  banker: 'umber',
+
+const stageMetrics: Record<string, readonly string[]> = {
+  civic: [
+    '83.80% Validation Accuracy',
+    '0.7453 Macro-F1',
+    '12,726 Held-Out Narratives',
+    'HTTP 409 Optimistic Lock',
+  ],
+  mortgage: [
+    '0.9438 XGBoost ROC AUC',
+    '0.9405 LightGBM',
+    'SHAP + Fairlearn',
+    '10k Monte Carlo',
+  ],
+  asl: [
+    '21 3D Landmarks',
+    '63 Normalized Coords',
+    'J / Z Motion States',
+    'WebSocket Speech',
+  ],
+  aws: [
+    '2 Availability Zones',
+    '30s × 2 Health Probes',
+    'Terraform IaC',
+    'Bastion + Ansible',
+  ],
+  college: [
+    'Next.js + Express',
+    'PostgreSQL + Supabase',
+    'JWT Shortlists',
+    'Closing-Rank Fallback',
+  ],
+  banker: [
+    'Banker Safety Trace',
+    'Wait-For Graph Cycle',
+    '4 Page Policies',
+    'CPU Gantt Traces',
+  ],
 }
 
-const projectHighlights: Record<string, readonly string[]> = {
-  civic: ['83.80% Validation Accuracy', '0.7453 Macro-F1', 'HTTP 409 Locking'],
-  mortgage: ['0.9438 ROC AUC', 'SHAP + Fairlearn', '10k Monte Carlo'],
-  asl: ['21 XYZ Landmarks', '63 Norm Features', 'WebSocket Speech'],
-  aws: ['2-AZ VPC', 'Terraform IaC', 'Ansible + Bastion'],
-  college: ['Next.js + Express', 'PostgreSQL', 'JWT Shortlists'],
-  banker: ['Banker Safety Trace', 'Wait-For Graph', '4 Page Policies'],
+const stageSummaries: Record<string, string> = {
+  civic:
+    'Financial grievance triage uniting Spring Boot transactions, FastAPI NLP inference, PostgreSQL audit trails and HTTP 409 conflict checks.',
+  mortgage:
+    'Explainable mortgage risk scoring comparing XGBoost and LightGBM alongside SHAP attributions, Fairlearn group parity, OCR extraction and 10k-run Monte Carlo shock stress.',
+  asl:
+    'Spatial fingerspelling studio mapping MediaPipe 21-point XYZ geometry and 63 wrist-normalized coordinates into PyTorch letter predictions and WebSocket speech.',
+  aws:
+    'Modular Terraform VPC routing public ALB traffic across dual-AZ private Nginx hosts and isolated MySQL RDS configured cleanly over a bastion host via Ansible.',
+  college:
+    'Student college search, fee/placement comparison and JWT-secured shortlist platform with automatic rank-fit estimation when historical cutoffs are absent.',
+  banker:
+    'Interactive OS simulator tracing Banker safety sequences, cycle-detecting Wait-For Graphs, CPU scheduling Gantt views and four page-replacement strategies.',
 }
+
 const priorityIds = new Set(['civic', 'mortgage', 'asl'])
 
 type Companion = 'banker' | 'routing'
 const companions: Partial<Record<string, { id: Companion; action: string }>> = {
-  banker: { id: 'banker', action: 'Try the safety check' },
-  aws: { id: 'routing', action: 'Simulate zone failover' },
+  banker: { id: 'banker', action: 'Safety check lab' },
+  aws: { id: 'routing', action: 'Failover simulator' },
 }
 
 function Screenshot({ project }: { project: Project }) {
@@ -62,12 +110,13 @@ function Screenshot({ project }: { project: Project }) {
       current = false
     }
   }, [project, display.current.id])
+
   return (
-    <div className="image-stack" aria-busy={display.current.id !== project.id}>
+    <div className="stage-image-stack" aria-busy={display.current.id !== project.id}>
       {display.previous && (
         <img
           aria-hidden="true"
-          className="preview-previous"
+          className="stage-shot-prev"
           src={display.previous.image}
           alt=""
         />
@@ -78,7 +127,7 @@ function Screenshot({ project }: { project: Project }) {
         alt={display.current.imageAlt}
         decoding="async"
         fetchPriority="low"
-        className="preview-image"
+        className="stage-shot-img preview-image"
         onAnimationEnd={() =>
           setDisplay((before) =>
             before.previous ? { ...before, previous: null } : before,
@@ -89,161 +138,20 @@ function Screenshot({ project }: { project: Project }) {
   )
 }
 
-function CaseStudy({
-  project,
-  onClose,
-  onSkill,
-  onExperiment,
-  onSystem,
-}: {
-  project: Project
-  onClose: () => void
-  onSkill: (skill: string) => void
-  onExperiment: (id: Companion) => void
-  onSystem: (id: SystemId) => void
-}) {
-  const companion = companions[project.id]
-  const ref = useRef<HTMLDialogElement>(null)
-  const pressedBackdrop = useRef(false)
-  useEffect(() => {
-    const modal = ref.current!
-    const opener = document.activeElement as HTMLElement | null
-    const overflow = document.body.style.overflow
-    modal.showModal()
-    document.body.style.overflow = 'hidden'
-    return () => {
-      modal.close()
-      document.body.style.overflow = overflow
-      opener?.focus({ preventScroll: true })
-    }
-  }, [])
-  return (
-    <dialog
-      ref={ref}
-      className="case-dialog"
-      data-lenis-prevent=""
-      aria-labelledby="case-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        onClose()
-      }}
-      onPointerDown={(e) => {
-        pressedBackdrop.current = e.target === e.currentTarget
-      }}
-      onClick={(e) => {
-        if (!pressedBackdrop.current || e.target !== ref.current) return
-        const box = ref.current.getBoundingClientRect()
-        if (
-          e.clientX < box.left ||
-          e.clientX > box.right ||
-          e.clientY < box.top ||
-          e.clientY > box.bottom
-        )
-          onClose()
-      }}
-    >
-      <div className="case-head">
-        <span>Project case study</span>
-        <button
-          autoFocus
-          onClick={onClose}
-          className="icon-button"
-          aria-label="Close case study"
-        >
-          <X size={20} />
-        </button>
-      </div>
-      <article className="case-body">
-        <p className="case-category">{project.category}</p>
-        <h2 id="case-title">{project.title}</h2>
-        <p className="case-description">{project.description}</p>
-        <img
-          src={project.image}
-          alt={project.imageAlt}
-          className="case-image"
-        />
-        <h3>Engineering notes</h3>
-        <ul>
-          {project.facts.map((fact) => (
-            <li key={fact}>{fact}</li>
-          ))}
-        </ul>
-        <h3>Built with</h3>
-        <div className="skill-links">
-          {project.skills.map((skill) => (
-            <button
-              key={skill}
-              onClick={() => {
-                onClose()
-                onSkill(skill)
-              }}
-            >
-              {skill}
-            </button>
-          ))}
-        </div>
-        {hasArchitecture(project.id) && (
-          <button
-            className="companion-link"
-            onClick={() => {
-              if (hasArchitecture(project.id)) {
-                onClose()
-                onSystem(project.id)
-              }
-            }}
-          >
-            Explore architecture
-          </button>
-        )}
-        {companion && (
-          <button
-            className="companion-link"
-            onClick={() => {
-              onClose()
-              onExperiment(companion.id)
-            }}
-          >
-            {companion.action} <ArrowUpRight size={15} />
-          </button>
-        )}
-        <details className="source-notes">
-          <summary>Implementation sources</summary>
-          <div>
-            {project.readings.map(([label, href]) => (
-              <a href={href} key={href} target="_blank" rel="noreferrer">
-                {label}
-              </a>
-            ))}
-          </div>
-        </details>
-        <div className="case-links">
-          <a href={project.repo} target="_blank" rel="noreferrer">
-            Source code <ArrowUpRight size={15} />
-          </a>
-          <a href={project.evidence} target="_blank" rel="noreferrer">
-            Project evidence <ArrowUpRight size={15} />
-          </a>
-          {project.live && (
-            <a href={project.live} target="_blank" rel="noreferrer">
-              Live project <ArrowUpRight size={15} />
-            </a>
-          )}
-        </div>
-      </article>
-    </dialog>
-  )
-}
-
 export default function ProjectIndex({
+  chosen,
+  onChoose,
   filter,
   onFilter,
-  onSkill,
+  onOpenStudy,
   onExperiment,
   onSystem,
 }: {
+  chosen: string
+  onChoose: (id: string) => void
   filter: string
   onFilter: (value: string) => void
-  onSkill: (skill: string) => void
+  onOpenStudy: (slug: string, opener?: HTMLElement | null) => void
   onExperiment: (id: Companion) => void
   onSystem: (id: SystemId) => void
 }) {
@@ -252,14 +160,16 @@ export default function ProjectIndex({
   const trackRef = useRef<HTMLDivElement>(null)
   const fillRef = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
+  const tapOrigin = useRef<{ x: number; y: number } | null>(null)
   const suppressClick = useRef(false)
   const programmaticScrollUntil = useRef(0)
+  const chosenRef = useRef(chosen)
+  chosenRef.current = chosen
 
-  const [chosen, setChosen] = useState(projects[0].id)
-  const [detail, setDetail] = useState<Project | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined'
-      ? matchMedia('(max-width: 650px)').matches
+      ? matchMedia('(max-width: 760px)').matches
       : false,
   )
   const [isReduced, setIsReduced] = useState(() =>
@@ -268,7 +178,7 @@ export default function ProjectIndex({
       : false,
   )
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const cardRefs = useRef<(HTMLElement | null)[]>([])
+  const stageRefs = useRef<(HTMLElement | null)[]>([])
 
   const visible = projects.filter(
     (p) => !filter || p.category === filter || p.skills.includes(filter),
@@ -281,7 +191,7 @@ export default function ProjectIndex({
     String(projects.indexOf(p) + 1).padStart(2, '0')
 
   useEffect(() => {
-    const mobileMq = matchMedia('(max-width: 650px)')
+    const mobileMq = matchMedia('(max-width: 760px)')
     const motionMq = matchMedia('(prefers-reduced-motion: reduce)')
     const updateMedia = () => {
       setIsMobile(mobileMq.matches)
@@ -296,27 +206,32 @@ export default function ProjectIndex({
     }
   }, [])
 
-  // Scroll-driven horizontal glide for desktop when motion is enabled.
+  // Keep non-pinned / reduced-motion desktop track synced to active selection.
   useEffect(() => {
+    if (canPinHorizontal) return
+    const viewport = viewportRef.current
+    const track = trackRef.current
+    const fill = fillRef.current
+    if (!viewport || !track) return
+    if (isMobile || visible.length <= 1) {
+      track.style.transform = ''
+      if (fill) fill.style.transform = 'scaleX(1)'
+      return
+    }
+    const maxShift = Math.max(0, track.scrollWidth - viewport.clientWidth)
+    const ratio = visible.length > 1 ? index / (visible.length - 1) : 0
+    track.style.transform = `translate3d(${-(ratio * maxShift).toFixed(1)}px, 0, 0)`
+    if (fill) fill.style.transform = `scaleX(${Math.max(0.16, ratio).toFixed(4)})`
+  }, [canPinHorizontal, isMobile, index, visible.length])
+
+  // Coordinated scroll-driven horizontal showcase on desktop when motion is enabled.
+  useEffect(() => {
+    if (!canPinHorizontal) return
     const section = sectionRef.current
     const viewport = viewportRef.current
     const track = trackRef.current
     const fill = fillRef.current
     if (!section || !viewport || !track) return
-
-    if (!canPinHorizontal) {
-      if (isMobile || visible.length <= 1) {
-        track.style.transform = ''
-        if (fill) fill.style.transform = 'scaleX(1)'
-      } else {
-        // Reduced motion on desktop: keep active card snapped into view without tall pin.
-        const maxShift = Math.max(0, track.scrollWidth - viewport.clientWidth)
-        const ratio = visible.length > 1 ? index / (visible.length - 1) : 0
-        track.style.transform = `translate3d(${-(ratio * maxShift).toFixed(1)}px, 0, 0)`
-        if (fill) fill.style.transform = `scaleX(${Math.max(0.16, ratio).toFixed(4)})`
-      }
-      return
-    }
 
     let visibleInScreen = false
     let raf = 0
@@ -332,11 +247,11 @@ export default function ProjectIndex({
         fill.style.transform = `scaleX(${Math.max(0.08, ratio).toFixed(4)})`
       }
       const exactIdx = ratio * Math.max(0, visible.length - 1)
-      cardRefs.current.forEach((card, i) => {
-        if (!card) return
+      stageRefs.current.forEach((stage, i) => {
+        if (!stage) return
         const dist = Math.abs(i - exactIdx)
-        const focus = Math.max(0, 1 - dist * 0.78)
-        card.style.setProperty('--card-focus', focus.toFixed(3))
+        const focus = Math.max(0, 1 - dist * 0.72)
+        stage.style.setProperty('--stage-focus', focus.toFixed(3))
       })
       if (
         visibleInScreen &&
@@ -346,11 +261,11 @@ export default function ProjectIndex({
       ) {
         const nearest = Math.min(
           visible.length - 1,
-          Math.max(0, Math.round(ratio * (visible.length - 1))),
+          Math.max(0, Math.round(exactIdx)),
         )
         const targetId = visible[nearest]?.id
-        if (targetId) {
-          setChosen((curr) => (curr === targetId ? curr : targetId))
+        if (targetId && targetId !== chosenRef.current) {
+          onChoose(targetId)
         }
       }
     }
@@ -376,10 +291,10 @@ export default function ProjectIndex({
       window.removeEventListener('resize', schedule)
       cancelAnimationFrame(raf)
     }
-  }, [canPinHorizontal, isMobile, index, visible])
+  }, [canPinHorizontal, visible, onChoose])
 
   function selectProject(id: string, syncScroll = true) {
-    setChosen(id)
+    onChoose(id)
     if (!syncScroll || !canPinHorizontal) return
     const nextIdx = visible.findIndex((p) => p.id === id)
     const section = sectionRef.current
@@ -389,20 +304,6 @@ export default function ProjectIndex({
     const sectionTop = section.getBoundingClientRect().top + window.scrollY
     programmaticScrollUntil.current = performance.now() + 800
     scrollToPosition(Math.round(sectionTop + ratio * scrollSpan))
-  }
-
-  function openOnTouch(event: PointerEvent<HTMLButtonElement>) {
-    if (event.pointerType !== 'touch') return
-    const box = event.currentTarget.getBoundingClientRect()
-    if (
-      event.clientX < box.left ||
-      event.clientX > box.right ||
-      event.clientY < box.top ||
-      event.clientY > box.bottom
-    )
-      return
-    event.currentTarget.focus({ preventScroll: true })
-    setDetail(active)
   }
 
   function change(direction: number) {
@@ -433,6 +334,270 @@ export default function ProjectIndex({
     event.preventDefault()
     selectProject(visible[next].id, true)
     rowRefs.current[next]?.focus({ preventScroll: true })
+  }
+
+  async function shareProject(p: Project) {
+    try {
+      await navigator.clipboard.writeText(window.location.origin + projectPath(p))
+      setCopiedId(p.id)
+      window.setTimeout(() => {
+        setCopiedId((curr) => (curr === p.id ? null : curr))
+      }, 2000)
+    } catch {
+      setCopiedId(null)
+    }
+  }
+
+  function onStagePointerMove(e: PointerEvent<HTMLElement>) {
+    if (isMobile || isReduced || e.pointerType === 'touch') return
+    const box = e.currentTarget.getBoundingClientRect()
+    const px = ((e.clientX - box.left) / Math.max(1, box.width) - 0.5) * 2
+    const py = ((e.clientY - box.top) / Math.max(1, box.height) - 0.5) * 2
+    e.currentTarget.style.setProperty('--px', px.toFixed(3))
+    e.currentTarget.style.setProperty('--py', py.toFixed(3))
+  }
+
+  function onStagePointerLeave(e: PointerEvent<HTMLElement>) {
+    e.currentTarget.style.removeProperty('--px')
+    e.currentTarget.style.removeProperty('--py')
+  }
+
+  function renderStage(p: Project, idx: number, mobileMode: boolean) {
+    const isActive = p.id === active?.id
+    const companion = companions[p.id]
+    const url = projectPath(p)
+
+    return (
+      <article
+        key={p.id}
+        ref={
+          mobileMode
+            ? undefined
+            : (el) => {
+                stageRefs.current[idx] = el
+              }
+        }
+        data-theme={p.id}
+        className={
+          'showcase-stage' +
+          (isActive ? ' is-active' : '') +
+          (priorityIds.has(p.id) ? ' is-priority' : '')
+        }
+        onPointerMove={mobileMode ? undefined : onStagePointerMove}
+        onPointerLeave={mobileMode ? undefined : onStagePointerLeave}
+      >
+        <div className="stage-atmosphere" aria-hidden="true" />
+
+        <div className="stage-editorial">
+          <div className="stage-meta-bar">
+            <span className="stage-index-badge">
+              {globalIndex(p)} / 06 · {p.category}
+            </span>
+            {priorityIds.has(p.id) && (
+              <span className="stage-flagship-tag">Flagship</span>
+            )}
+          </div>
+
+          <div className="stage-titles">
+            <h3>{p.title}</h3>
+            <p className="stage-subtitle">{p.subtitle}</p>
+          </div>
+
+          <p className="stage-takeaway">{stageSummaries[p.id]}</p>
+
+          <div className="stage-metrics" aria-label={p.title + ' verified results'}>
+            {(stageMetrics[p.id] ?? []).map((item) => (
+              <span key={item}>{item}</span>
+            ))}
+          </div>
+
+          <div className="stage-actions">
+            <a
+              href={url}
+              className="stage-cta-primary"
+              onPointerDown={(e) => {
+                if (e.pointerType !== 'touch' || e.button !== 0) return
+                tapOrigin.current = { x: e.clientX, y: e.clientY }
+                suppressClick.current = false
+              }}
+              onPointerUp={(e) => {
+                const start = tapOrigin.current
+                tapOrigin.current = null
+                if (e.pointerType !== 'touch' || !start) return
+                const box = e.currentTarget.getBoundingClientRect()
+                const inside =
+                  e.clientX >= box.left &&
+                  e.clientX <= box.right &&
+                  e.clientY >= box.top &&
+                  e.clientY <= box.bottom
+                if (
+                  inside &&
+                  Math.hypot(e.clientX - start.x, e.clientY - start.y) < 12
+                ) {
+                  suppressClick.current = true
+                  onChoose(p.id)
+                  onOpenStudy(p.slug, e.currentTarget)
+                }
+              }}
+              onClick={(e) => {
+                if (suppressClick.current) {
+                  suppressClick.current = false
+                  e.preventDefault()
+                  return
+                }
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                e.preventDefault()
+                onChoose(p.id)
+                onOpenStudy(p.slug, e.currentTarget)
+              }}
+            >
+              {isActive ? 'Read case study' : 'Open study'}
+              <span className="sr-only"> for {p.title}</span>{' '}
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+
+            <a
+              className="stage-action-pill"
+              href={p.repo}
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub <ArrowUpRight size={13} aria-hidden="true" />
+            </a>
+
+            {p.live && (
+              <a
+                className="stage-action-pill"
+                href={p.live}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Live demo <ArrowUpRight size={13} aria-hidden="true" />
+              </a>
+            )}
+
+            {hasArchitecture(p.id) && (
+              <button
+                type="button"
+                className="stage-action-pill"
+                onClick={() => onSystem(p.id as SystemId)}
+              >
+                Architecture
+              </button>
+            )}
+
+            {companion && (
+              <button
+                type="button"
+                className="stage-action-pill"
+                onClick={() => onExperiment(companion.id)}
+              >
+                {companion.action}
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="stage-share-icon"
+              onClick={() => shareProject(p)}
+            >
+              {copiedId === p.id ? (
+                <Check size={14} aria-hidden="true" />
+              ) : (
+                <Share2 size={14} aria-hidden="true" />
+              )}
+              <span>{copiedId === p.id ? 'Copied' : 'Share'}</span>
+              <span className="sr-only"> {p.title} link</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="stage-visual-bay">
+          <a
+            href={url}
+            className="stage-shot-link preview-surface"
+            aria-label={'Open ' + p.title + ' case study'}
+            onPointerDown={
+              mobileMode
+                ? (e) => {
+                    if (e.button !== 0) return
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                    swipe.current = { x: e.clientX, y: e.clientY }
+                    suppressClick.current = false
+                  }
+                : undefined
+            }
+            onPointerCancel={
+              mobileMode
+                ? () => {
+                    swipe.current = null
+                  }
+                : undefined
+            }
+            onPointerUp={
+              mobileMode
+                ? (e) => {
+                    const down = swipe.current
+                    swipe.current = null
+                    if (!down) return
+                    const dx = e.clientX - down.x
+                    const dy = e.clientY - down.y
+                    if (
+                      Math.abs(dx) > 48 &&
+                      Math.abs(dx) > Math.abs(dy) * 1.4
+                    ) {
+                      suppressClick.current = true
+                      change(dx < 0 ? 1 : -1)
+                    } else if (
+                      e.pointerType === 'touch' &&
+                      Math.hypot(dx, dy) < 10
+                    ) {
+                      const box = e.currentTarget.getBoundingClientRect()
+                      if (
+                        e.clientX >= box.left &&
+                        e.clientX <= box.right &&
+                        e.clientY >= box.top &&
+                        e.clientY <= box.bottom
+                      ) {
+                        suppressClick.current = true
+                        onChoose(p.id)
+                        onOpenStudy(p.slug, e.currentTarget)
+                      }
+                    }
+                  }
+                : undefined
+            }
+            onClick={(e) => {
+              if (suppressClick.current) {
+                suppressClick.current = false
+                e.preventDefault()
+                return
+              }
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+              e.preventDefault()
+              onChoose(p.id)
+              onOpenStudy(p.slug, e.currentTarget)
+            }}
+          >
+            <div className="stage-shot-frame">
+              <div className="stage-shot-chrome" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <span>{p.slug}</span>
+              </div>
+              <div className="stage-shot-viewport">
+                <Screenshot project={p} />
+              </div>
+            </div>
+          </a>
+
+          <Suspense fallback={null}>
+            <ProjectVisuals id={p.id} />
+          </Suspense>
+        </div>
+      </article>
+    )
   }
 
   return (
@@ -516,93 +681,7 @@ export default function ProjectIndex({
           <>
             {isMobile ? (
               <div className="wrap mobile-showcase" id="work-preview">
-                <article className="showcase-card is-active">
-                  <div className="card-header-strip">
-                    <span className="card-index-meta">
-                      {globalIndex(active)} / 06 · {active.category}
-                    </span>
-                    <div className="card-quick-links">
-                      {priorityIds.has(active.id) && (
-                        <span className="card-flagship">Featured</span>
-                      )}
-                      <a href={active.repo} target="_blank" rel="noreferrer">
-                        GitHub <ArrowUpRight size={12} aria-hidden="true" />
-                      </a>
-                      {active.live && (
-                        <a href={active.live} target="_blank" rel="noreferrer">
-                          Live <ArrowUpRight size={12} aria-hidden="true" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                  <div className="card-media-wrap">
-                    <button
-                      className={'preview-surface ' + themes[active.id]}
-                      aria-label={'Open ' + active.title + ' case study'}
-                      onPointerDown={(e) => {
-                        if (e.button !== 0) return
-                        e.currentTarget.setPointerCapture(e.pointerId)
-                        swipe.current = { x: e.clientX, y: e.clientY }
-                        suppressClick.current = false
-                      }}
-                      onPointerCancel={() => {
-                        swipe.current = null
-                      }}
-                      onPointerUp={(e) => {
-                        const down = swipe.current
-                        swipe.current = null
-                        if (!down) return
-                        const dx = e.clientX - down.x,
-                          dy = e.clientY - down.y
-                        if (
-                          Math.abs(dx) > 48 &&
-                          Math.abs(dx) > Math.abs(dy) * 1.4
-                        ) {
-                          suppressClick.current = true
-                          change(dx < 0 ? 1 : -1)
-                        } else if (Math.hypot(dx, dy) < 10) openOnTouch(e)
-                      }}
-                      onClick={() => {
-                        if (suppressClick.current) {
-                          suppressClick.current = false
-                          return
-                        }
-                        setDetail(active)
-                      }}
-                    >
-                      <Screenshot project={active} />
-                    </button>
-                  </div>
-                  <div className="card-body">
-                    <div className="card-title-row">
-                      <h3>{active.title}</h3>
-                      <p className="card-subtitle">{active.subtitle}</p>
-                    </div>
-                    <div className="project-highlights">
-                      {(projectHighlights[active.id] ?? []).map((item) => (
-                        <span key={item}>{item}</span>
-                      ))}
-                    </div>
-                    <div className="card-actions">
-                      <button
-                        className="read-link"
-                        onPointerUp={openOnTouch}
-                        onClick={() => setDetail(active)}
-                      >
-                        Read case study <ArrowUpRight size={15} />
-                      </button>
-                      {hasArchitecture(active.id) && (
-                        <button
-                          type="button"
-                          className="study-jump-link"
-                          onClick={() => onSystem(active.id as SystemId)}
-                        >
-                          System study
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </article>
+                {renderStage(active, 0, true)}
                 <div className="mobile-picker">
                   <label htmlFor="choose-project">Jump to project</label>
                   <select
@@ -623,91 +702,7 @@ export default function ProjectIndex({
             ) : (
               <div className="work-viewport" ref={viewportRef} id="work-preview">
                 <div className="work-track" ref={trackRef}>
-                  {visible.map((p, i) => {
-                    const isActive = p.id === active.id
-                    return (
-                      <article
-                        key={p.id}
-                        ref={(el) => {
-                          cardRefs.current[i] = el
-                        }}
-                        className={
-                          'showcase-card' +
-                          (isActive ? ' is-active' : '') +
-                          (priorityIds.has(p.id) ? ' is-priority' : '')
-                        }
-                      >
-                        <div className="card-header-strip">
-                          <span className="card-index-meta">
-                            {globalIndex(p)} / 06 · {p.category}
-                          </span>
-                          <div className="card-quick-links">
-                            {priorityIds.has(p.id) && (
-                              <span className="card-flagship">Featured</span>
-                            )}
-                            <a href={p.repo} target="_blank" rel="noreferrer">
-                              GitHub <ArrowUpRight size={12} aria-hidden="true" />
-                            </a>
-                            {p.live && (
-                              <a href={p.live} target="_blank" rel="noreferrer">
-                                Live{' '}
-                                <ArrowUpRight size={12} aria-hidden="true" />
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                        <div className="card-media-wrap">
-                          <button
-                            className={
-                              (isActive ? 'preview-surface ' : 'card-surface ') +
-                              themes[p.id]
-                            }
-                            aria-label={'Open ' + p.title + ' case study'}
-                            onClick={() => {
-                              setChosen(p.id)
-                              setDetail(p)
-                            }}
-                          >
-                            <Screenshot project={p} />
-                          </button>
-                        </div>
-                        <div className="card-body">
-                          <div className="card-title-row">
-                            <h3>{p.title}</h3>
-                            <p className="card-subtitle">{p.subtitle}</p>
-                          </div>
-                          <div className="card-bottom-row">
-                            <div className="project-highlights">
-                              {(projectHighlights[p.id] ?? []).map((item) => (
-                                <span key={item}>{item}</span>
-                              ))}
-                            </div>
-                            <div className="card-actions">
-                              <button
-                                className="read-link"
-                                onClick={() => {
-                                  setChosen(p.id)
-                                  setDetail(p)
-                                }}
-                              >
-                                {isActive ? 'Read case study' : 'Open study'}{' '}
-                                <ArrowUpRight size={15} aria-hidden="true" />
-                              </button>
-                              {hasArchitecture(p.id) && (
-                                <button
-                                  type="button"
-                                  className="study-jump-link"
-                                  onClick={() => onSystem(p.id as SystemId)}
-                                >
-                                  Architecture
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </article>
-                    )
-                  })}
+                  {visible.map((p, i) => renderStage(p, i, false))}
                 </div>
               </div>
             )}
@@ -768,16 +763,6 @@ export default function ProjectIndex({
           </div>
         </details>
       </div>
-
-      {detail && (
-        <CaseStudy
-          project={detail}
-          onClose={() => setDetail(null)}
-          onSkill={onSkill}
-          onExperiment={onExperiment}
-          onSystem={onSystem}
-        />
-      )}
     </section>
   )
 }

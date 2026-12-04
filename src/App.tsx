@@ -1,5 +1,6 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { type SystemId } from './data/architecture'
+import { projectBySlug, projects, projectPath, type Project } from './data/projects'
 import Hero from './Hero'
 import Navigation, { goToSection, onSectionLink } from './Navigation'
 import { type ExperimentId } from './Lab'
@@ -21,27 +22,141 @@ const Credentials = lazy(() => import('./Credentials'))
 const Contact = lazy(() =>
   import('./Profile').then((m) => ({ default: m.Contact })),
 )
+const CaseStudyPage = lazy(() => import('./CaseStudyPage'))
+
+function readSlugFromPath(pathname: string): Project | null {
+  const match = pathname.match(/^\/projects\/([a-z0-9-]+)\/?$/)
+  return match ? projectBySlug(match[1]) ?? null : null
+}
 
 export default function App() {
   const [filter, setFilter] = useState('')
+  const [selectedProjectId, setSelectedProjectId] = useState(projects[0].id)
   const [experiment, setExperiment] = useState<ExperimentId>('banker')
   const [system, setSystem] = useState<SystemId>('civic')
+  const [routeProject, setRouteProject] = useState<Project | null>(() =>
+    typeof window !== 'undefined'
+      ? readSlugFromPath(window.location.pathname)
+      : null,
+  )
   const mainRef = useRef<HTMLElement>(null)
+  const returnStateRef = useRef<{
+    scrollY: number
+    projectId: string
+    openerLabel?: string
+  } | null>(null)
 
-  function showSystem(id: SystemId) {
-    setSystem(id)
-    requestAnimationFrame(() => goToSection('architecture'))
+  const navigateHomeSection = useCallback((id: string) => {
+    setRouteProject(null)
+    returnStateRef.current = null
+    if (window.location.pathname !== '/') {
+      window.history.pushState(null, '', '/#' + id)
+    }
+    window.setTimeout(() => {
+      if (document.getElementById(id)) goToSection(id)
+    }, 60)
+  }, [])
+
+  const showSystem = useCallback(
+    (id: SystemId) => {
+      setSystem(id)
+      navigateHomeSection('architecture')
+    },
+    [navigateHomeSection],
+  )
+
+  const showExperiment = useCallback(
+    (id: ExperimentId) => {
+      setExperiment(id)
+      navigateHomeSection('experiments')
+    },
+    [navigateHomeSection],
+  )
+
+  const showSkill = useCallback(
+    (skill: string) => {
+      setFilter(skill)
+      navigateHomeSection('projects')
+    },
+    [navigateHomeSection],
+  )
+
+  const restoreFocusTarget = (saved: { scrollY: number; projectId: string; openerLabel?: string }) => {
+    const attempt = (tries: number) => {
+      window.scrollTo({ top: saved.scrollY, behavior: 'instant' })
+      if (saved.openerLabel) {
+        const el = document.querySelector<HTMLElement>(
+          `[aria-label="${CSS.escape(saved.openerLabel)}"]`,
+        )
+        if (el) {
+          el.focus({ preventScroll: true })
+          return
+        }
+      }
+      if (tries > 0) requestAnimationFrame(() => attempt(tries - 1))
+    }
+    requestAnimationFrame(() => attempt(6))
   }
-  function showExperiment(id: ExperimentId) {
-    setExperiment(id)
-    requestAnimationFrame(() => goToSection('experiments'))
-  }
-  function showSkill(skill: string) {
-    setFilter(skill)
-    requestAnimationFrame(() => goToSection('projects'))
-  }
+
+  const openCaseStudy = useCallback(
+    (slug: string, opener?: HTMLElement | null) => {
+      const target = projectBySlug(slug)
+      if (!target) return
+      setSelectedProjectId(target.id)
+      if (!routeProject) {
+        returnStateRef.current = {
+          scrollY: window.scrollY,
+          projectId: target.id,
+          openerLabel:
+            opener?.getAttribute('aria-label') ??
+            'Open ' + target.title + ' case study',
+        }
+      }
+      const nextUrl = projectPath(target)
+      if (window.location.pathname !== nextUrl) {
+        window.history.pushState({ project: slug }, '', nextUrl)
+      }
+      setRouteProject(target)
+    },
+    [routeProject],
+  )
+
+  const returnToPortfolio = useCallback(() => {
+    const saved = returnStateRef.current
+    if (window.location.pathname !== '/') {
+      window.history.pushState(null, '', saved ? '/#projects' : '/')
+    }
+    setRouteProject(null)
+    if (saved) {
+      returnStateRef.current = null
+      restoreFocusTarget(saved)
+    } else {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: 'instant' })
+      })
+    }
+  }, [])
 
   useEffect(() => {
+    const onPopState = () => {
+      const target = readSlugFromPath(window.location.pathname)
+      setRouteProject(target)
+      if (target) setSelectedProjectId(target.id)
+      if (!target && returnStateRef.current) {
+        const saved = returnStateRef.current
+        returnStateRef.current = null
+        restoreFocusTarget(saved)
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  const isCaseRoute = routeProject !== null
+
+  useEffect(() => {
+    if (isCaseRoute) return
+
     // Restore a fragment once its lazy section mounts. Later mutations must
     // never pull the reader back to a section they have already left.
     let pendingHash = window.location.hash
@@ -102,7 +217,22 @@ export default function App() {
       observer.disconnect()
       mut.disconnect()
     }
-  }, [])
+  }, [isCaseRoute])
+
+  if (routeProject) {
+    return (
+      <Suspense fallback={null}>
+        <CaseStudyPage
+          project={routeProject}
+          onReturn={returnToPortfolio}
+          onSelectProject={(slug) => openCaseStudy(slug)}
+          onSkill={showSkill}
+          onSystem={showSystem}
+          onExperiment={showExperiment}
+        />
+      </Suspense>
+    )
+  }
 
   return (
     <div onClick={onSectionLink}>
@@ -116,9 +246,11 @@ export default function App() {
           <StackStory />
           <TaglineReveal />
           <ProjectIndex
+            chosen={selectedProjectId}
+            onChoose={setSelectedProjectId}
             filter={filter}
             onFilter={setFilter}
-            onSkill={showSkill}
+            onOpenStudy={openCaseStudy}
             onExperiment={showExperiment}
             onSystem={showSystem}
           />

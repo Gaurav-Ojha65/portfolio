@@ -1,5 +1,6 @@
 export type Project = {
   id: string
+  slug: string
   title: string
   category: 'Machine learning' | 'Software systems' | 'Infrastructure'
   subtitle: string
@@ -35,6 +36,7 @@ export const legacy =
 export const projects: readonly Project[] = [
   {
     id: 'civic',
+    slug: 'civicresolve-ai',
     title: 'CivicResolve AI',
     category: 'Software systems',
     subtitle: 'Financial complaint triage',
@@ -83,6 +85,7 @@ export const projects: readonly Project[] = [
   },
   {
     id: 'mortgage',
+    slug: 'mortgage-ai',
     title: 'Mortgage AI',
     category: 'Machine learning',
     subtitle: 'Explainable mortgage risk',
@@ -125,6 +128,7 @@ export const projects: readonly Project[] = [
   },
   {
     id: 'asl',
+    slug: 'asl-gesture-studio',
     title: 'ASL Gesture Studio',
     category: 'Machine learning',
     subtitle: 'Fingerspelling to speech',
@@ -158,6 +162,7 @@ export const projects: readonly Project[] = [
   },
   {
     id: 'aws',
+    slug: 'three-tier-aws',
     title: 'Three-tier AWS',
     category: 'Infrastructure',
     subtitle: 'Infrastructure as code',
@@ -189,6 +194,7 @@ export const projects: readonly Project[] = [
   },
   {
     id: 'college',
+    slug: 'collegefind',
     title: 'CollegeFind',
     category: 'Software systems',
     subtitle: 'College search and comparison',
@@ -224,6 +230,7 @@ export const projects: readonly Project[] = [
   },
   {
     id: 'banker',
+    slug: 'deadlock-toolkit',
     title: 'Deadlock Toolkit',
     category: 'Software systems',
     subtitle: 'Operating system algorithms',
@@ -242,6 +249,14 @@ export const projects: readonly Project[] = [
     readings: [['Simulator source', bankerSrc + 'src/App.jsx']],
   },
 ]
+
+export function projectBySlug(slug: string) {
+  return projects.find((p) => p.slug === slug)
+}
+
+export function projectPath(project: Pick<Project, 'slug'>) {
+  return '/projects/' + project.slug
+}
 
 export const additionalProjects = [
   {

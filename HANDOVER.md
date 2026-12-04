@@ -2,30 +2,30 @@
 
 This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent workspace separated from `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT`.
 
-## Current handoff · Cinematic hero
+## Current handoff · Phase 1 & 2 Showcase & Dedicated Case Studies
 
-Review `design/cinematic-hero`. Its parent is `09109644d2f3eec035adefc9a12c2be3edd79ebc` on `design/cinematic-enhancement`. Run `git rev-parse HEAD` in this checkout for the complete revision.
+Continue on `design/cinematic-hero`. Its approved baseline before Phase 1 & 2 was `1a5f1fd088bd071d72128a9bfc42e8fcd4ff429a` (preceded by `09109644d2f3eec035adefc9a12c2be3edd79ebc` on `design/cinematic-enhancement`). Run `git rev-parse HEAD` in this checkout for the complete revision.
 
-**Scene.** The native WebGL2 renderer samples the original 463 × 317 photograph. Its luminance supplies mesh displacement, contour position and edge lighting. The opening composition shows both the photograph and the computational surface. Scroll advances the split. Drag or use the keyboard-controlled rotation slider to study the relief. Photograph mode restores the photographic appearance. A Canvas renderer handles unavailable or lost WebGL contexts.
+**Projects showcase.** `src/ProjectIndex.tsx` and lazy-loaded `src/ProjectVisuals.tsx` upgrade Selected Projects into atmospheric obsidian/ivory/amber split stages with perspective screenshot frames, restrained cursor parallax, filter/keyboard/swipe navigation and project-specific interactive instruments (`CivicResolve AI` predefined complaint triage + HTTP 409 lock conflict simulation; `Mortgage AI` XGBoost `0.9438` vs LightGBM `0.9405` bars + illustrative 10,000-scenario stress curve toggle; `ASL Gesture Studio` webcam-free 21-point 3D hand rotation reusing measured `detected_Z_Z683.jpg` landmarks; `Three-tier AWS` 2-AZ ALB/EC2 failover preview; `CollegeFind` rank-fit fallback preview; `Deadlock Toolkit` Wait-For cycle toggle).
 
-**Orbit.** `src/OrbitalRibbon.tsx` projects both sides of a tilted cylinder through the same camera. The portrait sits between its rear and front faces. Each domain is a keyboard-operable link to matching projects. On phones, the front band becomes a horizontally scrollable strip. Two small WebP environment layers provide independent horizon movement and foreground depth. The scene schedules frames in response to input and suspends them offscreen. Reduced motion keeps the initial split and enables explicit manual inspection.
+**Shareable case studies.** `src/CaseStudyPage.tsx` and `src/data/caseStudies.ts` replace modal dialogs with dedicated history-routed `/projects/<slug>` pages (`/projects/civicresolve-ai`, `/projects/mortgage-ai`, `/projects/asl-gesture-studio`, `/projects/three-tier-aws`, `/projects/collegefind`, `/projects/deadlock-toolkit`). Each includes a sticky recruiter bar (`Return to portfolio`, `Share project URL`, `View GitHub`, `Launch live demo`), Overview, Problem, Engineering contribution, Architecture flow + deep links to `#architecture` / `#experiments`, expandable Technical challenges, Results, Evidence and Previous/Next case study pagination. `vite.config.ts` emits per-route `dist/projects/<slug>/index.html` static entrypoints and `public/_redirects` preserves Netlify SPA routing on refresh and direct URLs.
 
-**Navigation.** Deferred section links restore their fragment once the destination mounts. Scrolling away from a deep link now retains the reader’s position when the certificate gallery updates.
+**Hero, orbit & navigation preserved.** The Codex-approved cinematic hero (`src/Hero.tsx`, `src/OrbitalRibbon.tsx`, `src/portraitRelief.ts`, `src/cinematic-hero.css`), deferred fragment restoration (`src/App.tsx`), 4-layer stack (`src/StackScene3D.tsx`), 4 experiments, skills orbit and scroll-driven 9-certificate showcase remain intact.
 
-**Verification.** The production build passed TypeScript checks and emitted 66 files. Chromium passed 21 grouped checks across widths from 320 to 1440 px, including all six keyboard domain links, the touch strip, photo and relief modes, fallback rendering, horizontal projects, architecture studies, four experiments, skills, résumé, contact and the nine-certificate gallery. Axe reported zero violations across the tested states. The browser reported zero runtime errors.
+**Verification.** `npm run build` (`tsc --noEmit && vite build`) exited `0` in `5.86s` and emitted `76` files across `dist/` including all six `dist/projects/<slug>/index.html` routes. Chromium passed `21/21` checks across `320–1440 px` (including flagship interactive widgets, `/projects/:slug` direct HTTP `200` loads, browser reload, history Back/Forward, clipboard URL sharing, mobile swipe + touch tap, all 6 keyboard orbital destinations, 4 experiments and 9 certificates). Axe reported `0` accessibility violations (`axeIssues: []`) and the browser reported `0` runtime errors (`runtimeErrors: []`).
 
-| Throttled mobile metric | Handover baseline | Cinematic hero |
-| --- | ---: | ---: |
-| Largest Contentful Paint | 1,508 ms | 1,788 ms |
-| Cumulative Layout Shift | 0 | 0 |
-| Resource requests | 33 | 35 |
-| Resource transfer | 929,443 B | 954,797 B |
+| Throttled mobile metric | Handover baseline (`0910964`) | Cinematic hero (`1a5f1fd`) | Phase 1 & 2 showcases |
+| --- | ---: | ---: | ---: |
+| Largest Contentful Paint | 1,508 ms | 1,788 ms | 1,972 ms |
+| Cumulative Layout Shift | 0 | 0 | 0 |
+| Resource requests | 33 | 35 | 37 |
+| Resource transfer | 929,443 B | 954,797 B | 963,125 B |
 
-Measurements used the existing Chromium profile at 390 × 844 with 4× CPU slowdown, 100 ms latency and a 200,000 B/s download limit. The source image limits the detail available on very large displays. Timing is a lab measurement.
+Measurements used the existing Chromium profile at 390 × 844 with 4× CPU slowdown, 100 ms latency and a 200,000 B/s download limit. Interactive showcase visualizations run deterministic repository presets (no live backend inference server).
 
-**Review.** The [public review site](https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/) is separate from the Netlify production site. The local production build is available at [port 4196](http://127.0.0.1:4196/). To reproduce it, run `npm run build` followed by `npm run preview -- --host 127.0.0.1 --port 4196`. Set `PORTFOLIO_URL=http://127.0.0.1:4196` and run `npm run test:browser` with Playwright Chromium installed.
+**Review.** Local Vite preview runs at [port 4185](http://127.0.0.1:4185/) (reproducible via `npm run build` and `npm run preview -- --host 127.0.0.1 --port 4185`, with `$env:PORTFOLIO_URL="http://127.0.0.1:4185"; npm run test:browser`). Note a prior preview server was also observed listening on port `4196`.
 
-[Desktop](docs/preview/cinematic-desktop.png) · [Mobile](docs/preview/mobile.png) · [Rotated relief](docs/preview/portrait-relief.png) · [Scroll study](docs/preview/hero-scroll.png) · [Engineering stack transition](docs/preview/hero-to-stack.png) · [Interaction recording](docs/preview/cinematic-interaction.webm)
+[Desktop Hero](docs/preview/desktop.png) · [CivicResolve Stage](docs/preview/projects-civic.png) · [Mortgage AI Stage](docs/preview/projects-mortgage.png) · [ASL Gesture Stage](docs/preview/projects-asl.png) · [Case Study Page](docs/preview/case-study-civic.png) · [Mobile Projects](docs/preview/mobile-projects.png) · [Projects Interaction Recording](docs/preview/projects-interaction.webm)
 
 ## 1. Separation Summary & Locations
 
@@ -55,6 +55,7 @@ Portfolio/
 │   ├── certs/                    # 9 privacy-edited PDF/PNG certificates + previews/*.webp
 │   ├── licenses/                 # Third-party font/library notices
 │   ├── work/                     # 6 project showcase .webp screenshots
+│   ├── _redirects                # Netlify SPA route rewrite for /projects/*
 │   ├── 404.html
 │   ├── favicon.svg
 │   ├── gaurav-ojha.png
@@ -64,10 +65,12 @@ Portfolio/
 ├── src/
 │   ├── data/
 │   │   ├── architecture.ts       # 4 system architecture walkthroughs + ASL 21-point hand study
-│   │   └── projects.ts           # 6 featured case studies + 4 additional projects
+│   │   ├── caseStudies.ts        # Full case study narratives, metrics, challenges & architecture flows
+│   │   └── projects.ts           # 6 featured project routes/slugs + 4 additional projects
 │   ├── Achievements.tsx          # Milestones accordion section
-│   ├── App.tsx                   # Top-level state, smooth section transitions, intersection reveal
+│   ├── App.tsx                   # Top-level routing (/projects/:slug), scroll/focus restoration
 │   ├── Architecture.tsx          # Interactive architecture stepper, HTTP 409 demo, rotatable hand SVG
+│   ├── CaseStudyPage.tsx         # Dedicated shareable /projects/:slug case study page
 │   ├── CertificateMat.tsx        # Eager/synchronous wrapper for primary certificate visual
 │   ├── Credentials.tsx           # Scroll-driven pinned 3D certificate deck (desktop) & sequential vertical gallery (mobile/reduced-motion)
 │   ├── Hero.tsx                  # Photographic relief hero (Study / Photograph / 3D relief modes)
@@ -75,20 +78,25 @@ Portfolio/
 │   ├── Navigation.tsx            # Floating header, Lenis smooth scrolling, `scrollToPosition`, mobile drawer
 │   ├── NeuralExperiment.tsx      # Local neural network experiment
 │   ├── Profile.tsx               # Skills coverage matrix, Engineering journey, Contact & email draft
-│   ├── ProjectIndex.tsx          # Scroll-driven horizontal project showcase, modal case studies, filters
+│   ├── ProjectIndex.tsx          # Scroll-driven horizontal product stages, filters, touch swipe, URL sharing
+│   ├── ProjectVisuals.tsx        # Lazy interactive showcase visual widgets across all 6 projects
 │   ├── SkillsOrbit.tsx           # Interactive 3D orbital skills selector linked to project filtering
 │   ├── SpatialFigure.tsx         # Rotatable 3D SVG projection for resource & routing experiments
 │   ├── StackScene3D.tsx          # Custom 3D hardware stack renderer
 │   ├── StackStory.tsx            # 4-layer engineering stack walkthrough (`83.80% Validation Accuracy`, `0.7453 Macro-F1`)
 │   ├── TaglineReveal.tsx         # Scroll-driven word-by-word engineering statement reveal
+│   ├── cinematic-hero.css        # Cinematic hero & orbital domain ribbon responsive styling
 │   ├── content.css               # Credentials showcase, architecture, and profile section styles
 │   ├── lab.css                   # Interactive lab styles
 │   ├── main.tsx                  # React 19 root mount
 │   ├── portraitRelief.ts         # WebGL2 shader + 2D Canvas fallback luminance relief renderer
+│   ├── projects-showcase.css     # Cinematic showcase plates & /projects/:slug case study styles
 │   └── styles.css                # Core layout, typography, hero, stack story, and project index styles
 ├── tests/
 │   ├── content.mjs               # Checks workflows, 9 credentials, viewer dialog, drawings, email draft
-│   └── portfolio.mjs             # Full Playwright + axe-core WCAG + pinned scroll + throttled mobile LCP/CLS suite
+│   ├── hero.mjs                  # Hero orbital ribbon, perspective projection & WebGL loss recovery tests
+│   └── portfolio.mjs             # Full Playwright + axe-core WCAG + showcase + /projects/:slug + throttled mobile LCP/CLS suite
+├── vite.config.ts                # Emits static dist/projects/<slug>/index.html case study pages
 ├── index.html                    # Vite HTML entry point
 ├── netlify.toml                  # Netlify build & publish configuration
 ├── package.json
@@ -178,7 +186,7 @@ Before removing the legacy nested `GrievanceGPT\portfolio` folder and Codex help
 
 ## 8. Pending Tasks for Codex
 
-1. **Owner review before merging to `main`**: Review the live/local preview on `design/cinematic-hero` across desktop and mobile before merging to `main` or deploying to Netlify.
-2. **Pre-merge production URL switch (before merging to `main`)**: Update `public/robots.txt` and `public/sitemap.xml` from `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/` to `https://gaurav-ojha-portfolio.netlify.app/`, and optionally remove the pre-Vite legacy root files (`script.js`, `styles.css`, `favicon.svg`, `og-image.png`, `og-image.svg`) once confirmed unneeded.
-3. **Backup & preview port hygiene**: Keep `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` until no longer needed. Note a local Vite preview daemon may still be bound to port `4185` (`http://localhost:4185/`) from verification — stop or reuse that port as needed.
-4. **Optional global Git email cleanup**: `C:\Users\gaura\.gitconfig` previously held `your_actual_github_gauravojhavaranasi@gmail.com`; confirm global config if initializing new repositories.
+1. **Owner review before merging to `main`**: Review the live/local preview on `design/cinematic-hero` (homepage, horizontal project stages, `/projects/<slug>` case studies) across desktop and mobile before merging to `main` or deploying to Netlify.
+2. **Pre-merge production URL switch (before merging to `main`)**: Update `public/robots.txt` and `public/sitemap.xml` from `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/` to `https://gaurav-ojha-portfolio.netlify.app/`, and optionally remove legacy root files (`script.js`, `styles.css`, `favicon.svg`, `og-image.png`, `og-image.svg`) once confirmed unneeded.
+3. **Preview hosts & backup**: Keep `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` until no longer needed. Stop or reuse local preview ports (`4185` / `4196`) when switching sessions.
+4. **Remaining scope boundaries**: Showcase simulations run curated illustrative presets rather than live inference endpoints; `CollegeFind`, `CivicResolve AI`, and `Three-tier AWS` link to GitHub source/architecture evidence (`Mortgage AI` and `ASL Gesture Studio` include live demo deployments).

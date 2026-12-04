@@ -36,10 +36,13 @@ export async function verifyContent({
     .getByRole('button', { name: /CivicResolve AI/ })
     .last()
     .click()
-  await page.getByRole('button', { name: 'Read case study' }).click()
   await page
-    .getByRole('dialog')
+    .getByRole('link', { name: /Read case study for CivicResolve AI/ })
+    .click()
+  await expect(page).toHaveURL(/\/projects\/civicresolve-ai$/)
+  await page
     .getByRole('button', { name: 'Explore architecture' })
+    .first()
     .click()
   await expect(page).toHaveURL(/#architecture$/)
   const arch = page.locator('#architecture')
