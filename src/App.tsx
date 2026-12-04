@@ -289,7 +289,7 @@ export default function App() {
       <main id="main" ref={mainRef} tabIndex={-1}>
         <Hero onSkill={showSkill} />
         <Suspense fallback={null}>
-          <StackStory />
+          <StackStory onOpenSystem={showSystem} />
           <TaglineReveal />
           <ProjectIndex
             chosen={selectedProjectId}

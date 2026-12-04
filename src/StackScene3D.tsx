@@ -12,6 +12,12 @@ type StackScene3DProps = {
   layers: readonly StackLayerInfo[]
   active: number
   progress: number
+  explode?: number | null
+  orbitYawDeg?: number
+  orbitPitchDeg?: number
+  tracing?: boolean
+  tracePhase?: number
+  onOrbitChange?: (yawDeg: number, pitchDeg: number) => void
   onSelect: (index: number) => void
 }
 
@@ -703,6 +709,12 @@ export default function StackScene3D({
   layers,
   active,
   progress,
+  explode = null,
+  orbitYawDeg = 0,
+  orbitPitchDeg = 0,
+  tracing = false,
+  tracePhase = 0,
+  onOrbitChange,
   onSelect,
 }: StackScene3DProps) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -711,11 +723,23 @@ export default function StackScene3D({
 
   const activeRef = useRef(active)
   const progressRef = useRef(progress)
+  const explodeRef = useRef(explode)
+  const orbitYawRef = useRef((orbitYawDeg * Math.PI) / 180)
+  const orbitPitchRef = useRef((orbitPitchDeg * Math.PI) / 180)
+  const tracingRef = useRef(tracing)
+  const tracePhaseRef = useRef(tracePhase)
   activeRef.current = active
   progressRef.current = progress
+  explodeRef.current = explode
+  orbitYawRef.current = (orbitYawDeg * Math.PI) / 180
+  orbitPitchRef.current = (orbitPitchDeg * Math.PI) / 180
+  tracingRef.current = tracing
+  tracePhaseRef.current = tracePhase
 
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
+  const onOrbitRef = useRef(onOrbitChange)
+  onOrbitRef.current = onOrbitChange
 
   const [hovered, setHovered] = useState<number | null>(null)
   const hoveredRef = useRef<number | null>(null)
@@ -724,11 +748,12 @@ export default function StackScene3D({
   const animRef = useRef({
     activeSmooth: active,
     progressSmooth: progress,
+    explodeSmooth: explode ?? progress,
     hoverSmooth: [0, 0, 0, 0],
     yawBias: 0,
     pitchBias: 0,
-    yawTarget: 0,
-    pitchTarget: 0,
+    yawHover: 0,
+    pitchHover: 0,
     time: 0,
     dragging: false,
     dragMoved: false,
@@ -767,13 +792,14 @@ export default function StackScene3D({
       canvas.style.height = `${height}px`
     }
 
-    const computeLayerY = (index: number, activeS: number, progS: number): number[] => {
-      const baseGap = 0.61 + progS * 0.21
+    const computeLayerY = (index: number, activeS: number, sepS: number): number[] => {
+      const clampedSep = Math.max(0, Math.min(1, sepS))
+      const baseGap = 0.44 + clampedSep * 0.56
       const gaps = [baseGap, baseGap, baseGap]
       for (let g = 0; g < 3; g++) {
         // Expand gaps immediately surrounding the focused active layer
         const proximity = Math.max(0, 1 - Math.abs(g + 0.5 - activeS) * 0.92)
-        gaps[g] += proximity * 0.19
+        gaps[g] += proximity * 0.2
       }
       const ys = [0, 0, 0, 0]
       ys[1] = ys[0] - gaps[0]
@@ -825,8 +851,14 @@ export default function StackScene3D({
       const ease = reduced ? 1 : 1 - Math.exp(-8.5 * dt)
       st.activeSmooth += (activeRef.current - st.activeSmooth) * ease
       st.progressSmooth += (progressRef.current - st.progressSmooth) * ease
-      st.yawBias += (st.yawTarget - st.yawBias) * (reduced ? 1 : 1 - Math.exp(-7 * dt))
-      st.pitchBias += (st.pitchTarget - st.pitchBias) * (reduced ? 1 : 1 - Math.exp(-7 * dt))
+      const targetExplode =
+        explodeRef.current !== null ? explodeRef.current : 0.34 + st.progressSmooth * 0.38
+      st.explodeSmooth += (targetExplode - st.explodeSmooth) * ease
+
+      const targetYaw = orbitYawRef.current + st.yawHover
+      const targetPitch = orbitPitchRef.current + st.pitchHover
+      st.yawBias += (targetYaw - st.yawBias) * (reduced ? 1 : 1 - Math.exp(-9 * dt))
+      st.pitchBias += (targetPitch - st.pitchBias) * (reduced ? 1 : 1 - Math.exp(-9 * dt))
       for (let i = 0; i < 4; i++) {
         const targetH = hoveredRef.current === i ? 1 : 0
         st.hoverSmooth[i] += (targetH - st.hoverSmooth[i]) * (reduced ? 1 : 1 - Math.exp(-10 * dt))
@@ -836,7 +868,7 @@ export default function StackScene3D({
         st.time += dt
       }
 
-      const subtleBreath = reduced ? 0 : Math.sin(st.time * 0.7) * 0.022
+      const subtleBreath = reduced ? 0 : Math.sin(st.time * 0.7) * 0.02
       const cam: Camera = {
         yaw: -0.49 + st.progressSmooth * 0.07 + st.yawBias + subtleBreath,
         pitch: 0.43 + st.pitchBias,
@@ -852,7 +884,7 @@ export default function StackScene3D({
       ctx.imageSmoothingQuality = 'high'
       ctx.clearRect(0, 0, width, height)
 
-      const ys = computeLayerY(0, st.activeSmooth, st.progressSmooth)
+      const ys = computeLayerY(0, st.activeSmooth, st.explodeSmooth)
       const topY = ys[0] + 0.16
       const botY = ys[3] - SLAB_H - 0.16
 
@@ -881,7 +913,7 @@ export default function StackScene3D({
         { x: -cageW, z: cageD },
       ]
 
-      // Draw faint vertical telemetry conduits connecting plate anchors
+      // Draw faint vertical telemetry conduits connecting plate anchors + live trace bus
       const conduitPts = [
         { x: -0.92, z: -0.5 },
         { x: 0.92, z: -0.5 },
@@ -889,8 +921,10 @@ export default function StackScene3D({
         { x: 0.92, z: 0.5 },
       ]
       ctx.save()
-      ctx.strokeStyle = 'rgba(237, 191, 119, 0.11)'
-      ctx.lineWidth = 1
+      ctx.strokeStyle = tracingRef.current
+        ? 'rgba(237, 191, 119, 0.32)'
+        : 'rgba(237, 191, 119, 0.11)'
+      ctx.lineWidth = tracingRef.current ? 1.5 : 1
       ctx.setLineDash([4, 6])
       for (const cp of conduitPts) {
         const pT = projectPoint({ x: cp.x, y: ys[0], z: cp.z }, cam)
@@ -901,6 +935,27 @@ export default function StackScene3D({
         ctx.stroke()
       }
       ctx.restore()
+
+      if (tracingRef.current) {
+        const hopIndex = Math.max(0, Math.min(3, Math.floor(tracePhaseRef.current)))
+        const pulseY = ys[hopIndex] + 0.04
+        for (const cp of conduitPts) {
+          drawPacket(
+            {
+              x: cp.x,
+              z: cp.z,
+              yNorm: 0.5,
+              speed: 0.5,
+              size: 0.046,
+              phase: 0,
+              amber: true,
+            },
+            pulseY,
+            cam,
+            0.96,
+          )
+        }
+      }
 
       // Draw subtle outer vertical rack corner guides
       ctx.save()
@@ -1266,8 +1321,20 @@ export default function StackScene3D({
             if (Math.abs(dx) + Math.abs(dy) > 3) st.dragMoved = true
             st.lastX = e.clientX
             st.lastY = e.clientY
-            st.yawTarget = Math.max(-0.42, Math.min(0.42, st.yawTarget + dx * 0.0055))
-            st.pitchTarget = Math.max(-0.2, Math.min(0.22, st.pitchTarget + dy * 0.0045))
+            const nextYawDeg = Math.max(
+              -36,
+              Math.min(36, (orbitYawRef.current * 180) / Math.PI + dx * 0.34),
+            )
+            const nextPitchDeg = Math.max(
+              -14,
+              Math.min(16, (orbitPitchRef.current * 180) / Math.PI + dy * 0.28),
+            )
+            orbitYawRef.current = (nextYawDeg * Math.PI) / 180
+            orbitPitchRef.current = (nextPitchDeg * Math.PI) / 180
+            onOrbitRef.current?.(
+              Math.round(nextYawDeg),
+              Math.round(nextPitchDeg),
+            )
             return
           }
           const canvas = canvasRef.current
@@ -1275,8 +1342,8 @@ export default function StackScene3D({
             const rect = canvas.getBoundingClientRect()
             const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2
             const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2
-            st.yawTarget = nx * 0.09
-            st.pitchTarget = ny * 0.055
+            st.yawHover = nx * 0.08
+            st.pitchHover = ny * 0.05
           }
           const hit = pickHitIndex(e.clientX, e.clientY)
           if (hit !== hoveredRef.current) setHovered(hit)
@@ -1296,8 +1363,8 @@ export default function StackScene3D({
         onPointerLeave={() => {
           const st = animRef.current
           st.dragging = false
-          st.yawTarget = 0
-          st.pitchTarget = 0
+          st.yawHover = 0
+          st.pitchHover = 0
           setHovered(null)
         }}
       />

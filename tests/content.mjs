@@ -111,8 +111,18 @@ export async function verifyContent({
     }
   }
   await arch.getByRole('button', { name: 'Public ALB', exact: true }).click()
+  await expect(arch.locator('.arch-c4-spec')).toContainText(
+    'Public Application Load Balancer',
+  )
+  await arch.getByRole('button', { name: 'Dynamic trace', exact: true }).click()
+  await expect(arch.locator('.arch-edge-badge').first()).toBeVisible()
+  await arch.getByRole('button', { name: 'Zoom in diagram', exact: true }).click()
+  await arch.getByRole('button', { name: /Reset diagram zoom/ }).click()
+  await arch.getByRole('button', { name: 'Fail EC2 · A', exact: true }).click()
+  await expect(arch.locator('.drawing button[data-fault="true"]')).toHaveCount(1)
   await audit(page, 'Interactive architecture')
   await arch.screenshot({ path: path.join(output, 'architecture.png') })
+  await arch.getByRole('button', { name: 'Healthy 2-AZ', exact: true }).click()
   await page.locator('.additional-work summary').click()
   await expect(page.locator('.additional-work article')).toHaveCount(4)
   await page.locator('.additional-work summary').click()
@@ -209,6 +219,20 @@ export async function verifyContent({
   await expect(stack.getByRole('heading', { level: 3 })).toHaveText(
     'The bedrock.',
   )
+  await stack
+    .getByRole('group', { name: 'Project stack configurations' })
+    .getByRole('button', { name: 'CivicResolve AI', exact: true })
+    .click()
+  await expect(stack.locator('.stack-responsibility')).toContainText(
+    'CivicResolve AI',
+  )
+  await stack.getByRole('slider', { name: 'Explode stack layers' }).fill('86')
+  await stack.getByRole('slider', { name: 'Orbit stack view' }).fill('18')
+  await stack.getByRole('button', { name: 'Trace request', exact: true }).click()
+  await expect(stack.locator('.stack-trace-readout')).toBeVisible()
+  await audit(page, 'Explorable 3D computing stack')
+  await stack.screenshot({ path: path.join(output, 'stack-story.png') })
+  await stack.getByRole('button', { name: 'Reset view', exact: true }).click()
   await expect(page.locator('.tagline-word')).toHaveCount(13)
 
   // Verify 3D orbital skills rack yaw control & filter button

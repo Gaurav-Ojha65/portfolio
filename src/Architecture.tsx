@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
 import {
   handPoints,
   systemIds,
@@ -103,8 +103,15 @@ function HandStudy() {
 function Walkthrough({ id }: { id: SystemId }) {
   const system = systems[id]
   const [index, setIndex] = useState(0)
+  const [viewMode, setViewMode] = useState<'containers' | 'trace'>('containers')
+  const [zoom, setZoom] = useState(1)
   const [version, setVersion] = useState(1)
   const [review, setReview] = useState('')
+  const [awsFault, setAwsFault] = useState<'healthy' | 'ec2a' | 'rds'>('healthy')
+  const [mortgageRule, setMortgageRule] = useState<'eligible' | 'blocked'>(
+    'eligible',
+  )
+
   function submitReview(submitted: number) {
     if (submitted !== version) {
       setReview('HTTP 409 · Reload the case before reviewing.')
@@ -119,172 +126,380 @@ function Walkthrough({ id }: { id: SystemId }) {
         '.',
     )
   }
+
   const step = system.steps[index]
   return (
-    <div className="system-layout">
-      <div className="system-art">
-        <div className="drawing-caption">{system.caption}</div>
-        {id === 'asl' ? (
-          <>
-            <HandStudy />
-            <div
-              className="hand-steps"
-              role="group"
-              aria-label="Recognition pipeline"
-            >
-              {system.steps.map((s, i) => (
-                <button
-                  key={s.label}
-                  aria-pressed={i === index}
-                  onClick={() => setIndex(i)}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </>
-        ) : (
-          <div
-            className={'drawing drawing-' + id}
-            role="group"
-            aria-label={system.name + ' workflow stages'}
-          >
-            {id === 'aws' && (
-              <>
-                <span className="vpc-label">VPC</span>
-                <div className="az az-a">Zone A</div>
-                <div className="az az-b">Zone B</div>
-                <span className="subnet-name subnet-public">
-                  Public subnets
-                </span>
-                <span className="subnet-name subnet-private">
-                  Private subnets
-                </span>
-              </>
-            )}
-            <svg
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              {system.paths.map(([a, b], i) => {
-                const [x, y] = system.steps[a].at,
-                  [tx, ty] = system.steps[b].at
-                const active = index === a || index === b
-                const d =
-                  Math.abs(y - ty) < 1
-                    ? 'M ' + x + ' ' + y + ' L ' + tx + ' ' + ty
-                    : 'M ' +
-                      x +
-                      ' ' +
-                      y +
-                      ' C ' +
-                      x +
-                      ' ' +
-                      (y + ty) / 2 +
-                      ' ' +
-                      tx +
-                      ' ' +
-                      (y + ty) / 2 +
-                      ' ' +
-                      tx +
-                      ' ' +
-                      ty
-                return (
-                  <g key={i}>
-                    <path
-                      d={d}
-                      className={active ? 'path-active' : ''}
-                      vectorEffect="non-scaling-stroke"
-                    />
-                    {active && (
-                      <circle r="1.4" className="flow-orb">
-                        <animateMotion
-                          dur="2.1s"
-                          repeatCount="indefinite"
-                          path={d}
-                        />
-                      </circle>
-                    )}
-                  </g>
-                )
-              })}
-            </svg>
-            {system.steps.map((s, i) => (
-              <button
-                key={s.label}
-                style={{ left: s.at[0] + '%', top: s.at[1] + '%' }}
-                aria-pressed={i === index}
-                onClick={() => setIndex(i)}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        )}
+    <div className="arch-walkthrough-wrap">
+      <div className="arch-c4-overview">
+        <div>
+          <span className="arch-c4-tag">C4 ARCHITECTURE OVERVIEW</span>
+          <p>{system.overview}</p>
+        </div>
+        <span className="arch-scope-badge">{system.implementationNote}</span>
       </div>
-      <div className="system-reading">
-        <div className="system-pager">
-          <span>
-            Step {index + 1} of {system.steps.length}
-          </span>
-          <div>
-            <button
-              className="icon-button"
-              disabled={index === 0}
-              onClick={() => setIndex(index - 1)}
-              aria-label="Previous architecture step"
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              className="icon-button"
-              disabled={index === system.steps.length - 1}
-              onClick={() => setIndex(index + 1)}
-              aria-label="Next architecture step"
-            >
-              <ChevronRight size={18} />
-            </button>
+
+      <div className="system-layout">
+        <div className="system-art">
+          <div className="arch-art-bar">
+            <div className="drawing-caption">{system.caption}</div>
+            {id !== 'asl' && (
+              <div className="arch-art-controls">
+                <div
+                  className="arch-view-toggle"
+                  role="group"
+                  aria-label="Diagram abstraction level"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'containers'}
+                    onClick={() => setViewMode('containers')}
+                  >
+                    Containers
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'trace'}
+                    onClick={() => setViewMode('trace')}
+                  >
+                    Dynamic trace
+                  </button>
+                </div>
+                <div
+                  className="arch-zoom-controls"
+                  role="group"
+                  aria-label="Topology zoom controls"
+                >
+                  <button
+                    type="button"
+                    aria-label="Zoom out diagram"
+                    disabled={zoom <= 0.85}
+                    onClick={() =>
+                      setZoom((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))))
+                    }
+                  >
+                    <Minus size={13} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Reset diagram zoom ${Math.round(zoom * 100)}%`}
+                    onClick={() => setZoom(1)}
+                  >
+                    {Math.round(zoom * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Zoom in diagram"
+                    disabled={zoom >= 1.3}
+                    onClick={() =>
+                      setZoom((z) => Math.min(1.3, Number((z + 0.15).toFixed(2))))
+                    }
+                  >
+                    <Plus size={13} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
+
+          {id === 'asl' ? (
+            <>
+              <HandStudy />
+              <div
+                className="hand-steps"
+                role="group"
+                aria-label="Recognition pipeline"
+              >
+                {system.steps.map((s, i) => (
+                  <button
+                    key={s.label}
+                    aria-pressed={i === index}
+                    onClick={() => setIndex(i)}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="drawing-viewport">
+              <div
+                className={'drawing drawing-' + id}
+                style={{ transform: `scale(${zoom})` }}
+                role="group"
+                aria-label={system.name + ' workflow stages'}
+              >
+                {id === 'aws' && (
+                  <>
+                    <span className="vpc-label">VPC · Dual Availability Zones</span>
+                    <div className="az az-a">Zone A</div>
+                    <div className="az az-b">Zone B</div>
+                    <span className="subnet-name subnet-public">
+                      Public subnets
+                    </span>
+                    <span className="subnet-name subnet-private">
+                      Private subnets
+                    </span>
+                  </>
+                )}
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  {system.paths.map(([a, b], i) => {
+                    const [x, y] = system.steps[a].at,
+                      [tx, ty] = system.steps[b].at
+                    const isFaultEdge =
+                      id === 'aws' &&
+                      ((awsFault === 'ec2a' && (a === 1 || b === 1)) ||
+                        (awsFault === 'rds' && (a === 3 || b === 3)))
+                    const active = !isFaultEdge && (index === a || index === b)
+                    const d =
+                      Math.abs(y - ty) < 1
+                        ? 'M ' + x + ' ' + y + ' L ' + tx + ' ' + ty
+                        : 'M ' +
+                          x +
+                          ' ' +
+                          y +
+                          ' C ' +
+                          x +
+                          ' ' +
+                          (y + ty) / 2 +
+                          ' ' +
+                          tx +
+                          ' ' +
+                          (y + ty) / 2 +
+                          ' ' +
+                          tx +
+                          ' ' +
+                          ty
+                    return (
+                      <g key={i}>
+                        <path
+                          d={d}
+                          className={
+                            isFaultEdge
+                              ? 'path-fault'
+                              : active
+                                ? 'path-active'
+                                : ''
+                          }
+                          vectorEffect="non-scaling-stroke"
+                        />
+                        {active && (
+                          <circle r="1.4" className="flow-orb">
+                            <animateMotion
+                              dur="2.1s"
+                              repeatCount="indefinite"
+                              path={d}
+                            />
+                          </circle>
+                        )}
+                      </g>
+                    )
+                  })}
+                </svg>
+
+                {viewMode === 'trace' &&
+                  system.paths.map(([a, b, edgeLabel], i) => {
+                    const activeEdge = index === a || index === b
+                    if (!activeEdge) return null
+                    const [x1, y1] = system.steps[a].at
+                    const [x2, y2] = system.steps[b].at
+                    const t = i % 2 === 0 ? 0.42 : 0.56
+                    const px = x1 + (x2 - x1) * t
+                    const py = y1 + (y2 - y1) * t
+                    return (
+                      <span
+                        key={edgeLabel + i}
+                        className="arch-edge-badge"
+                        style={{
+                          left: px.toFixed(1) + '%',
+                          top: py.toFixed(1) + '%',
+                        }}
+                      >
+                        {edgeLabel}
+                      </span>
+                    )
+                  })}
+
+                {system.steps.map((s, i) => {
+                  const isFaultNode =
+                    id === 'aws' &&
+                    ((awsFault === 'ec2a' && i === 1) ||
+                      (awsFault === 'rds' && i === 3))
+                  return (
+                    <button
+                      key={s.label}
+                      data-fault={isFaultNode ? 'true' : undefined}
+                      style={{ left: s.at[0] + '%', top: s.at[1] + '%' }}
+                      aria-pressed={i === index}
+                      onClick={() => setIndex(i)}
+                    >
+                      {s.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </div>
-        <div
-          key={step.label}
-          className="step-prose"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          <h3>{step.heading}</h3>
-          <p>{step.note}</p>
-        </div>
-        {id === 'civic' && index === 4 && (
-          <div className="review-demo">
-            <p>Simulate a review · stored version {version}</p>
-            <button onClick={() => submitReview(version)}>
-              Current version
-            </button>
-            <button onClick={() => submitReview(version - 1)}>
-              Stale version
-            </button>
-            <p role="status">{review}</p>
+
+        <div className="system-reading">
+          <div className="system-pager">
+            <span>
+              Step {index + 1} of {system.steps.length}
+            </span>
+            <div>
+              <button
+                className="icon-button"
+                disabled={index === 0}
+                onClick={() => setIndex(index - 1)}
+                aria-label="Previous architecture step"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                className="icon-button"
+                disabled={index === system.steps.length - 1}
+                onClick={() => setIndex(index + 1)}
+                aria-label="Next architecture step"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
           </div>
-        )}
-        <a
-          className="text-evidence"
-          href={step.source}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Inspect source
-        </a>
-        {system.archive && (
-          <details className="arch-archive">
-            <summary>Original design drawing</summary>
-            <p>{system.archiveNote}</p>
-            <a href={system.archive} target="_blank" rel="noreferrer">
-              Open original drawing
-            </a>
-          </details>
-        )}
+
+          <div
+            key={step.label}
+            className="step-prose"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <h3>{step.heading}</h3>
+            <p>{step.note}</p>
+            <dl className="arch-c4-spec">
+              <div>
+                <dt>Container</dt>
+                <dd>{step.container}</dd>
+              </div>
+              <div>
+                <dt>Inputs</dt>
+                <dd>{step.inputs}</dd>
+              </div>
+              <div>
+                <dt>Outputs</dt>
+                <dd>{step.outputs}</dd>
+              </div>
+              <div>
+                <dt>Boundary</dt>
+                <dd>{step.boundary}</dd>
+              </div>
+            </dl>
+          </div>
+
+          {id === 'civic' && index === 4 && (
+            <div className="review-demo">
+              <p>Simulate a review · stored version {version}</p>
+              <button onClick={() => submitReview(version)}>
+                Current version
+              </button>
+              <button onClick={() => submitReview(version - 1)}>
+                Stale version
+              </button>
+              <p role="status">{review}</p>
+            </div>
+          )}
+
+          {id === 'aws' && (
+            <div className="review-demo arch-fault-box">
+              <p>Representative topology failure mode (Terraform config):</p>
+              <div className="arch-fault-btns">
+                <button
+                  type="button"
+                  aria-pressed={awsFault === 'healthy'}
+                  onClick={() => setAwsFault('healthy')}
+                >
+                  Healthy 2-AZ
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={awsFault === 'ec2a'}
+                  onClick={() => setAwsFault('ec2a')}
+                >
+                  Fail EC2 · A
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={awsFault === 'rds'}
+                  onClick={() => setAwsFault('rds')}
+                >
+                  Single-AZ RDS
+                </button>
+                {awsFault !== 'healthy' && (
+                  <button
+                    type="button"
+                    onClick={() => setAwsFault('healthy')}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+              <p role="status">
+                {awsFault === 'healthy'
+                  ? 'ALB splits checks across private EC2 · A and EC2 · B every 30s.'
+                  : awsFault === 'ec2a'
+                    ? 'After 2 failed 30s health probes, Public ALB stops sending traffic to EC2 · A and drains via EC2 · B.'
+                    : 'Default terraform/rds.tf runs single-AZ MySQL; enabling Multi-AZ standby adds cross-zone failover.'}
+              </p>
+            </div>
+          )}
+
+          {id === 'mortgage' && (
+            <div className="review-demo arch-fault-box">
+              <p>Deterministic eligibility gate vs ML boundary:</p>
+              <div className="arch-fault-btns">
+                <button
+                  type="button"
+                  aria-pressed={mortgageRule === 'eligible'}
+                  onClick={() => setMortgageRule('eligible')}
+                >
+                  Rule pass
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mortgageRule === 'blocked'}
+                  onClick={() => setMortgageRule('blocked')}
+                >
+                  Policy fail
+                </button>
+              </div>
+              <p role="status">
+                {mortgageRule === 'eligible'
+                  ? 'Eligibility rules pass -> FastAPI evaluates XGBoost / LightGBM risk score + SHAP attributions.'
+                  : 'Hard lending rule failed -> Application blocked with explicit policy reasons without overriding via ML.'}
+              </p>
+            </div>
+          )}
+
+          <a
+            className="text-evidence"
+            href={step.source}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Inspect source
+          </a>
+          {system.archive && (
+            <details className="arch-archive">
+              <summary>Original design drawing</summary>
+              <p>{system.archiveNote}</p>
+              <a href={system.archive} target="_blank" rel="noreferrer">
+                Open original drawing
+              </a>
+            </details>
+          )}
+        </div>
       </div>
     </div>
   )
@@ -312,7 +527,10 @@ export default function Architecture({
               System studies<span>.</span>
             </h2>
           </div>
-          <p>Explore the decisions inside four projects.</p>
+          <p>
+            Explore C4 containers, request traces and source receipts across
+            four projects.
+          </p>
         </div>
         <div
           className="system-nav"
