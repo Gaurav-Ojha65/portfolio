@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
-import { Download, Menu, X } from 'lucide-react'
+import { Download, Menu, SlidersHorizontal, X } from 'lucide-react'
 
 let smooth: Lenis | undefined
 
@@ -80,6 +80,19 @@ export function Brand() {
 }
 
 export default function Navigation() {
+  const [focusMode, setFocusMode] = useState(() =>
+    typeof document !== 'undefined'
+      ? document.documentElement.dataset.focusMode === 'true'
+      : false,
+  )
+
+  useEffect(() => {
+    document.documentElement.dataset.focusMode = focusMode ? 'true' : 'false'
+    window.dispatchEvent(
+      new CustomEvent('portfolio-focus-mode', { detail: focusMode }),
+    )
+  }, [focusMode])
+
   useEffect(() => {
     const enabled = matchMedia(
       '(pointer:fine) and (prefers-reduced-motion:no-preference)',
@@ -88,9 +101,9 @@ export default function Navigation() {
     async function sync() {
       smooth?.destroy()
       smooth = undefined
-      if (!enabled.matches) return
+      if (!enabled.matches || focusMode) return
       const { default: LenisCtor } = await import('lenis')
-      if (cancelled || !enabled.matches) return
+      if (cancelled || !enabled.matches || focusMode) return
       smooth = new LenisCtor({
         autoRaf: true,
         lerp: 0.14,
@@ -107,7 +120,7 @@ export default function Navigation() {
       smooth?.destroy()
       smooth = undefined
     }
-  }, [])
+  }, [focusMode])
   const [active, setActive] = useState('home')
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLElement>(null)
@@ -208,8 +221,29 @@ export default function Navigation() {
               {label}
             </a>
           ))}
+          <button
+            type="button"
+            className="nav-focus-btn"
+            aria-pressed={focusMode}
+            onClick={() => {
+              setFocusMode((v) => !v)
+              setOpen(false)
+            }}
+          >
+            <span>Focus mode</span>
+            <span>{focusMode ? 'On' : 'Off'}</span>
+          </button>
         </nav>
         <div className="header-tools">
+          <button
+            type="button"
+            className="focus-toggle-btn"
+            aria-pressed={focusMode}
+            onClick={() => setFocusMode((v) => !v)}
+            title="Calm focus mode: pauses decorative motion and unpins scroll galleries"
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" /> Focus mode
+          </button>
           <a className="resume-link" href={resumeUrl} download>
             Résumé <Download size={14} aria-hidden="true" />
           </a>

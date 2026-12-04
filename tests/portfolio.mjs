@@ -623,7 +623,37 @@ try {
     .getByRole('button', { name: 'Next certificate', exact: true })
     .click()
   await expect(animCreds.locator('.cert-counter')).toHaveText('03 / 09')
+  await animCreds
+    .locator('.cert-direct-strip')
+    .getByRole('button', { name: '06', exact: true })
+    .click()
+  await expect(animCreds.locator('.cert-counter')).toHaveText('06 / 09')
+  await animated.waitForFunction(
+    (expectedTop) => Math.abs(window.scrollY - expectedTop) < 8,
+    Math.round(certGeo.top + certGeo.span * (5 / 8)),
+  )
+  await animated
+    .locator('.credentials-pin')
+    .screenshot({ path: path.join(output, 'credentials-pinned.png') })
+  await animCreds.getByRole('button', { name: 'View all 9 grid', exact: true }).click()
+  await expect(animCreds.locator('.cert-sequence-item')).toHaveCount(9)
+  await animCreds
+    .getByRole('button', { name: 'Return to pinned deck', exact: true })
+    .click()
+  await expect(animCreds).toHaveClass(/is-pinned-certs/)
   await audit(animated, 'Pinned scroll credentials')
+
+  // Verify Focus mode toggle in header calmly unpins scroll deck and restores cleanly
+  const focusBtn = animated.getByRole('button', { name: 'Focus mode', exact: true })
+  await expect(focusBtn).toHaveAttribute('aria-pressed', 'false')
+  await focusBtn.click()
+  await expect(animated.locator('html')).toHaveAttribute('data-focus-mode', 'true')
+  await expect(focusBtn).toHaveAttribute('aria-pressed', 'true')
+  await expect(animCreds.locator('.cert-sequence-item')).toHaveCount(9)
+  await audit(animated, 'Focus mode accessibility')
+  await focusBtn.click()
+  await expect(animated.locator('html')).toHaveAttribute('data-focus-mode', 'false')
+  await expect(animCreds).toHaveClass(/is-pinned-certs/)
 
   checks.push(
     'Pointer portrait depth, section transitions, reduced-motion mode, pinned scroll credentials, browser history and previous lab link',

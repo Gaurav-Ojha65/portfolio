@@ -15,6 +15,7 @@ export async function verifyContent({
     .getByRole('link', { name: 'Contact me' })
     .click()
   await expect(page.locator('#contact .contact-obsidian, #contact')).toBeVisible()
+  await page.locator('#contact .contact-signature-card img').evaluate((img) => img.decode())
   await page.locator('#contact').screenshot({ path: path.join(output, 'contact.png') })
   await page.locator('.email-draft summary').click()
   await page.getByLabel('Subject', { exact: true }).fill('Interview & project')

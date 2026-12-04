@@ -313,15 +313,34 @@ export function Contact() {
     >
       <div className="contact-signal-band contact-closing-stage">
         <div className="wrap">
-          <p className="contact-label">09 // CONTACT &amp; HIRING</p>
-          <h2 className="display-title contact-headline" id="contact-title">
-            Let’s build <em>something sharp</em>
-            <span>.</span>
-          </h2>
-          <p className="contact-intro">
-            Third-year B.Tech CSE student (8.47 CGPA) pursuing AI/ML
-            engineering, backend systems, and cloud infrastructure roles.
-          </p>
+          <div className="contact-top-band">
+            <div>
+              <p className="contact-label">09 // CONTACT &amp; HIRING</p>
+              <h2 className="display-title contact-headline" id="contact-title">
+                Let’s build <em>something sharp</em>
+                <span>.</span>
+              </h2>
+              <p className="contact-intro">
+                Third-year B.Tech CSE student (8.47 CGPA) pursuing AI/ML
+                engineering, backend systems, and cloud infrastructure roles.
+              </p>
+            </div>
+            <div className="contact-signature-card">
+              <img
+                src="/gaurav-portrait.webp"
+                alt="Gaurav Ojha"
+                width={463}
+                height={317}
+                loading="lazy"
+                decoding="async"
+              />
+              <div>
+                <strong>Gaurav Ojha</strong>
+                <span>Varanasi · LPU Punjab</span>
+                <small>G/O · Engineering Dossier</small>
+              </div>
+            </div>
+          </div>
           <div className="contact-row">
             <div className="contact-primary">
               <span className="contact-sub">Fastest way to reach me</span>

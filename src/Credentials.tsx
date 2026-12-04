@@ -165,6 +165,12 @@ export default function Credentials() {
   const [active, setActive] = useState(0)
   const [viewerDoc, setViewerDoc] = useState<Credential | null>(null)
   const [certsWarmed, setCertsWarmed] = useState(false)
+  const [compactArchive, setCompactArchive] = useState(false)
+  const [focusMode, setFocusMode] = useState(() =>
+    typeof document !== 'undefined'
+      ? document.documentElement.dataset.focusMode === 'true'
+      : false,
+  )
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined'
       ? matchMedia('(max-width: 820px)').matches
@@ -176,7 +182,7 @@ export default function Credentials() {
       : false,
   )
 
-  const isPinnedMode = !isMobile && !isReduced
+  const isPinnedMode = !isMobile && !isReduced && !focusMode && !compactArchive
   const selected = certificates[active]
 
   useEffect(() => {
@@ -186,12 +192,17 @@ export default function Credentials() {
       setIsMobile(mobileMq.matches)
       setIsReduced(motionMq.matches)
     }
+    const onFocusMode = (e: Event) => {
+      setFocusMode(Boolean((e as CustomEvent<boolean>).detail))
+    }
     syncMedia()
     mobileMq.addEventListener('change', syncMedia)
     motionMq.addEventListener('change', syncMedia)
+    window.addEventListener('portfolio-focus-mode', onFocusMode)
     return () => {
       mobileMq.removeEventListener('change', syncMedia)
       motionMq.removeEventListener('change', syncMedia)
+      window.removeEventListener('portfolio-focus-mode', onFocusMode)
     }
   }, [])
 
@@ -354,6 +365,13 @@ export default function Credentials() {
     scrollToPosition(Math.round(sectionTop + ratio * scrollSpan))
   }
 
+  const toggleCompactArchive = (nextCompact: boolean) => {
+    setCompactArchive(nextCompact)
+    requestAnimationFrame(() => {
+      sectionRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' })
+    })
+  }
+
   return (
     <section
       id="certifications"
@@ -380,9 +398,18 @@ export default function Credentials() {
                 </h2>
               </div>
               <div className="certs-head-progress">
-                <span className="cert-counter" aria-hidden="true">
-                  <b>{pad(active + 1)}</b> / {pad(certificates.length)}
-                </span>
+                <div className="certs-head-row">
+                  <span className="cert-counter" aria-hidden="true">
+                    <b>{pad(active + 1)}</b> / {pad(certificates.length)}
+                  </span>
+                  <button
+                    type="button"
+                    className="cert-view-toggle"
+                    onClick={() => toggleCompactArchive(true)}
+                  >
+                    View all 9 grid
+                  </button>
+                </div>
                 <div className="cert-progress-track" aria-hidden="true">
                   <div className="cert-progress-fill" ref={fillRef} />
                 </div>
@@ -495,6 +522,25 @@ export default function Credentials() {
                 </div>
 
                 <div
+                  className="cert-direct-strip"
+                  role="group"
+                  aria-label="Direct certificate jump index"
+                >
+                  {certificates.map((c, idx) => (
+                    <button
+                      key={c.file}
+                      type="button"
+                      className="cert-direct-pill"
+                      aria-current={active === idx ? 'true' : undefined}
+                      title={`${pad(idx + 1)}: ${c.name}`}
+                      onClick={() => stepTo(idx)}
+                    >
+                      {pad(idx + 1)}
+                    </button>
+                  ))}
+                </div>
+
+                <div
                   className="cert-plaque-body"
                   key={selected.file}
                   aria-live="polite"
@@ -526,14 +572,25 @@ export default function Credentials() {
         </div>
       ) : (
         <div className="wrap">
-          <div className="section-line" data-reveal>
+          <div className="section-line">
             <div>
               <p className="overline">08 // VERIFIED DOCUMENTS</p>
               <h2 className="display-title" id="certs-title">
                 Credentials<span>.</span>
               </h2>
             </div>
-            <p>Certificates from my coursework and training.</p>
+            <div className="certs-head-row">
+              <p>Certificates from my coursework and training.</p>
+              {compactArchive && !isMobile && !isReduced && !focusMode ? (
+                <button
+                  type="button"
+                  className="cert-view-toggle"
+                  onClick={() => toggleCompactArchive(false)}
+                >
+                  Return to pinned deck
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <div className="cert-sequence-list">
