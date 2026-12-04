@@ -2,7 +2,61 @@
 
 This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent workspace separated from `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT`.
 
-## Current handoff · Phase 5 & 6 Production Readiness, SEO & Final Polish (Codex Handover Ready)
+## Current handoff · Portfolio V3: The Living Engineering Museum (Codex Handover Ready)
+
+Continue on `design/engineering-museum` (branched cleanly from verified Phase 5 & 6 baseline `919de329851f64f6bd65c5f01f4a1c56b5b294a7` on `design/cinematic-hero`, which remains untouched alongside `main` at `04593a4`).
+
+Run `git rev-parse HEAD` in `C:\Users\gaura\OneDrive\Desktop\Portfolio` for the exact latest commit on `design/engineering-museum`.
+
+### V3 Museum Evolution Across Stages A–F
+
+1. **Phase 0 · Reference Audit, Asset Provenance & V2 Snapshots (`58b1932`):**
+   - Benchmarked all 10 live engineering/visualization references and documented findings in [`docs/CREATIVE_REVIEW.md`](docs/CREATIVE_REVIEW.md).
+   - Audited all visual assets in [`docs/ASSET_PROVENANCE.md`](docs/ASSET_PROVENANCE.md) (zero scraped LPU/copyrighted photos, zero synthetic portrait fabrication) and prepared [`docs/PHOTO_REQUEST.md`](docs/PHOTO_REQUEST.md) with exact framing specs for optional future owner photography.
+   - Archived V2 baseline captures under `docs/preview/baseline-v2/`.
+2. **Stage A · Explorable 3D Stack & C4 System Inspector (`76c6294`):**
+   - `src/StackScene3D.tsx`, `src/StackStory.tsx`: Added `Explode stack layers` (`0..100%`), bidirectional `Orbit stack view` (`-36..36°`), 4-hop `Trace request` data packet propagation along vertical conduits, `Reset view`, explicit 4-layer conceptual metaphor note, and 5 system presets (`All systems`, `CivicResolve AI`, `Mortgage AI`, `ASL Gesture Studio`, `Three-tier AWS`) linking directly to `#architecture`.
+   - `src/Architecture.tsx`, `src/data/architecture.ts`: Added C4 Context overview & boundary badges, `Containers` vs `Dynamic trace` mode, interactive diagram zoom (`- / 100% / +`), structured `<dl>` (`CONTAINER / INPUTS / OUTPUTS / BOUNDARY`), AWS failover simulator (`Healthy 2-AZ / Fail EC2 · A / Single-AZ RDS / Reset`), and Mortgage rule-gate toggle (`Rule pass / Policy fail`).
+3. **Stage B · Interactive Laboratory & Knowledge Universe (`07fdbc2`):**
+   - `src/Lab.tsx`: Upgraded Banker's deadlock verifier with editable `Available (A/B/C)` inputs + per-process `Allocated` overrides (`0..Max`), k-NN Classifier with an `18×9` Voronoi decision boundary grid, `+ Add Class A / + Add Class B / Move query / Reset samples` + nearest-neighbor distance chips, and Cloud Routing with a `Zone capacity` (`40–100 req/s`) slider & explicit simulation caveat.
+   - `src/NeuralExperiment.tsx`: Upgraded forward/sigmoid visualizer with selectable `H1..H4` node inspection, equation readout (`z -> σ(z)`), and adjustable `H_j output weight` slider (`-2.5..2.5`).
+   - `src/SkillsOrbit.tsx`, `src/Profile.tsx`: Added selective glowing co-occurrence arcs to top 3 paired tools, clickable `Paired with` chips, `Applied in` deep links to `/projects/:slug`, domain filters, and keyword search (`Search verified skills`).
+4. **Stage C · Editorial Case Studies & Share Fallback (`82b2f91`):**
+   - `src/CaseStudyPage.tsx`, `src/data/caseStudies.ts`: Converted all 6 case studies into bespoke editorial layouts (`split-editorial`, `analytics-band`, `spatial-feature`, `topology-wide`, `discovery-panel`, `interactive-ledger`) with sticky left `CONTENTS` TOC rail, implementation scope box (`Implemented` vs `Illustrative`), structured `#sec-deepdive` specification tables, and header `Résumé` action.
+   - `src/ProjectIndex.tsx`: Added accessible `role="status"` clipboard failure feedback (`"Copy URL manually"`).
+5. **Stage D · Documentary Proof Wall & Journey Portrait Fix (`bf1ee41`):**
+   - `src/Achievements.tsx`, `src/museum-experience.css`: Rebuilt Milestones as a varied documentary proof wall featuring an obsidian-amber `Adobe University Hackathon finalist` marquee, standing comparison cards (`Top 5` Contest, `250+` DSA), academic ledger card (`8.47 CGPA`), and `WNS Care Foundation` field note, transparently noting missing hackathon photography without fake imagery.
+   - `src/EngineeringJourney.tsx`: Labeled authentic portrait provenance (`Genuine portrait (463×317 WebP)`) and fixed `.profile-lead > p.journey-bio` CSS specificity on `#about` for crisp contrast on obsidian.
+6. **Stage E · Credentials Index Switcher, Focus Mode & Obsidian Signature (`aad0841`):**
+   - `src/Credentials.tsx`: Preserved the desktop scroll-driven 3D stacked certificate deck (`01 / 09`–`09 / 09`), added direct `01..09` step pills + `View all 9 grid` / `Return to pinned deck` toggle, and aligned scroll positioning cleanly on mode switch.
+   - `src/Navigation.tsx`, `src/museum-experience.css`: Defined unified `--dur-*` / `--ease-museum` tokens and added a site-wide **`Focus mode`** toggle (`html[data-focus-mode='true']`) in desktop header tools and mobile nav drawer to pause Lenis smooth scroll, non-essential animations, and pinned deck trapping for focused reading.
+   - `src/Profile.tsx`: Added a circular portrait signature medallion (`gaurav-portrait.webp`) to the `#contact` obsidian closing stage.
+7. **Stage F · Production SEO, Cache Headers, Cross-Browser Verification & Median Benchmarks:**
+   - `vite.config.ts` & `tests/seo.mjs`: Preview builds (`SITE_ENV=preview`) now emit `Allow: /\nDisallow: /404.html` (no `Sitemap:`) in `robots.txt` alongside `dist/_headers` (`/*\n  X-Robots-Tag: noindex, nofollow`) so crawlers can read `noindex` directives rather than being blocked at fetch time.
+   - `netlify.toml`: Added explicit `/assets/Gaurav.pdf` `Cache-Control = "public, max-age=3600, must-revalidate"` override after `/assets/*` immutable caching.
+   - `src/CaseStudyPage.tsx`: Updated `resolveClientOrigin()` to resolve preview host origins (`*.netlify.app`, `gaurav-ojha-engineering-preview.berrymink1.chatgpt.site`) consistently at runtime.
+
+### V3 Verification Summary (`dist/` Rebuilt & Tested on `http://127.0.0.1:4185`)
+
+- **`npm run build` (`tsc --noEmit && vite build`):** Exited `0` in `3.12s`; `84` files emitted in `dist/` (including `6` static `/projects/<slug>/index.html` routes, `dist/assets/Gaurav.pdf` `114,238 B`, `0` `.docx` files).
+- **`npm audit --omit=dev` & `npm audit`:** `found 0 vulnerabilities`.
+- **`npm run test:browser` (`tests/portfolio.mjs`):** **`29/29` checks passed**, **`axeIssues: []`** (`0` WCAG 2.2 AA violations across all desktop, mobile, modal, scroll-pinned, focus-mode, interactive lab, and 404 states), **`runtimeErrors: []`**.
+- **Cross-Browser Matrix (`320, 360, 390, 768, 1024, 1440, 1920 px`):**
+  - **Chromium (`v159`):** Passed (`7/7` widths `0` overflow, all V3 features, `0` console/page errors).
+  - **Firefox (`159.0`):** Passed (`7/7` widths `0` overflow, Hero/Focus mode/Stack/Lab/Case Study route verified with Playwright loopback `proxy.bypass` + `firefoxUserPrefs`, `0` errors; hero visual inspected).
+  - **WebKit (`27.2`):** Passed (`7/7` widths `0` overflow, Hero/Focus mode/Stack/Lab/Case Study route verified with Playwright loopback `proxy.bypass`, `0` errors; hero visual inspected after fonts/WebGL settle).
+- **Repeated Throttled Mobile Web Vitals (Chromium `390×844`, `4×` CPU, `1.6 Mbps / 150 ms RTT`, 3 runs):**
+  - LCP samples: `2,588 ms`, `2,360 ms`, `2,124 ms` -> **Median LCP: `2,360 ms`** (`test:browser` single run: `1,892 ms`).
+  - CLS across all 3 runs: **`0` (Median CLS: `0`)**.
+
+| Stage / Milestone | Single-run mobile LCP | Repeated median LCP | CLS | Requests | Transfer |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| V2 Baseline (`919de32`) | 1,640 ms | — | 0 | 37 | 970,520 B |
+| V3 Final (`design/engineering-museum`) | 1,892 ms | 2,360 ms (3 runs @ 4x CPU / Slow 4G) | 0 | 38 | 985,629 B |
+
+[V3 Walkthrough Video (`v3-museum-tour.webm`)](docs/preview/v3-museum-tour.webm) · [Creative Review](docs/CREATIVE_REVIEW.md) · [Asset Provenance](docs/ASSET_PROVENANCE.md) · [Photo Request](docs/PHOTO_REQUEST.md) · [Credentials Pinned Deck](docs/preview/credentials-pinned.png) · [Documentary Milestones](docs/preview/achievements.png) · [Explorable Stack](docs/preview/stack-story.png)
+
+## Previous handoff · Phase 5 & 6 Production Readiness, SEO & Final Polish (Codex Handover Ready)
 
 Continue on `design/cinematic-hero`. Preceding verified baselines:
 - `44f9c6345dd5f1130ff1a0c40ef1c2e7a983e0c3` (Phase 3 & 4 Unified Experience & Engineering Journey)
@@ -257,7 +311,7 @@ Two deployment targets are configured:
      3. Verify Netlify production deploy logs confirm `SITE_ENV="production"`, HTTP `200` on `/` + all six `/projects/<slug>` routes + `/og-image.png` + `/og/<slug>.png` + `/sitemap.xml` (`7` URLs), and HTTP `404` on `/projects/does-not-exist`.
 2. **Temporary Preview Hosting (`design/cinematic-hero` — `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/`)**
    - Configuration: `.openai/hosting.json` (`"static": { "directory": "dist" }`).
-   - Build preview with search indexing disabled: `$env:SITE_ENV="preview"; npm run build` (sets `noindex, nofollow` + `Disallow: /`).
+   - Build preview with search indexing disabled: `$env:SITE_ENV="preview"; npm run build` (sets `noindex, nofollow`, `Allow: /` + `Disallow: /404.html` without `Sitemap:`, and emits `dist/_headers` with `X-Robots-Tag: noindex, nofollow`).
 3. **Rollback Procedure:**
    - **Instant Netlify rollback:** Select the previous `04593a4` production deploy in Netlify Deploys and click **Publish deploy**.
    - **Git rollback:** Keep `04593a4` (`main`) intact or revert cleanly via `git checkout main && git revert -m 1 HEAD && git push origin main` (never force-push shared history).

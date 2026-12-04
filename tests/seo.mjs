@@ -179,6 +179,10 @@ export async function verifySeoAndProduction({ browser, url, audit, checks }) {
       path.join(previewOutDir, 'robots.txt'),
       'utf8',
     )
+    const prevHeaders = await readFile(
+      path.join(previewOutDir, '_headers'),
+      'utf8',
+    )
     const prevHtml = await readFile(
       path.join(previewOutDir, 'index.html'),
       'utf8',
@@ -187,8 +191,10 @@ export async function verifySeoAndProduction({ browser, url, audit, checks }) {
       path.join(previewOutDir, 'projects/civicresolve-ai/index.html'),
       'utf8',
     )
-    assert.match(prevRobots, /User-agent: \*\r?\nDisallow: \//)
+    assert.match(prevRobots, /User-agent: \*\r?\nAllow: \//)
+    assert.match(prevRobots, /Disallow: \/404\.html/)
     assert.doesNotMatch(prevRobots, /Sitemap:/)
+    assert.match(prevHeaders, /X-Robots-Tag:\s*noindex,\s*nofollow/)
     assert.equal(
       extractAttr(prevHtml, /<meta\s+name="robots"\s+content="([^"]*)"/),
       'noindex, nofollow',

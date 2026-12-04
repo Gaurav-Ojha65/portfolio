@@ -163,9 +163,15 @@ function productionSeoPlugin(): Plugin {
       }
 
       const robotsTxt = site.isPreview
-        ? `User-agent: *\nDisallow: /\n`
+        ? `User-agent: *\nAllow: /\nDisallow: /404.html\n`
         : `User-agent: *\nAllow: /\nDisallow: /404.html\n\nSitemap: ${site.origin}/sitemap.xml\n`
       fs.writeFileSync(path.join(distDir, 'robots.txt'), robotsTxt)
+      if (site.isPreview) {
+        fs.writeFileSync(
+          path.join(distDir, '_headers'),
+          '/*\n  X-Robots-Tag: noindex, nofollow\n',
+        )
+      }
 
       const sitemapUrls = [
         { loc: `${site.origin}/`, priority: '1.0' },

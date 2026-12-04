@@ -22,6 +22,13 @@ import {
 } from './data/site'
 
 function resolveClientOrigin(): string {
+  const host = typeof window !== 'undefined' ? window.location.hostname : ''
+  if (
+    host === 'gaurav-ojha-engineering-preview.berrymink1.chatgpt.site' ||
+    host.endsWith('.netlify.app')
+  ) {
+    return window.location.origin
+  }
   const canonical = document
     .querySelector<HTMLLinkElement>('link[rel="canonical"]')
     ?.getAttribute('href')
