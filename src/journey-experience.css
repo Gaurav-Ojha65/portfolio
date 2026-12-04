@@ -1056,3 +1056,55 @@
     transform: none;
   }
 }
+
+/* Case study share fallback & 404 stage */
+.case-share-fallback {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--amber-text);
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(237, 191, 119, 0.12);
+  border: 1px solid rgba(237, 191, 119, 0.38);
+}
+
+.notfound-stage {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(
+      680px 380px at 30% 20%,
+      rgba(237, 191, 119, 0.12),
+      transparent 70%
+    ),
+    #090e13;
+  color: var(--ivory-light);
+  padding: 40px 0;
+}
+
+.notfound-card {
+  max-width: 38rem;
+}
+
+.notfound-card .overline {
+  color: var(--amber-text);
+}
+
+.notfound-card h1 {
+  margin-top: 12px;
+  font-family: var(--display);
+  font-size: clamp(2.4rem, 7vw, 4.4rem);
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.notfound-card p:not(.overline) {
+  margin-top: 14px;
+  color: #cad5dc;
+  line-height: 1.6;
+}
+
+.notfound-card .solid-link {
+  margin-top: 22px;
+}

@@ -10,6 +10,93 @@ import {
 import { hasArchitecture, type SystemId } from './data/architecture'
 import { caseStudies } from './data/caseStudies'
 import { projects, projectPath, type Project } from './data/projects'
+import {
+  buildHomeJsonLd,
+  buildProjectJsonLd,
+  homePageMeta,
+  PRODUCTION_ORIGIN,
+  projectPageMeta,
+  type PageSeoMeta,
+} from './data/site'
+
+function resolveClientOrigin(): string {
+  const canonical = document
+    .querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    ?.getAttribute('href')
+  if (canonical) {
+    try {
+      return new URL(canonical).origin
+    } catch {
+      // Fall back below when canonical is relative or absent
+    }
+  }
+  return PRODUCTION_ORIGIN
+}
+
+function upsertHeadMeta(
+  selector: string,
+  attr: 'name' | 'property',
+  key: string,
+  content: string,
+) {
+  let el = document.head.querySelector<HTMLMetaElement>(selector)
+  if (!el) {
+    el = document.createElement('meta')
+    el.setAttribute(attr, key)
+    document.head.appendChild(el)
+  }
+  el.setAttribute('content', content)
+}
+
+function applyClientSeo(meta: PageSeoMeta, jsonLd: unknown) {
+  document.title = meta.title
+  upsertHeadMeta('meta[name="description"]', 'name', 'description', meta.description)
+  upsertHeadMeta('meta[property="og:type"]', 'property', 'og:type', meta.ogType)
+  upsertHeadMeta('meta[property="og:url"]', 'property', 'og:url', meta.canonicalUrl)
+  upsertHeadMeta('meta[property="og:title"]', 'property', 'og:title', meta.title)
+  upsertHeadMeta(
+    'meta[property="og:description"]',
+    'property',
+    'og:description',
+    meta.description,
+  )
+  upsertHeadMeta('meta[property="og:image"]', 'property', 'og:image', meta.ogImageUrl)
+  upsertHeadMeta(
+    'meta[property="og:image:alt"]',
+    'property',
+    'og:image:alt',
+    meta.ogImageAlt,
+  )
+  upsertHeadMeta('meta[name="twitter:title"]', 'name', 'twitter:title', meta.title)
+  upsertHeadMeta(
+    'meta[name="twitter:description"]',
+    'name',
+    'twitter:description',
+    meta.description,
+  )
+  upsertHeadMeta('meta[name="twitter:image"]', 'name', 'twitter:image', meta.ogImageUrl)
+  upsertHeadMeta(
+    'meta[name="twitter:image:alt"]',
+    'name',
+    'twitter:image:alt',
+    meta.ogImageAlt,
+  )
+
+  let canonical = document.head.querySelector<HTMLLinkElement>(
+    'link[rel="canonical"]',
+  )
+  if (!canonical) {
+    canonical = document.createElement('link')
+    canonical.rel = 'canonical'
+    document.head.appendChild(canonical)
+  }
+  canonical.href = meta.canonicalUrl
+
+  const script = document.getElementById('structured-data')
+  if (script) {
+    script.textContent = JSON.stringify(jsonLd)
+  }
+}
 
 const ProjectVisuals = lazy(() => import('./ProjectVisuals'))
 
@@ -35,6 +122,7 @@ export default function CaseStudyPage({
   onExperiment: (id: Companion) => void
 }) {
   const [copied, setCopied] = useState(false)
+  const [shareNote, setShareNote] = useState('')
   const study = caseStudies[project.id]
   const companion = companions[project.id]
   const currentIdx = projects.findIndex((p) => p.id === project.id)
@@ -44,8 +132,11 @@ export default function CaseStudyPage({
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
-    const prevTitle = document.title
-    document.title = project.title + ' — Case Study | Gaurav Ojha'
+    const origin = resolveClientOrigin()
+    applyClientSeo(
+      projectPageMeta(project, origin),
+      buildProjectJsonLd(project, origin),
+    )
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -54,19 +145,24 @@ export default function CaseStudyPage({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
-      document.title = prevTitle
+      applyClientSeo(homePageMeta(origin), buildHomeJsonLd(origin, projects))
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [project.id, project.title, onReturn])
+  }, [project, onReturn])
 
   async function copyShareUrl() {
     const shareUrl = window.location.origin + projectPath(project)
     try {
       await navigator.clipboard.writeText(shareUrl)
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 2200)
+      setShareNote('Case study link copied.')
+      window.setTimeout(() => {
+        setCopied(false)
+        setShareNote('')
+      }, 2400)
     } catch {
       setCopied(false)
+      setShareNote('Copy URL from address bar: ' + projectPath(project))
     }
   }
 
@@ -109,6 +205,16 @@ export default function CaseStudyPage({
                 </>
               )}
             </button>
+            <span
+              role="status"
+              className={
+                shareNote && !copied
+                  ? 'case-share-fallback'
+                  : 'sr-only'
+              }
+            >
+              {shareNote}
+            </span>
             <a
               className="case-ext-pill"
               href={project.repo}

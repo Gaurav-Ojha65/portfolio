@@ -2,7 +2,52 @@
 
 This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent workspace separated from `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT`.
 
-## Current handoff · Phase 3 & 4 Unified Experience & Interactive Engineering Journey
+## Current handoff · Phase 5 & 6 Production Readiness, SEO & Final Polish (Codex Handover Ready)
+
+Continue on `design/cinematic-hero`. Preceding verified baselines:
+- `44f9c6345dd5f1130ff1a0c40ef1c2e7a983e0c3` (Phase 3 & 4 Unified Experience & Engineering Journey)
+- `8e4dec94098d41a72c0ad364cc590ec5f15e1c4a` (Phase 1 & 2 Project Showcases & Dedicated Case Studies)
+- `1a5f1fd088bd071d72128a9bfc42e8fcd4ff429a` (Cinematic Hero & Orbital Ribbon)
+- `09109644d2f3eec035adefc9a12c2be3edd79ebc` (Design Enhancement / Credentials Stack)
+
+Run `git rev-parse HEAD` in `C:\Users\gaura\OneDrive\Desktop\Portfolio` for the latest commit on `design/cinematic-hero`.
+
+### Phase 5 & 6 Deliverables
+
+1. **Design Freeze & Portrait Resolution Readiness (`src/portraitRelief.ts`, `src/EngineeringJourney.tsx`):**
+   - Preserved the approved visual composition across Hero, Orbital Ribbon, 4-Layer Stack, Selected Projects, Dedicated Case Studies, Architecture Studies, Lab Experiments, Skills Orbit, Engineering Journey, Milestones, Credentials, and Obsidian Contact.
+   - Inspected `public/gaurav-portrait.webp` (`463 × 317 VP8L`, `59,360` bytes) and `public/gaurav-ojha.png` (`463 × 317 PNG`, `107,659` bytes); confirmed no higher-resolution original photograph exists in the workspace or backup archives (zero artificial face synthesis applied).
+   - Updated `makeTexture` and CPU scanline step scaling in `src/portraitRelief.ts` to scale cleanly up to `4x` above `463 × 317` so a higher-resolution same-aspect photograph works automatically, and added explicit `width={463} height={317}` attributes on the journey portrait `<img>`.
+2. **Environment-Aware SEO, Static Route HTML & JSON-LD (`src/data/site.ts`, `index.html`, `vite.config.ts`, `src/CaseStudyPage.tsx`):**
+   - `resolveSiteConfig()` resolves `https://gaurav-ojha-portfolio.netlify.app` (`index, follow`, full sitemap) for production builds (`SITE_ENV=production` or default `npm run build`), while `SITE_ENV=preview` / Netlify `deploy-preview` / `branch-deploy` automatically emits `noindex, nofollow` metadata, `User-agent: *\nDisallow: /` in `robots.txt`, and preview canonical URLs so temporary preview deployments are excluded from search indexing.
+   - `vite.config.ts` emits static per-route `dist/projects/<slug>/index.html` files for all six case studies with unique `<title>`, `<meta name="description">`, `<link rel="canonical">`, `og:type="article"`, unique `og:image` (`1200 × 630`), `twitter:card="summary_large_image"`, and JSON-LD `@graph` (`SoftwareSourceCode` / `CreativeWork` + `BreadcrumbList`), plus `Person`, `WebSite`, `ProfilePage`, and 6-item `ItemList` JSON-LD on `dist/index.html`, a 7-route `dist/sitemap.xml`, and `configurePreviewServer` middleware mirroring Netlify's `/projects/<slug>` + HTTP `404` behavior locally.
+   - `CaseStudyPage.tsx` synchronizes `<title>`, description, canonical, Open Graph, Twitter, and JSON-LD script dynamically during SPA route navigation and restores homepage values on return.
+3. **Bespoke `1200 × 630` Social Sharing Assets (`scripts/generate-og.mjs`, `public/og-image.png`, `public/og/<slug>.png`):**
+   - Generated seven `1200 × 630` PNG social cards matching the obsidian, ivory, and warm amber aesthetic using bundled `Bricolage Grotesque` / `Geist`, the genuine `/gaurav-portrait.webp` portrait (`public/og-image.png`), and authentic `public/work/*.webp` captures (`public/og/<slug>.png`). Note: legacy root `og-image.png` / `og-image.svg` remain untouched outside `public/` per prior history rules.
+4. **Usability, Routing, Link Audit & Security (`src/App.tsx`, `src/CaseStudyPage.tsx`, `netlify.toml`, `public/_redirects`):**
+   - Added graceful `role="status"` clipboard failure feedback (`"Copy URL from address bar: /projects/<slug>"`) in `CaseStudyPage.tsx`.
+   - Added explicit valid project rules and `/* /404.html 404` catch-all in `public/_redirects`, preview middleware `404` response, and client-side `Not found` route screen in `src/App.tsx`.
+   - Configured `netlify.toml` with `[context.production.environment]`, `[context.deploy-preview.environment]`, `[context.branch-deploy.environment]`, security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`), and asset cache headers.
+   - `npm audit`: `{ info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 }`. Verified `dist/assets/Gaurav.pdf` (`%PDF-`), zero `.docx` files in `dist/`, privacy-redacted `/certs/*`, and `rel="noreferrer"` on external `target="_blank"` anchors.
+5. **External Link Audit (23 Live URLs Checked):**
+   - **22 / 23** returned **HTTP `200`** live (GitHub profile, all 6 project repos, all committed GitHub `blob`/`tree` evidence links, `Mortgage AI` & `ASL Gesture Studio` Vercel deployments, CipherSchools preview, Wingspan portal, Examly certificate).
+   - **1 / 23** (`https://www.linkedin.com/in/gaurav-ojha18/`) returned **HTTP `999`** (standard LinkedIn anti-bot challenge to headless fetch, resolving `https://www.linkedin.com/in/gaurav-ojha18`).
+6. **Phase 5 & 6 Verification (`npm run build` & `tests/portfolio.mjs` + `tests/seo.mjs`):**
+   - `npm run build` (`tsc --noEmit && vite build`): exited `0` in `1.66s` (`dist/index.html` `8.51 kB │ gzip: 2.45 kB`, all static routes and assets generated cleanly).
+   - `npm run test:browser` (`node tests/portfolio.mjs` against `http://127.0.0.1:4185`): **`26/26` checks passed**, **`axeIssues: []`** (14 WCAG 2.2 AA scans across desktop, mobile, 404 state, interactive workflows & scroll stages), **`runtimeErrors: []`**.
+   - **Cross-viewport sweep:** `scrollWidth <= clientWidth` (`0` overflow) verified across **320, 360, 390, 768, 1024, 1440, and 1920 px** on homepage and `/projects/mortgage-ai`.
+   - **Known browser coverage limitation:** Chromium (`159.0.8154.6`) passed full execution; Firefox and WebKit Playwright browser binaries are not installed on this workstation (`Executable doesn't exist`), and desktop Chrome remote debugging (`DevToolsActivePort`) was unavailable.
+
+| Throttled mobile metric | Handover baseline (`0910964`) | Cinematic hero (`1a5f1fd`) | Phase 1 & 2 (`8e4dec9`) | Phase 3 & 4 (`44f9c63`) | Phase 5 & 6 final |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Largest Contentful Paint | 1,508 ms | 1,788 ms | 1,972 ms | 1,644 ms | 1,640 ms |
+| Cumulative Layout Shift | 0 | 0 | 0 | 0 | 0 |
+| Resource requests | 33 | 35 | 37 | 37 | 37 |
+| Resource transfer | 929,443 B | 954,797 B | 963,125 B | 970,056 B | 970,520 B |
+
+[Desktop Hero](docs/preview/desktop.png) · [Mobile Hero](docs/preview/mobile.png) · [Selected Projects](docs/preview/projects.png) · [Case Study Page](docs/preview/case-study-civic.png) · [Main OG Card](public/og-image.png) · [CivicResolve OG Card](public/og/civicresolve-ai.png)
+
+## Previous handoff · Phase 3 & 4 Unified Experience & Interactive Engineering Journey
 
 Continue on `design/cinematic-hero`. Preceding Phase 1 & 2 baseline: `8e4dec94098d41a72c0ad364cc590ec5f15e1c4a` (preceded by `1a5f1fd088bd071d72128a9bfc42e8fcd4ff429a`). Run `git rev-parse HEAD` in this checkout for the latest revision.
 
@@ -70,30 +115,35 @@ Portfolio/
 │   └── hosting.json              # Static preview hosting target (dist/)
 ├── docs/
 │   ├── content-audit.md          # Evidence, privacy edits, and audit record
-│   └── preview/                  # 12 desktop, mobile & workflow Playwright captures
+│   └── preview/                  # Desktop, mobile & workflow Playwright screenshots and .webm captures
 ├── public/
 │   ├── architecture/             # Original SVG diagrams (aws-original.svg, mortgage-original.svg)
 │   ├── assets/
 │   │   └── Gaurav.pdf            # Public privacy-edited résumé PDF
 │   ├── certs/                    # 9 privacy-edited PDF/PNG certificates + previews/*.webp
 │   ├── licenses/                 # Third-party font/library notices
+│   ├── og/                       # 6 bespoke 1200x630 Open Graph PNGs (one per /projects/<slug>)
 │   ├── work/                     # 6 project showcase .webp screenshots
-│   ├── _redirects                # Netlify SPA route rewrite for /projects/*
+│   ├── _redirects                # Explicit /projects/<slug> 200 rules + /* /404.html 404 fallback
 │   ├── 404.html
 │   ├── favicon.svg
 │   ├── gaurav-ojha.png
-│   ├── gaurav-portrait.webp      # Hero portrait & WebGL/Canvas height-field source
-│   ├── robots.txt
-│   └── sitemap.xml
+│   ├── gaurav-portrait.webp      # Hero portrait & WebGL/Canvas height-field source (463x317)
+│   ├── og-image.png              # 1200x630 Obsidian & Amber Open Graph portrait card
+│   ├── robots.txt                # Production robots rules (overridden in dist/ when SITE_ENV=preview)
+│   └── sitemap.xml               # Production sitemap covering / + 6 /projects/<slug> URLs
+├── scripts/
+│   └── generate-og.mjs           # Chromium generator for public/og-image.png & public/og/*.png
 ├── src/
 │   ├── data/
 │   │   ├── architecture.ts       # 4 system architecture walkthroughs + ASL 21-point hand study
 │   │   ├── caseStudies.ts        # Full case study narratives, metrics, challenges & architecture flows
-│   │   └── projects.ts           # 6 featured project routes/slugs + 4 additional projects
+│   │   ├── projects.ts           # 6 featured project routes/slugs + 4 additional projects
+│   │   └── site.ts               # Env-aware origin/robots resolution, page meta & JSON-LD builders
 │   ├── Achievements.tsx          # Open 5-card verified Milestones proof ledger
-│   ├── App.tsx                   # Top-level routing (/projects/:slug), scroll/focus restoration
+│   ├── App.tsx                   # Top-level routing (/projects/:slug, 404 fallback), scroll/focus restoration
 │   ├── Architecture.tsx          # Interactive architecture stepper, HTTP 409 demo, rotatable hand SVG
-│   ├── CaseStudyPage.tsx         # Dedicated shareable /projects/:slug case study page
+│   ├── CaseStudyPage.tsx         # Dedicated /projects/:slug case study, SPA head sync & share fallback
 │   ├── CertificateMat.tsx        # Eager/synchronous wrapper for primary certificate visual
 │   ├── Credentials.tsx           # Scroll-driven pinned 3D certificate deck (desktop) & sequential vertical gallery (mobile/reduced-motion)
 │   ├── EngineeringJourney.tsx    # Scroll-driven 6-phase chronological journey with schematic stage
@@ -111,17 +161,18 @@ Portfolio/
 │   ├── TaglineReveal.tsx         # Scroll-driven word-by-word engineering statement reveal
 │   ├── cinematic-hero.css        # Cinematic hero & orbital domain ribbon responsive styling
 │   ├── content.css               # Credentials showcase, architecture, and profile section styles
-│   ├── journey-experience.css    # Unified seam lighting, EngineeringJourney, Milestones & Contact Obsidian styles
+│   ├── journey-experience.css    # Unified seam lighting, EngineeringJourney, Milestones, Contact & 404 styles
 │   ├── lab.css                   # Interactive lab styles
 │   ├── main.tsx                  # React 19 root mount
-│   ├── portraitRelief.ts         # WebGL2 shader + 2D Canvas fallback luminance relief renderer
+│   ├── portraitRelief.ts         # Resolution-scalable WebGL2 shader + 2D Canvas fallback relief renderer
 │   ├── projects-showcase.css     # Cinematic showcase plates & /projects/:slug case study styles
 │   └── styles.css                # Core layout, typography, hero, stack story, and project index styles
 ├── tests/
 │   ├── content.mjs               # Checks workflows, 9 credentials, viewer dialog, drawings, email draft
 │   ├── hero.mjs                  # Hero orbital ribbon, perspective projection & WebGL loss recovery tests
-│   └── portfolio.mjs             # Full Playwright + axe-core WCAG + showcase + /projects/:slug + throttled mobile LCP/CLS suite
-├── vite.config.ts                # Emits static dist/projects/<slug>/index.html case study pages
+│   ├── portfolio.mjs             # Full Playwright + axe-core WCAG + showcase + /projects/:slug + throttled mobile LCP/CLS suite
+│   └── seo.mjs                   # Static HTML SEO, 7x OG PNGs, JSON-LD, sitemap/robots, preview noindex, 404 & 320-1920px checks
+├── vite.config.ts                # Emits SEO-enriched dist/index.html, /projects/<slug>/index.html, sitemap & robots.txt
 ├── index.html                    # Vite HTML entry point
 ├── netlify.toml                  # Netlify build & publish configuration
 ├── package.json
@@ -194,24 +245,31 @@ npm run test:browser
 - **Throttled Mobile Vitals:** `lcp: 1508ms` (`< 2.5s`), `cls: 0`, `33` requests (`929,443` bytes).
 - **Visual Captures (`docs/preview/`):** All 12 captures in `docs/preview/` were regenerated during `npm run test:browser`, with `desktop-full.png`, `mobile-full.png`, `credentials.png`, and `mobile-certificate.png` visually inspected.
 
-## 6. Deployment Process
+## 6. Production Deployment & Rollback Procedures
 
-Two deployment targets remain undisturbed:
+Two deployment targets are configured:
 
-1. **Netlify Production (`main` branch)**
-   - Live site: `https://gaurav-ojha-portfolio.netlify.app/`
-   - Configuration: `netlify.toml` (`command = "npm run build"`, `publish = "dist"`)
-2. **Preview Hosting**
-   - Preview target referenced in `public/robots.txt`, `public/sitemap.xml`, and `docs/content-audit.md`: `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/`
-   - Configuration: `.openai/hosting.json` (`"static": { "directory": "dist" }`)
+1. **Netlify Production (`main` branch — `https://gaurav-ojha-portfolio.netlify.app/`)**
+   - Build config: `netlify.toml` (`command = "npm run build"`, `publish = "dist"`, `[context.production.environment] SITE_ENV="production"` and `VITE_SITE_URL="https://gaurav-ojha-portfolio.netlify.app"`).
+   - **Exact deployment procedure (when ready to go live):**
+     1. Run final Codex audit checklist below on `design/cinematic-hero`.
+     2. Switch Netlify or merge via fast-forward / squash PR from `design/cinematic-hero` into `main` only after explicit owner sign-off (`git checkout main && git merge --no-ff design/cinematic-hero && git push origin main`).
+     3. Verify Netlify production deploy logs confirm `SITE_ENV="production"`, HTTP `200` on `/` + all six `/projects/<slug>` routes + `/og-image.png` + `/og/<slug>.png` + `/sitemap.xml` (`7` URLs), and HTTP `404` on `/projects/does-not-exist`.
+2. **Temporary Preview Hosting (`design/cinematic-hero` — `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/`)**
+   - Configuration: `.openai/hosting.json` (`"static": { "directory": "dist" }`).
+   - Build preview with search indexing disabled: `$env:SITE_ENV="preview"; npm run build` (sets `noindex, nofollow` + `Disallow: /`).
+3. **Rollback Procedure:**
+   - **Instant Netlify rollback:** Select the previous `04593a4` production deploy in Netlify Deploys and click **Publish deploy**.
+   - **Git rollback:** Keep `04593a4` (`main`) intact or revert cleanly via `git checkout main && git revert -m 1 HEAD && git push origin main` (never force-push shared history).
 
 ## 7. Cleanup Archive & Retained Items
 
-Before removing the legacy nested `GrievanceGPT\portfolio` folder and Codex helper files, unique items unrelated to CivicResolve AI / CivicAssist AI were archived to `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` (`portfolio-all-branches.bundle`, `portfolio-pre-migration.tar.gz`, `portfolio-helper-artifacts-20261202.tar.gz`). `CivicResolveAI` and `CivicResolveAI-civicassist` inside `GrievanceGPT\` remain untouched.
+Before removing the legacy nested `GrievanceGPT\portfolio` folder and Codex helper files, unique items unrelated to CivicResolve AI / CivicAssist AI were archived to `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` (`portfolio-all-branches.bundle`, `portfolio-pre-migration.tar.gz`, `portfolio-helper-artifacts-20261202.tar.gz`). `CivicResolveAI` (`63e1fd7`) and `CivicResolveAI-civicassist` (`f771192`) inside `GrievanceGPT\` remain untouched.
 
-## 8. Pending Tasks for Codex
+## 8. Recommended Final Codex Audit Checklist
 
-1. **Owner review before merging to `main`**: Review the live/local preview on `design/cinematic-hero` (homepage, horizontal project stages, `/projects/<slug>` case studies) across desktop and mobile before merging to `main` or deploying to Netlify.
-2. **Pre-merge production URL switch (before merging to `main`)**: Update `public/robots.txt` and `public/sitemap.xml` from `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/` to `https://gaurav-ojha-portfolio.netlify.app/`, and optionally remove legacy root files (`script.js`, `styles.css`, `favicon.svg`, `og-image.png`, `og-image.svg`) once confirmed unneeded.
-3. **Preview hosts & backup**: Keep `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` until no longer needed. Stop or reuse local preview ports (`4185` / `4196`) when switching sessions.
-4. **Remaining scope boundaries**: Showcase simulations run curated illustrative presets rather than live inference endpoints; `CollegeFind`, `CivicResolve AI`, and `Three-tier AWS` link to GitHub source/architecture evidence (`Mortgage AI` and `ASL Gesture Studio` include live demo deployments).
+1. **Cross-browser verification:** Run `tests/portfolio.mjs` in Firefox and WebKit (once browser binaries are installed) plus manual check on a real mobile device (`iOS Safari` / `Android Chrome`).
+2. **Higher-resolution photograph drop-in (optional):** If a genuine high-resolution (`>= 926 × 634`) photograph with matching framing is provided by the owner later, overwrite `public/gaurav-portrait.webp` — `portraitRelief.ts` already scales cleanly up to `4x`.
+3. **Legacy root files cleanup (optional before merging to `main`):** Decide whether legacy static-site files at repository root (`script.js`, `styles.css`, `favicon.svg`, `og-image.png`, `og-image.svg`) should be deleted cleanly on `main`.
+4. **Live social debugger check post-deploy:** After deploying `main` to Netlify, test `https://gaurav-ojha-portfolio.netlify.app/` and `/projects/civicresolve-ai` in Open Graph / LinkedIn / Twitter card validators, and confirm live `robots.txt` + `sitemap.xml` indexing behavior.
+5. **Remaining scope boundaries:** Showcase simulations run curated illustrative presets rather than live inference endpoints; `CivicResolve AI`, `Three-tier AWS`, and `CollegeFind` point to source/architecture evidence (`Mortgage AI` and `ASL Gesture Studio` include live demo URLs).

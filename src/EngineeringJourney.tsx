@@ -569,6 +569,8 @@ export default function EngineeringJourney({
             <img
               src="/gaurav-portrait.webp"
               alt="Gaurav Ojha portrait"
+              width={463}
+              height={317}
               loading="eager"
               decoding="async"
             />

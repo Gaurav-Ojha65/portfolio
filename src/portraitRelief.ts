@@ -55,23 +55,32 @@ export type ReliefFrame = { amount: number; yaw: number; pitch: number }
 type Renderer = { draw: (state: ReliefFrame) => void; dispose: () => void }
 
 function makeTexture(image: HTMLImageElement) {
+  const sourceWidth = image.naturalWidth || 463
+  const scale = Math.max(1, Math.min(4, sourceWidth / 463))
   const source = document.createElement('canvas')
-  source.width = crop.width
-  source.height = crop.height
+  source.width = Math.round(crop.width * scale)
+  source.height = Math.round(crop.height * scale)
   const ctx = source.getContext('2d', { willReadFrequently: true })!
+  ctx.save()
+  ctx.scale(scale, scale)
   ctx.translate(-crop.left, -crop.top)
   ctx.clip(new Path2D(portraitOutline))
-  ctx.drawImage(image, 0, 0)
+  ctx.drawImage(image, 0, 0, 463, 317)
+  ctx.restore()
   // Feather the edge of the circular source only where it crops the shoulders.
   const raster = ctx.getImageData(0, 0, source.width, source.height)
-  for (let y = 170; y < source.height; y++)
+  const shoulderStart = Math.round(170 * scale)
+  for (let y = shoulderStart; y < source.height; y++) {
+    const refY = y / scale
     for (let x = 0; x < source.width; x++) {
-      const radius = Math.hypot(x + crop.left - 199, y + crop.top - 160)
+      const refX = x / scale
+      const radius = Math.hypot(refX + crop.left - 199, refY + crop.top - 160)
       const edge = Math.min(1, Math.max(0, (142 - radius) / 22))
-      const amount = Math.min(1, (y - 170) / 28)
+      const amount = Math.min(1, (refY - 170) / 28)
       raster.data[(y * source.width + x) * 4 + 3] *=
         1 - amount * (1 - edge * edge * (3 - 2 * edge))
     }
+  }
   ctx.putImageData(raster, 0, 0)
   return source
 }
@@ -171,10 +180,12 @@ function lines(canvas: HTMLCanvasElement, source: HTMLCanvasElement): Renderer {
       }
       ctx.globalAlpha = amount
       ctx.lineWidth = Math.max(1, w / 450)
-      for (let y = 1; y < source.height; y += 3) {
+      const stepY = Math.max(2, Math.round((source.height / crop.height) * 3))
+      const stepX = Math.max(2, Math.round((source.width / crop.width) * 2))
+      for (let y = 1; y < source.height; y += stepY) {
         ctx.beginPath()
         let stroke = false
-        for (let x = 0; x < source.width; x += 2) {
+        for (let x = 0; x < source.width; x += stepX) {
           const i = 4 * (y * source.width + x)
           if (pixels[i + 3] < 45) {
             stroke = false

@@ -1,1 +1,13 @@
-/projects/*    /index.html   200
+/projects/civicresolve-ai      /projects/civicresolve-ai/index.html      200
+/projects/civicresolve-ai/     /projects/civicresolve-ai/index.html      200
+/projects/mortgage-ai          /projects/mortgage-ai/index.html          200
+/projects/mortgage-ai/         /projects/mortgage-ai/index.html          200
+/projects/asl-gesture-studio   /projects/asl-gesture-studio/index.html   200
+/projects/asl-gesture-studio/  /projects/asl-gesture-studio/index.html   200
+/projects/three-tier-aws       /projects/three-tier-aws/index.html       200
+/projects/three-tier-aws/      /projects/three-tier-aws/index.html       200
+/projects/collegefind          /projects/collegefind/index.html          200
+/projects/collegefind/         /projects/collegefind/index.html          200
+/projects/deadlock-toolkit     /projects/deadlock-toolkit/index.html     200
+/projects/deadlock-toolkit/    /projects/deadlock-toolkit/index.html     200
+/*                             /404.html                                 404

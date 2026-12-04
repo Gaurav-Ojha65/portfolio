@@ -27,6 +27,10 @@ function readSlugFromPath(pathname: string): Project | null {
   return match ? projectBySlug(match[1]) ?? null : null
 }
 
+function isHomePath(pathname: string): boolean {
+  return /^\/(?:index\.html)?$/.test(pathname)
+}
+
 export default function App() {
   const [filter, setFilter] = useState('')
   const [selectedProjectId, setSelectedProjectId] = useState(projects[0].id)
@@ -37,6 +41,12 @@ export default function App() {
       ? readSlugFromPath(window.location.pathname)
       : null,
   )
+  const [unknownRoute, setUnknownRoute] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? !readSlugFromPath(window.location.pathname) &&
+        !isHomePath(window.location.pathname)
+      : false,
+  )
   const mainRef = useRef<HTMLElement>(null)
   const returnStateRef = useRef<{
     scrollY: number
@@ -46,6 +56,7 @@ export default function App() {
 
   const navigateHomeSection = useCallback((id: string) => {
     setRouteProject(null)
+    setUnknownRoute(false)
     returnStateRef.current = null
     if (window.location.pathname !== '/') {
       window.history.pushState(null, '', '/#' + id)
@@ -114,6 +125,7 @@ export default function App() {
       if (window.location.pathname !== nextUrl) {
         window.history.pushState({ project: slug }, '', nextUrl)
       }
+      setUnknownRoute(false)
       setRouteProject(target)
     },
     [routeProject],
@@ -124,6 +136,7 @@ export default function App() {
     if (window.location.pathname !== '/') {
       window.history.pushState(null, '', saved ? '/#projects' : '/')
     }
+    setUnknownRoute(false)
     setRouteProject(null)
     if (saved) {
       returnStateRef.current = null
@@ -139,6 +152,7 @@ export default function App() {
     const onPopState = () => {
       const target = readSlugFromPath(window.location.pathname)
       setRouteProject(target)
+      setUnknownRoute(!target && !isHomePath(window.location.pathname))
       if (target) setSelectedProjectId(target.id)
       if (!target && returnStateRef.current) {
         const saved = returnStateRef.current
@@ -150,7 +164,16 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
-  const isCaseRoute = routeProject !== null
+  const isCaseRoute = routeProject !== null || unknownRoute
+
+  useEffect(() => {
+    if (!unknownRoute) return
+    const prev = document.title
+    document.title = 'Page not found — Gaurav Ojha'
+    return () => {
+      document.title = prev
+    }
+  }, [unknownRoute])
 
   useEffect(() => {
     if (isCaseRoute) return
@@ -216,6 +239,31 @@ export default function App() {
       mut.disconnect()
     }
   }, [isCaseRoute])
+
+  if (unknownRoute) {
+    return (
+      <main id="main" className="notfound-stage" tabIndex={-1}>
+        <div className="wrap notfound-card">
+          <p className="overline">404 // PAGE NOT FOUND</p>
+          <h1>Page not found.</h1>
+          <p>
+            This address does not match a project case study or section in
+            Gaurav Ojha’s portfolio.
+          </p>
+          <a
+            href="/"
+            className="solid-link"
+            onClick={(e) => {
+              e.preventDefault()
+              returnToPortfolio()
+            }}
+          >
+            Back to portfolio
+          </a>
+        </div>
+      </main>
+    )
+  }
 
   if (routeProject) {
     return (
