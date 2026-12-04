@@ -302,7 +302,7 @@ export default function App() {
           />
           <Architecture active={system} onSelect={setSystem} />
           <Lab active={experiment} onSelect={setExperiment} />
-          <Skills onSkill={showSkill} />
+          <Skills onSkill={showSkill} onOpenStudy={openCaseStudy} />
           <EngineeringJourney onOpenStudy={openCaseStudy} />
           <Achievements />
           <Credentials />

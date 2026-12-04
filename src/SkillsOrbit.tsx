@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { ArrowUpRight } from 'lucide-react'
 import { projects } from './data/projects'
 
 export type SkillItem = {
@@ -24,6 +25,15 @@ const categoryPalette = [
   '#f09e7d',
   '#b4c7d0',
 ]
+
+const categoryConcepts: Record<string, readonly string[]> = {
+  Languages: ['Strongly typed APIs', 'Algorithmic Complexity', 'Systems Logic'],
+  'Machine learning': ['TF-IDF Classification', 'Gradient Boosting', 'SHAP & Vision'],
+  'Backend & databases': ['Optimistic Concurrency', 'Flyway Migrations', 'Auth & RBAC'],
+  Frontend: ['Explorable UI', 'State & SVG Diagrams', 'Responsive Systems'],
+  'Cloud & infrastructure': ['Dual-AZ VPC', 'Terraform IaC', 'Ansible Provisioning'],
+  'Computer science': ['Banker Safety Checks', 'Wait-For Graphs', 'Network Topologies'],
+}
 
 function projectNodes(
   skills: readonly SkillItem[],
@@ -68,7 +78,6 @@ function projectNodes(
     })
     .sort((a, b) => a.z - b.z)
 
-  // Declutter front-facing pills so labels never crowd or overlap in the middle of the sphere.
   const front = raw.filter((n) => n.z > -8)
   for (let pass = 0; pass < 5; pass++) {
     for (let i = 0; i < front.length; i++) {
@@ -89,16 +98,37 @@ function projectNodes(
   return raw
 }
 
+function getRelatedSkills(
+  target: string,
+  skills: readonly SkillItem[],
+): readonly string[] {
+  const hostProjects = projects.filter((p) => p.skills.includes(target))
+  const scores = new Map<string, number>()
+  const validSet = new Set(skills.map((s) => s.name))
+  for (const proj of hostProjects) {
+    for (const sk of proj.skills) {
+      if (sk === target || !validSet.has(sk)) continue
+      scores.set(sk, (scores.get(sk) ?? 0) + 1)
+    }
+  }
+  return [...scores.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 3)
+    .map(([name]) => name)
+}
+
 export default function SkillsOrbit({
   skills,
   active,
   onFocusSkill,
   onSelectSkill,
+  onOpenStudy,
 }: {
   skills: readonly SkillItem[]
   active: string
   onFocusSkill: (skill: string) => void
   onSelectSkill: (skill: string) => void
+  onOpenStudy?: (slug: string, opener?: HTMLElement | null) => void
 }) {
   const stageRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -113,6 +143,11 @@ export default function SkillsOrbit({
   const latestNodes = useRef<ProjectedNode[]>([])
   const [angles, setAngles] = useState({ yaw: 34, pitch: -22 })
   const [hovered, setHovered] = useState<string | null>(null)
+
+  const related = useMemo(
+    () => getRelatedSkills(active, skills),
+    [active, skills],
+  )
 
   useEffect(() => {
     const el = stageRef.current
@@ -178,7 +213,6 @@ export default function SkillsOrbit({
     const r = Math.min(width, height) * 0.42
     const pitchSin = Math.abs(Math.sin((angles.pitch * Math.PI) / 180))
 
-    // Gyroscope rings
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)'
     ctx.lineWidth = 1
     ctx.beginPath()
@@ -199,7 +233,6 @@ export default function SkillsOrbit({
       ctx.stroke()
     }
 
-    // Center core
     ctx.fillStyle = 'rgba(237, 191, 119, 0.1)'
     ctx.strokeStyle = 'rgba(237, 191, 119, 0.5)'
     ctx.beginPath()
@@ -218,21 +251,35 @@ export default function SkillsOrbit({
     const selected = nodes.find((n) => n.name === active)
     if (selected) {
       ctx.save()
-      ctx.strokeStyle = 'rgba(237, 191, 119, 0.85)'
-      ctx.lineWidth = 1.5
+      ctx.strokeStyle = 'rgba(237, 191, 119, 0.72)'
+      ctx.lineWidth = 1.4
       ctx.setLineDash([4, 4])
       ctx.beginPath()
       ctx.moveTo(cx, cy)
       ctx.lineTo(selected.px, selected.py)
       ctx.stroke()
+
+      // Draw selective dependency links ONLY to top 3 co-occurring skills
+      ctx.setLineDash([])
+      ctx.strokeStyle = 'rgba(124, 197, 224, 0.55)'
+      ctx.lineWidth = 1.2
+      for (const relName of related) {
+        const relNode = nodes.find((n) => n.name === relName)
+        if (!relNode) continue
+        ctx.beginPath()
+        ctx.moveTo(selected.px, selected.py)
+        ctx.lineTo(relNode.px, relNode.py)
+        ctx.stroke()
+      }
       ctx.restore()
     }
 
     ctx.textBaseline = 'middle'
     for (const node of nodes) {
       const isSelected = node.name === active
+      const isRelated = related.includes(node.name)
       const isHover = node.name === hovered
-      const showPill = isSelected || isHover || node.z > -8
+      const showPill = isSelected || isRelated || isHover || node.z > -8
 
       if (!showPill) {
         const backAlpha = Math.max(0.24, Math.min(0.65, (node.z + 180) / 180))
@@ -260,21 +307,23 @@ export default function SkillsOrbit({
       const rad = pillH / 2
 
       ctx.save()
-      ctx.globalAlpha = isSelected || isHover ? 1 : depthAlpha
+      ctx.globalAlpha = isSelected || isRelated || isHover ? 1 : depthAlpha
       ctx.beginPath()
       ctx.roundRect(rx, ry, pillW, pillH, rad)
       ctx.fillStyle = isSelected
         ? '#edbf77'
-        : isHover
+        : isHover || isRelated
           ? 'rgba(30, 46, 59, 0.96)'
           : 'rgba(13, 21, 28, 0.92)'
       ctx.fill()
       ctx.strokeStyle = isSelected
         ? '#edbf77'
-        : isHover
-          ? 'rgba(237, 191, 119, 0.7)'
-          : 'rgba(255, 255, 255, 0.2)'
-      ctx.lineWidth = 1
+        : isRelated
+          ? 'rgba(124, 197, 224, 0.72)'
+          : isHover
+            ? 'rgba(237, 191, 119, 0.7)'
+            : 'rgba(255, 255, 255, 0.2)'
+      ctx.lineWidth = isRelated ? 1.4 : 1
       ctx.stroke()
 
       ctx.fillStyle = isSelected ? '#0e161d' : node.accent
@@ -286,7 +335,7 @@ export default function SkillsOrbit({
       ctx.fillText(node.name, rx + 17, node.py + 0.5)
       ctx.restore()
     }
-  }, [skills, active, hovered, angles])
+  }, [skills, active, hovered, angles, related])
 
   function findHit(clientX: number, clientY: number) {
     const canvas = canvasRef.current
@@ -337,6 +386,7 @@ export default function SkillsOrbit({
 
   const activeItem = skills.find((s) => s.name === active) ?? skills[0]
   const activeProjects = projects.filter((p) => p.skills.includes(active))
+  const concepts = categoryConcepts[activeItem?.category ?? 'Languages'] ?? []
   const yawReadout = Math.round(((angles.yaw % 360) + 360) % 360)
   const pitchReadout = Math.round(angles.pitch)
 
@@ -354,7 +404,7 @@ export default function SkillsOrbit({
       }}
     >
       <div className="orbit-hud">
-        <span>Capability sphere · {skills.length} verified tools</span>
+        <span>Knowledge sphere · {skills.length} verified skills</span>
         <span>
           {yawReadout}° / {pitchReadout}°
         </span>
@@ -389,7 +439,7 @@ export default function SkillsOrbit({
             }
           />
         </label>
-        <span>Drag or select in rack</span>
+        <span>Click any node to trace links</span>
       </div>
 
       <div className="orbit-foot">
@@ -397,7 +447,7 @@ export default function SkillsOrbit({
           <span className="orbit-active-kicker">{activeItem?.category}</span>
           <strong>{active}</strong>
           <small>
-            Used in {activeProjects.map((p) => p.title).join(' · ')}
+            {concepts.join(' · ')}
           </small>
         </div>
         <button
@@ -407,6 +457,42 @@ export default function SkillsOrbit({
         >
           Filter projects ({activeProjects.length})
         </button>
+      </div>
+
+      <div className="orbit-knowledge-drawer">
+        {related.length > 0 && (
+          <div className="orbit-rel-row">
+            <span className="orbit-drawer-lbl">Paired with:</span>
+            {related.map((rel) => (
+              <button
+                key={rel}
+                type="button"
+                className="orbit-rel-pill"
+                onClick={() => onFocusSkill(rel)}
+              >
+                {rel}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="orbit-evidence-row">
+          <span className="orbit-drawer-lbl">Applied in:</span>
+          {activeProjects.map((proj) => (
+            <a
+              key={proj.id}
+              href={'/projects/' + proj.slug}
+              className="orbit-proj-link"
+              onClick={(e) => {
+                if (onOpenStudy) {
+                  e.preventDefault()
+                  onOpenStudy(proj.slug, e.currentTarget)
+                }
+              }}
+            >
+              {proj.title} <ArrowUpRight size={12} aria-hidden="true" />
+            </a>
+          ))}
+        </div>
       </div>
     </div>
   )

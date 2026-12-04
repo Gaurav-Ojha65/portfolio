@@ -77,8 +77,24 @@ const orbitSkills: readonly SkillItem[] = skillGroups.flatMap(
       .map((name) => ({ name, category: title, groupIndex })),
 )
 
-export function Skills({ onSkill }: { onSkill: (skill: string) => void }) {
+export function Skills({
+  onSkill,
+  onOpenStudy,
+}: {
+  onSkill: (skill: string) => void
+  onOpenStudy?: (slug: string, opener?: HTMLElement | null) => void
+}) {
   const [highlight, setHighlight] = useState('Python')
+  const [domainFilter, setDomainFilter] = useState('All')
+  const [query, setQuery] = useState('')
+  const normalizedQuery = query.trim().toLowerCase()
+  const filteredGroups = skillGroups.filter(
+    (g) =>
+      (domainFilter === 'All' || g.title === domainFilter) &&
+      (!normalizedQuery ||
+        g.title.toLowerCase().includes(normalizedQuery) ||
+        g.skills.some((s) => s.toLowerCase().includes(normalizedQuery))),
+  )
   return (
     <section
       id="skills"
@@ -108,16 +124,56 @@ export function Skills({ onSkill }: { onSkill: (skill: string) => void }) {
                 active={highlight}
                 onFocusSkill={setHighlight}
                 onSelectSkill={onSkill}
+                onOpenStudy={onOpenStudy}
               />
             </Suspense>
           </div>
 
           <div className="skill-groups">
-            {skillGroups.map(({ title, skills }, i) => (
-              <details key={title} open={i === 0 ? true : undefined}>
+            <div className="skill-filter-bar">
+              <div
+                className="skill-domain-pills"
+                role="group"
+                aria-label="Filter skills by engineering domain"
+              >
+                {['All', ...skillGroups.map((g) => g.title)].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    aria-pressed={domainFilter === cat}
+                    onClick={() => setDomainFilter(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+              <label className="skill-search-label">
+                <span className="sr-only">Search verified skills</span>
+                <input
+                  type="search"
+                  placeholder="Search tools (e.g. FastAPI, AWS)…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+            </div>
+            {filteredGroups.map(({ title, skills }, i) => {
+              const matchedSkills = skills
+                .filter((skill) => available.has(skill))
+                .filter(
+                  (skill) =>
+                    !normalizedQuery ||
+                    skill.toLowerCase().includes(normalizedQuery) ||
+                    title.toLowerCase().includes(normalizedQuery),
+                )
+              return (
+              <details
+                key={title}
+                open={i === 0 || normalizedQuery.length > 0 || domainFilter !== 'All' ? true : undefined}
+              >
                 <summary>
                   <span className="group-title-wrap">
-                    <small>{String(i + 1).padStart(2, '0')}</small>
+                    <small>{String(skillGroups.findIndex((g) => g.title === title) + 1).padStart(2, '0')}</small>
                     {title}
                   </span>
                   <Plus size={19} aria-hidden="true" />
@@ -133,9 +189,7 @@ export function Skills({ onSkill }: { onSkill: (skill: string) => void }) {
                   </div>
                 </div>
                 <div className="skill-map">
-                  {skills
-                    .filter((skill) => available.has(skill))
-                    .map((skill) => (
+                  {matchedSkills.map((skill) => (
                       <button
                         key={skill}
                         data-active={highlight === skill}
@@ -164,7 +218,7 @@ export function Skills({ onSkill }: { onSkill: (skill: string) => void }) {
                     ))}
                 </div>
               </details>
-            ))}
+            )})}
             <details>
               <summary>
                 <span className="group-title-wrap">

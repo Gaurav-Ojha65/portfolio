@@ -387,6 +387,8 @@ try {
     'P1 → P3 → P0 → P2 → P4',
   )
   await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await page.getByLabel('Edit available A').fill('9')
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
   await page.getByRole('button', { name: '0 · 1 · 0' }).click()
   await expect(result).toContainText('No safe sequence')
   await page.getByRole('tab', { name: 'ML classifier' }).click()
@@ -398,6 +400,7 @@ try {
   await expect(result).toContainText('Class B')
   await page.getByRole('slider', { name: /Neighbors/ }).press('End')
   await expect(result).toContainText('of 9 votes')
+  await expect(page.locator('.lab-vote-chip').first()).toBeVisible()
   await audit(page, 'Classifier')
   await page.getByRole('tab', { name: 'ML classifier' }).press('ArrowRight')
   await expect(page.getByRole('tab', { name: 'Cloud routing' })).toBeFocused()
@@ -410,6 +413,8 @@ try {
   )
   await page.getByRole('button', { name: /Zone B/ }).click()
   await expect(result).toContainText('80 unserved')
+  await page.getByRole('button', { name: 'Reset routing', exact: true }).click()
+  await expect(result).toContainText('0 unserved')
   await audit(page, 'Cloud routing')
   await page.getByRole('tab', { name: 'Neural network' }).click()
   const before = await result.innerText()
@@ -417,6 +422,10 @@ try {
   await input.press('Space')
   await expect(input).toHaveAttribute('aria-pressed', 'false')
   assert.notEqual(await result.innerText(), before)
+  await page.getByRole('button', { name: 'Inspect H2', exact: true }).click()
+  await page.getByRole('slider', { name: 'H2 output weight' }).fill('1.5')
+  await page.locator('#experiments').screenshot({ path: path.join(output, 'lab-neural.png') })
+  await page.getByRole('button', { name: 'Reset network', exact: true }).click()
   await audit(page, 'Neural network')
   checks.push(
     'Spatial orbit by mouse and keys, both safety outcomes, reversible allocation steps, k-NN voting, failover and neural activations',

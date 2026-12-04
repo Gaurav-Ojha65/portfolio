@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import SpatialFigure from './SpatialFigure'
 import NeuralExperiment from './NeuralExperiment'
@@ -16,7 +16,7 @@ const experiments: { id: ExperimentId; label: string }[] = [
   { id: 'network', label: 'Neural network' },
 ]
 
-const classA: Point[] = [
+const initialClassA: Point[] = [
   { x: 11, y: 26 },
   { x: 17, y: 42 },
   { x: 23, y: 22 },
@@ -28,7 +28,7 @@ const classA: Point[] = [
   { x: 49, y: 53 },
   { x: 57, y: 31 },
 ]
-const classB: Point[] = [
+const initialClassB: Point[] = [
   { x: 37, y: 78 },
   { x: 49, y: 69 },
   { x: 55, y: 56 },
@@ -40,9 +40,9 @@ const classB: Point[] = [
   { x: 86, y: 84 },
   { x: 91, y: 64 },
 ]
-const samples: Sample[] = [
-  ...classA.map((p) => ({ ...p, kind: 'A' as const })),
-  ...classB.map((p) => ({ ...p, kind: 'B' as const })),
+const defaultSamples: Sample[] = [
+  ...initialClassA.map((p) => ({ ...p, kind: 'A' as const })),
+  ...initialClassB.map((p) => ({ ...p, kind: 'B' as const })),
 ]
 const plot = { x: 36, y: 18, width: 422, height: 206 }
 const toX = (x: number) => plot.x + (x / 100) * plot.width
@@ -90,20 +90,61 @@ function Slider({
   )
 }
 
-function Classifier() {
-  const [point, setPoint] = useState<Point>({ x: 52, y: 49 })
-  const [k, setK] = useState(3)
-  const ranked = samples
+function knnPredict(x: number, y: number, list: readonly Sample[], k: number) {
+  const ranked = list
     .map((s, index) => ({
       ...s,
       index,
-      distance: Math.hypot(s.x - point.x, s.y - point.y),
+      distance: Math.hypot(s.x - x, s.y - y),
     }))
     .sort((a, b) => a.distance - b.distance || a.index - b.index)
-  const nearest = ranked.slice(0, k)
+  const nearest = ranked.slice(0, Math.min(k, ranked.length))
   const aVotes = nearest.filter((s) => s.kind === 'A').length
-  const winner = aVotes > k / 2 ? 'A' : 'B'
-  function place(event: PointerEvent<SVGSVGElement>) {
+  const winner: 'A' | 'B' = aVotes > nearest.length / 2 ? 'A' : 'B'
+  return { nearest, aVotes, winner }
+}
+
+function Classifier() {
+  const [sampleList, setSampleList] = useState<Sample[]>(defaultSamples)
+  const [point, setPoint] = useState<Point>({ x: 52, y: 49 })
+  const [k, setK] = useState(3)
+  const [clickMode, setClickMode] = useState<'query' | 'addA' | 'addB'>('query')
+
+  const { nearest, aVotes, winner } = knnPredict(
+    point.x,
+    point.y,
+    sampleList,
+    k,
+  )
+
+  const boundaryCells = useMemo(() => {
+    const cols = 18
+    const rows = 9
+    const cells: {
+      x: number
+      y: number
+      w: number
+      h: number
+      kind: 'A' | 'B'
+    }[] = []
+    for (let cx = 0; cx < cols; cx++) {
+      for (let cy = 0; cy < rows; cy++) {
+        const px = ((cx + 0.5) / cols) * 100
+        const py = ((cy + 0.5) / rows) * 100
+        const { winner: cellWinner } = knnPredict(px, py, sampleList, k)
+        cells.push({
+          x: plot.x + (cx / cols) * plot.width,
+          y: toY(((cy + 1) / rows) * 100),
+          w: plot.width / cols,
+          h: plot.height / rows,
+          kind: cellWinner,
+        })
+      }
+    }
+    return cells
+  }, [sampleList, k])
+
+  function handleCanvasClick(event: PointerEvent<SVGSVGElement>) {
     const svg = event.currentTarget
     const matrix = svg.getScreenCTM()
     if (!matrix) return
@@ -111,10 +152,14 @@ function Classifier() {
     cursor.x = event.clientX
     cursor.y = event.clientY
     const p = cursor.matrixTransform(matrix.inverse())
-    setPoint({
-      x: toPercent((p.x - plot.x) / plot.width),
-      y: toPercent(1 - (p.y - plot.y) / plot.height),
-    })
+    const nx = toPercent((p.x - plot.x) / plot.width)
+    const ny = toPercent(1 - (p.y - plot.y) / plot.height)
+    if (clickMode === 'query') {
+      setPoint({ x: nx, y: ny })
+    } else if (sampleList.length < 36) {
+      const kind = clickMode === 'addA' ? 'A' : 'B'
+      setSampleList((prev) => [...prev, { x: nx, y: ny, kind }])
+    }
   }
 
   return (
@@ -122,7 +167,7 @@ function Classifier() {
       <div className="glab-display">
         <div className="glab-viz-header">
           <h3>K-nearest neighbors</h3>
-          <span>20 samples</span>
+          <span>{sampleList.length} samples · educational lab</span>
         </div>
         <svg
           className="glab-plot"
@@ -130,9 +175,23 @@ function Classifier() {
           role="img"
           aria-label={`Classifier scatter plot. Point at ${point.x}, ${point.y}. Prediction is class ${winner}.`}
           onPointerDown={(e) => {
-            if (e.button === 0) place(e)
+            if (e.button === 0) handleCanvasClick(e)
           }}
         >
+          {boundaryCells.map((c, idx) => (
+            <rect
+              key={idx}
+              x={c.x}
+              y={c.y}
+              width={c.w + 0.4}
+              height={c.h + 0.4}
+              fill={
+                c.kind === 'A'
+                  ? 'rgba(237, 191, 119, 0.085)'
+                  : 'rgba(124, 197, 224, 0.085)'
+              }
+            />
+          ))}
           {[0, 25, 50, 75, 100].map((n) => (
             <g key={n}>
               <path
@@ -167,7 +226,7 @@ function Classifier() {
               className="glab-connector"
             />
           ))}
-          {samples.map((s, i) =>
+          {sampleList.map((s, i) =>
             s.kind === 'A' ? (
               <circle
                 key={i}
@@ -204,15 +263,59 @@ function Classifier() {
           </span>
           <span>
             <i className="glab-key-q" />
-            Query
+            Query + shaded decision region
           </span>
         </div>
       </div>
       <div className="glab-controls">
         <p>
-          Place a query on the plot or use the sliders. Nearby samples vote on
-          its class.
+          Educational k-NN surface (separate from CivicResolve’s TF-IDF Logistic
+          Regression model). Move the query, add sample points, or tune k.
         </p>
+
+        <div
+          className="lab-mode-row"
+          role="group"
+          aria-label="Canvas click action"
+        >
+          <button
+            type="button"
+            className="lab-mini-btn"
+            aria-pressed={clickMode === 'query'}
+            onClick={() => setClickMode('query')}
+          >
+            Move query
+          </button>
+          <button
+            type="button"
+            className="lab-mini-btn"
+            aria-pressed={clickMode === 'addA'}
+            onClick={() => setClickMode('addA')}
+          >
+            + Add Class A
+          </button>
+          <button
+            type="button"
+            className="lab-mini-btn"
+            aria-pressed={clickMode === 'addB'}
+            onClick={() => setClickMode('addB')}
+          >
+            + Add Class B
+          </button>
+          <button
+            type="button"
+            className="lab-mini-btn"
+            onClick={() => {
+              setSampleList(defaultSamples)
+              setPoint({ x: 52, y: 49 })
+              setK(3)
+              setClickMode('query')
+            }}
+          >
+            Reset samples
+          </button>
+        </div>
+
         <Slider
           label="Feature X"
           value={point.x}
@@ -236,9 +339,18 @@ function Classifier() {
           <strong>
             Class {winner}
             <small>
-              {Math.max(aVotes, k - aVotes)} of {k} votes
+              {Math.max(aVotes, nearest.length - aVotes)} of {nearest.length}{' '}
+              votes
             </small>
           </strong>
+        </div>
+        <div className="lab-vote-trace">
+          <span>Nearest voters: </span>
+          {nearest.slice(0, 5).map((s, idx) => (
+            <span key={s.index} className="lab-vote-chip">
+              #{idx + 1} {s.kind} (d={s.distance.toFixed(1)})
+            </span>
+          ))}
         </div>
       </div>
     </div>
@@ -247,10 +359,11 @@ function Classifier() {
 
 function Routing() {
   const [rate, setRate] = useState(80)
+  const [zoneCap, setZoneCap] = useState(60)
   const [zones, setZones] = useState<[boolean, boolean]>([true, true])
   const active = zones.filter(Boolean).length
-  const handled = Math.min(rate, active * 60)
-  const first = zones[0] ? Math.ceil(handled / active) : 0
+  const handled = Math.min(rate, active * zoneCap)
+  const first = zones[0] ? Math.ceil(handled / Math.max(1, active)) : 0
   const traffic = [first, handled - first]
   function toggleZone(i: number) {
     setZones((current) =>
@@ -263,7 +376,7 @@ function Routing() {
       <div className="glab-display">
         <div className="glab-viz-header">
           <h3>Multi-zone routing</h3>
-          <span>Capacity model</span>
+          <span>Simulation (illustrative model)</span>
         </div>
         <SpatialFigure
           units="requests"
@@ -273,11 +386,15 @@ function Routing() {
             online,
           }))}
         />
+        <div className="lab-sim-note">
+          Simulated {zoneCap} req/s max per zone · {active * zoneCap} req/s total
+          capacity
+        </div>
       </div>
       <div className="glab-controls">
         <p>
-          Each zone serves 60 requests per second. Change the load or take a
-          zone offline to test failover.
+          Illustrative availability-zone capacity simulation (not live cloud
+          monitoring). Adjust traffic, zone limit or take a zone offline.
         </p>
         <Slider
           label="Incoming traffic"
@@ -287,6 +404,15 @@ function Routing() {
           step={5}
           suffix=" req/s"
           onChange={setRate}
+        />
+        <Slider
+          label="Zone capacity"
+          value={zoneCap}
+          min={40}
+          max={100}
+          step={10}
+          suffix=" req/s"
+          onChange={setZoneCap}
         />
         <fieldset className="glab-options">
           <legend>Zone availability</legend>
@@ -301,6 +427,16 @@ function Routing() {
                 Zone {i === 0 ? 'A' : 'B'} · {healthy ? 'On' : 'Off'}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setRate(80)
+                setZoneCap(60)
+                setZones([true, true])
+              }}
+            >
+              Reset routing
+            </button>
           </div>
         </fieldset>
         <div className="glab-result" role="status">
@@ -314,7 +450,7 @@ function Routing() {
   )
 }
 
-const allocation: Resources[] = [
+const initialAllocation: Resources[] = [
   [0, 1, 0],
   [2, 0, 0],
   [3, 0, 2],
@@ -328,41 +464,93 @@ const maximum: Resources[] = [
   [2, 2, 2],
   [4, 3, 3],
 ]
-const need = maximum.map((row, i) => row.map((n, j) => n - allocation[i][j]))
 const capacities: Resources[] = [
   [3, 3, 2],
   [0, 1, 0],
 ]
-function safetyTrace(initial: Resources) {
+
+function safetyTrace(initial: Resources, allocMatrix: Resources[]) {
+  const needMatrix = maximum.map((row, i) =>
+    row.map((n, j) => n - allocMatrix[i][j]),
+  )
   const work = [...initial]
   const sequence: number[] = []
-  while (sequence.length < need.length) {
-    const next = need.findIndex(
+  while (sequence.length < needMatrix.length) {
+    const next = needMatrix.findIndex(
       (row, i) => !sequence.includes(i) && row.every((n, j) => n <= work[j]),
     )
     if (next === -1) break
     sequence.push(next)
-    allocation[next].forEach((value, j) => {
+    allocMatrix[next].forEach((value, j) => {
       work[j] += value
     })
   }
-  return sequence
+  return { sequence, needMatrix }
 }
 
 function Banker() {
   const [preset, setPreset] = useState(0)
+  const [customAvailable, setCustomAvailable] = useState<Resources>([3, 3, 2])
+  const [isCustom, setIsCustom] = useState(false)
+  const [alloc, setAlloc] = useState<Resources[]>(() =>
+    initialAllocation.map((r) => [...r] as Resources),
+  )
+  const [guardMsg, setGuardMsg] = useState('')
   const [step, setStep] = useState(0)
-  const sequence = safetyTrace(capacities[preset])
+
+  const activeAvailable = isCustom ? customAvailable : capacities[preset]
+  const { sequence, needMatrix } = safetyTrace(activeAvailable, alloc)
   const done = sequence.slice(0, step)
-  const work = capacities[preset].map(
-    (n, j) => n + done.reduce((sum, i) => sum + allocation[i][j], 0),
+  const work = activeAvailable.map(
+    (n, j) => n + done.reduce((sum, i) => sum + alloc[i][j], 0),
   )
   const terminal = step === sequence.length
   const outcome = terminal
-    ? step === allocation.length
+    ? step === alloc.length
       ? 'Safe sequence found'
       : 'No safe sequence'
     : `P${sequence[step]} can finish`
+
+  function updateAvail(idx: number, val: number) {
+    const clamped = Math.max(0, Math.min(9, Math.round(val || 0)))
+    setIsCustom(true)
+    setStep(0)
+    setGuardMsg('')
+    setCustomAvailable((prev) => {
+      const next = [...prev] as Resources
+      next[idx] = clamped
+      return next
+    })
+  }
+
+  function updateAlloc(proc: number, res: number, val: number) {
+    const maxAllowed = maximum[proc][res]
+    if (val > maxAllowed || val < 0) {
+      setGuardMsg(
+        `P${proc} ${['A', 'B', 'C'][res]} allocation must stay between 0 and Max (${maxAllowed}).`,
+      )
+      return
+    }
+    setGuardMsg('')
+    setStep(0)
+    setAlloc((prev) =>
+      prev.map((row, idx) =>
+        idx === proc
+          ? (row.map((v, rIdx) => (rIdx === res ? val : v)) as Resources)
+          : row,
+      ),
+    )
+  }
+
+  const resetAll = (targetPreset = preset) => {
+    setIsCustom(false)
+    setPreset(targetPreset)
+    setCustomAvailable([...capacities[targetPreset]] as Resources)
+    setAlloc(initialAllocation.map((r) => [...r] as Resources))
+    setGuardMsg('')
+    setStep(0)
+  }
+
   return (
     <div className="glab-split">
       <div className="glab-display">
@@ -375,7 +563,7 @@ function Banker() {
           columns={work.map((value, j) => ({
             label: ['A', 'B', 'C'][j],
             value,
-            returned: done.length ? allocation[done[done.length - 1]][j] : 0,
+            returned: done.length ? alloc[done[done.length - 1]][j] : 0,
           }))}
         />
         <details className="allocation-details">
@@ -394,10 +582,26 @@ function Banker() {
               </tr>
             </thead>
             <tbody>
-              {need.map((row, i) => (
+              {needMatrix.map((row, i) => (
                 <tr key={i} data-ready={sequence[step] === i}>
                   <th scope="row">P{i}</th>
-                  <td>{allocation[i].join(' · ')}</td>
+                  <td>
+                    <div className="banker-cell-edit">
+                      {[0, 1, 2].map((rIdx) => (
+                        <input
+                          key={rIdx}
+                          type="number"
+                          min={0}
+                          max={maximum[i][rIdx]}
+                          aria-label={`P${i} allocated ${['A', 'B', 'C'][rIdx]}`}
+                          value={alloc[i][rIdx]}
+                          onChange={(e) =>
+                            updateAlloc(i, rIdx, Number(e.target.value))
+                          }
+                        />
+                      ))}
+                    </div>
+                  </td>
                   <td>{row.join(' · ')}</td>
                   <td>
                     {done.includes(i)
@@ -410,6 +614,11 @@ function Banker() {
               ))}
             </tbody>
           </table>
+          {guardMsg && (
+            <p className="banker-guard-msg" role="alert">
+              {guardMsg}
+            </p>
+          )}
         </details>
         <div className="glab-sequence">
           Sequence{' '}
@@ -430,14 +639,26 @@ function Banker() {
               <button
                 key={i}
                 type="button"
-                aria-pressed={preset === i}
-                onClick={() => {
-                  setPreset(i)
-                  setStep(0)
-                }}
+                aria-pressed={!isCustom && preset === i}
+                onClick={() => resetAll(i)}
               >
                 {values.join(' · ')}
               </button>
+            ))}
+          </div>
+          <div className="banker-custom-row">
+            {['A', 'B', 'C'].map((lbl, rIdx) => (
+              <label key={lbl} className="banker-avail-input">
+                <span>{lbl}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={9}
+                  aria-label={`Edit available ${lbl}`}
+                  value={activeAvailable[rIdx]}
+                  onChange={(e) => updateAvail(rIdx, Number(e.target.value))}
+                />
+              </label>
             ))}
           </div>
         </fieldset>
@@ -459,8 +680,8 @@ function Banker() {
           </button>
           <button
             type="button"
-            disabled={step === 0}
-            onClick={() => setStep(0)}
+            disabled={step === 0 && !isCustom && alloc === initialAllocation}
+            onClick={() => resetAll(preset)}
           >
             Reset
           </button>
@@ -523,7 +744,10 @@ export default function Lab({
               Experiments<span>.</span>
             </h2>
           </div>
-          <p>Explore model decisions, resource allocation and failover.</p>
+          <p>
+            Explore real-time calculations: deadlock safety, k-NN voting, zone
+            capacity failover and neural activations.
+          </p>
         </div>
         <div className="glab-bench">
           <div

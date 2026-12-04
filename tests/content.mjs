@@ -235,10 +235,27 @@ export async function verifyContent({
   await stack.getByRole('button', { name: 'Reset view', exact: true }).click()
   await expect(page.locator('.tagline-word')).toHaveCount(13)
 
-  // Verify 3D orbital skills rack yaw control & filter button
+  // Verify 3D knowledge universe orbit yaw, search/domain filter & paired skill trace
+  const skillsSec = page.locator('#skills')
+  await skillsSec
+    .getByRole('group', { name: 'Filter skills by engineering domain' })
+    .getByRole('button', { name: 'Backend & databases', exact: true })
+    .click()
+  await skillsSec
+    .getByLabel('Search verified skills')
+    .fill('FastAPI')
+  await expect(skillsSec.locator('.skill-map button')).toHaveCount(1)
+  await skillsSec.getByLabel('Search verified skills').fill('')
+  await skillsSec
+    .getByRole('group', { name: 'Filter skills by engineering domain' })
+    .getByRole('button', { name: 'All', exact: true })
+    .click()
+
   const orbitYaw = page.getByRole('slider', { name: 'Orbit yaw' })
   await orbitYaw.fill('120')
   await expect(orbitYaw).toHaveValue('120')
+  await expect(skillsSec.locator('.orbit-knowledge-drawer')).toBeVisible()
+  await skillsSec.screenshot({ path: path.join(output, 'skills.png') })
   await page.getByRole('button', { name: /^Filter projects \(/ }).click()
   await expect(page).toHaveURL(/#projects$/)
   await page.getByRole('button', { name: 'Clear filter' }).click()

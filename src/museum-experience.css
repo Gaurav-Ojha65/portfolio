@@ -374,3 +374,240 @@
     align-items: stretch;
   }
 }
+
+/* ==========================================================================
+   STAGE B: ENGINEERING LAB & KNOWLEDGE UNIVERSE (#experiments, #skills)
+   ========================================================================== */
+
+.lab-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.lab-mini-btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #d6e1e6;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.lab-mini-btn[aria-pressed='true'] {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: #101820;
+  font-weight: 700;
+}
+
+.lab-vote-trace {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: #b4c4cd;
+}
+
+.lab-vote-chip {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.lab-sim-note {
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #a9bac3;
+  text-align: center;
+}
+
+.banker-custom-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.banker-avail-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #d5e0e6;
+}
+
+.banker-avail-input input,
+.banker-cell-edit input {
+  width: 44px;
+  min-height: 32px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #0c141c;
+  color: #f4f2ec;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.banker-cell-edit {
+  display: flex;
+  gap: 4px;
+}
+
+.banker-guard-msg {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #ffb8a8;
+}
+
+.neural-math-box {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(237, 191, 119, 0.25);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #e2eaee;
+}
+
+.neural-math-box span,
+.neural-math-box code {
+  color: #f3ce8e;
+  font-family: var(--mono);
+}
+
+.neural-weight-inspector {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.neural-weight-inspector label.glab-slider > span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: #dce4e8;
+}
+
+.neural-weight-inspector input {
+  width: 100%;
+}
+
+/* Skills Knowledge Drawer & Filters */
+.orbit-knowledge-drawer {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.orbit-rel-row,
+.orbit-evidence-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.orbit-drawer-lbl {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9cb0bc;
+  margin-right: 4px;
+}
+
+.orbit-rel-pill {
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: #bce4f3;
+  background: rgba(124, 197, 224, 0.14);
+  border: 1px solid rgba(124, 197, 224, 0.36);
+}
+
+.orbit-rel-pill:hover {
+  background: rgba(124, 197, 224, 0.24);
+}
+
+.orbit-proj-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f3ce8e;
+  background: rgba(237, 191, 119, 0.12);
+  border: 1px solid rgba(237, 191, 119, 0.34);
+}
+
+.orbit-proj-link:hover {
+  background: rgba(237, 191, 119, 0.22);
+}
+
+.skill-filter-bar {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.skill-domain-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skill-domain-pills button {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: #ced9df;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.skill-domain-pills button[aria-pressed='true'] {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: #101820;
+  font-weight: 640;
+}
+
+.skill-search-label input {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #0d161f;
+  color: #f4f2ec;
+  font: inherit;
+  font-size: 13px;
+}
+
+.skill-search-label input::placeholder {
+  color: #93a4af;
+}
