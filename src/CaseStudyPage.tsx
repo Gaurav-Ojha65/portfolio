@@ -5,8 +5,10 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
+  Download,
   Share2,
 } from 'lucide-react'
+import { resumeUrl } from './Navigation'
 import { hasArchitecture, type SystemId } from './data/architecture'
 import { caseStudies } from './data/caseStudies'
 import { projects, projectPath, type Project } from './data/projects'
@@ -233,12 +235,19 @@ export default function CaseStudyPage({
                 Launch live demo <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             )}
+            <a className="case-ext-pill" href={resumeUrl} download>
+              Résumé <Download size={13} aria-hidden="true" />
+            </a>
           </div>
         </div>
       </header>
 
       <main id="main" className="case-main" tabIndex={-1}>
-        <section className="case-hero-band" data-theme={project.id}>
+        <section
+          className="case-hero-band"
+          data-theme={project.id}
+          data-layout={study.layoutMode}
+        >
           <div className="wrap case-hero-grid">
             <div className="case-hero-copy">
               <p className="case-eyebrow">
@@ -292,6 +301,35 @@ export default function CaseStudyPage({
 
         <section className="case-content-band">
           <div className="wrap case-content-grid">
+            <aside className="case-toc-rail" aria-label="Publication sections">
+              <div className="case-toc-sticky">
+                <p className="case-sec-num">CONTENTS</p>
+                <nav className="case-toc-links">
+                  <a href="#sec-overview">01 · Overview</a>
+                  <a href="#sec-problem">02 · Problem</a>
+                  <a href="#sec-contribution">03 · Contribution</a>
+                  <a href="#sec-architecture">04 · Architecture</a>
+                  <a href="#sec-deepdive">05 · Deep dive</a>
+                  <a href="#sec-challenges">06 · Decisions</a>
+                  <a href="#sec-results">07 · Results</a>
+                  <a href="#sec-evidence">08 · Sources</a>
+                </nav>
+                <div className="case-scope-box">
+                  <span>IMPLEMENTATION SCOPE</span>
+                  <p>
+                    <strong>Verified:</strong> {study.scopeNote.implemented}
+                  </p>
+                  <p>
+                    <strong>Interactive demo:</strong>{' '}
+                    {study.scopeNote.illustrative}
+                  </p>
+                </div>
+                <a className="case-rail-resume" href={resumeUrl} download>
+                  Download résumé <Download size={13} aria-hidden="true" />
+                </a>
+              </div>
+            </aside>
+
             <article className="case-narrative">
               <section className="case-block" aria-labelledby="sec-overview">
                 <span className="case-sec-num">01 // OVERVIEW</span>
@@ -356,8 +394,25 @@ export default function CaseStudyPage({
                 )}
               </section>
 
+              <section className="case-block" aria-labelledby="sec-deepdive">
+                <span className="case-sec-num">
+                  05 // {study.deepDive.eyebrow}
+                </span>
+                <h2 id="sec-deepdive">{study.deepDive.title}</h2>
+                <p>{study.deepDive.intro}</p>
+                <div className="case-deepdive-table">
+                  {study.deepDive.rows.map((row) => (
+                    <div key={row.aspect} className="case-deepdive-row">
+                      <strong>{row.aspect}</strong>
+                      <p>{row.implementation}</p>
+                      <span>{row.verification}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
               <section className="case-block" aria-labelledby="sec-challenges">
-                <span className="case-sec-num">05 // TECHNICAL CHALLENGES</span>
+                <span className="case-sec-num">06 // TECHNICAL CHALLENGES</span>
                 <h2 id="sec-challenges">Technical challenges &amp; decisions</h2>
                 <div className="case-challenge-list">
                   {study.challenges.map((ch, i) => (
@@ -373,7 +428,7 @@ export default function CaseStudyPage({
               </section>
 
               <section className="case-block" aria-labelledby="sec-results">
-                <span className="case-sec-num">06 // RESULTS &amp; VERIFICATION</span>
+                <span className="case-sec-num">07 // RESULTS &amp; VERIFICATION</span>
                 <h2 id="sec-results">Verified results</h2>
                 <ul className="case-facts-list">
                   {project.facts.map((fact) => (
@@ -391,7 +446,7 @@ export default function CaseStudyPage({
               </section>
 
               <section className="case-block" aria-labelledby="sec-evidence">
-                <span className="case-sec-num">07 // EVIDENCE &amp; SOURCES</span>
+                <span className="case-sec-num">08 // EVIDENCE &amp; SOURCES</span>
                 <h2 id="sec-evidence">Repository evidence</h2>
                 <div className="case-evidence-links">
                   <a href={project.repo} target="_blank" rel="noreferrer">

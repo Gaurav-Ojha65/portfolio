@@ -167,6 +167,7 @@ export default function ProjectIndex({
   chosenRef.current = chosen
 
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [shareFailedId, setShareFailedId] = useState<string | null>(null)
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined'
       ? matchMedia('(max-width: 760px)').matches
@@ -339,12 +340,17 @@ export default function ProjectIndex({
   async function shareProject(p: Project) {
     try {
       await navigator.clipboard.writeText(window.location.origin + projectPath(p))
+      setShareFailedId(null)
       setCopiedId(p.id)
       window.setTimeout(() => {
         setCopiedId((curr) => (curr === p.id ? null : curr))
       }, 2000)
     } catch {
       setCopiedId(null)
+      setShareFailedId(p.id)
+      window.setTimeout(() => {
+        setShareFailedId((curr) => (curr === p.id ? null : curr))
+      }, 3200)
     }
   }
 
@@ -506,9 +512,22 @@ export default function ProjectIndex({
               ) : (
                 <Share2 size={14} aria-hidden="true" />
               )}
-              <span>{copiedId === p.id ? 'Copied' : 'Share'}</span>
+              <span>
+                {copiedId === p.id
+                  ? 'Copied'
+                  : shareFailedId === p.id
+                    ? 'Copy URL manually'
+                    : 'Share'}
+              </span>
               <span className="sr-only"> {p.title} link</span>
             </button>
+            <span className="sr-only" role="status">
+              {shareFailedId === p.id
+                ? 'Clipboard unavailable; open the case study link to copy the URL.'
+                : copiedId === p.id
+                  ? p.title + ' URL copied to clipboard.'
+                  : ''}
+            </span>
           </div>
         </div>
 

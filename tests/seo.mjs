@@ -218,6 +218,12 @@ export async function verifySeoAndProduction({ browser, url, audit, checks }) {
     waitUntil: 'networkidle',
   })
   await expect(seoPage.locator('#case-title')).toHaveText('CivicResolve AI')
+  await expect(seoPage.locator('.case-toc-rail')).toBeVisible()
+  await expect(seoPage.locator('.case-scope-box')).toBeVisible()
+  await expect(seoPage.locator('.case-deepdive-table')).toBeVisible()
+  await expect(
+    seoPage.locator('.case-rail-resume'),
+  ).toHaveAttribute('href', '/assets/Gaurav.pdf')
   await expect(seoPage.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
     `${PRODUCTION_ORIGIN}/projects/civicresolve-ai`,
@@ -240,6 +246,24 @@ export async function verifySeoAndProduction({ browser, url, audit, checks }) {
     'href',
     `${PRODUCTION_ORIGIN}/`,
   )
+
+  // Verify ProjectIndex share fallback when clipboard throws
+  await seoPage.locator('#projects .stage-share-icon').first().click()
+  await expect(
+    seoPage.locator('#projects .stage-share-icon').first(),
+  ).toContainText('Copy URL manually')
+
+  // Verify distinct wide topology layout on /projects/three-tier-aws
+  await seoPage.goto(`${url}/projects/three-tier-aws`, {
+    waitUntil: 'networkidle',
+  })
+  await expect(seoPage.locator('.case-hero-band')).toHaveAttribute(
+    'data-layout',
+    'topology-wide',
+  )
+  await seoPage.screenshot({ path: 'docs/preview/case-study-aws.png' })
+
+  await seoPage.goto(`${url}/`, { waitUntil: 'networkidle' })
 
   // Unknown route check via pushState + reload simulation
   await seoPage.evaluate(() => {
