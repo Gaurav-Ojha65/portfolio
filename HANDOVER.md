@@ -2,13 +2,38 @@
 
 This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent workspace separated from `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT`.
 
+## Current handoff · Cinematic hero
+
+Review `design/cinematic-hero`. Its parent is `09109644d2f3eec035adefc9a12c2be3edd79ebc` on `design/cinematic-enhancement`. Run `git rev-parse HEAD` in this checkout for the complete revision.
+
+**Scene.** The native WebGL2 renderer samples the original 463 × 317 photograph. Its luminance supplies mesh displacement, contour position and edge lighting. The opening composition shows both the photograph and the computational surface. Scroll advances the split. Drag or use the keyboard-controlled rotation slider to study the relief. Photograph mode restores the photographic appearance. A Canvas renderer handles unavailable or lost WebGL contexts.
+
+**Orbit.** `src/OrbitalRibbon.tsx` projects both sides of a tilted cylinder through the same camera. The portrait sits between its rear and front faces. Each domain is a keyboard-operable link to matching projects. On phones, the front band becomes a horizontally scrollable strip. Two small WebP environment layers provide independent horizon movement and foreground depth. The scene schedules frames in response to input and suspends them offscreen. Reduced motion keeps the initial split and enables explicit manual inspection.
+
+**Navigation.** Deferred section links restore their fragment once the destination mounts. Scrolling away from a deep link now retains the reader’s position when the certificate gallery updates.
+
+**Verification.** The production build passed TypeScript checks and emitted 66 files. Chromium passed 21 grouped checks across widths from 320 to 1440 px, including all six keyboard domain links, the touch strip, photo and relief modes, fallback rendering, horizontal projects, architecture studies, four experiments, skills, résumé, contact and the nine-certificate gallery. Axe reported zero violations across the tested states. The browser reported zero runtime errors.
+
+| Throttled mobile metric | Handover baseline | Cinematic hero |
+| --- | ---: | ---: |
+| Largest Contentful Paint | 1,508 ms | 1,788 ms |
+| Cumulative Layout Shift | 0 | 0 |
+| Resource requests | 33 | 35 |
+| Resource transfer | 929,443 B | 954,797 B |
+
+Measurements used the existing Chromium profile at 390 × 844 with 4× CPU slowdown, 100 ms latency and a 200,000 B/s download limit. The source image limits the detail available on very large displays. Timing is a lab measurement.
+
+**Review.** The [public review site](https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/) is separate from the Netlify production site. The local production build is available at [port 4196](http://127.0.0.1:4196/). To reproduce it, run `npm run build` followed by `npm run preview -- --host 127.0.0.1 --port 4196`. Set `PORTFOLIO_URL=http://127.0.0.1:4196` and run `npm run test:browser` with Playwright Chromium installed.
+
+[Desktop](docs/preview/cinematic-desktop.png) · [Mobile](docs/preview/mobile.png) · [Rotated relief](docs/preview/portrait-relief.png) · [Scroll study](docs/preview/hero-scroll.png) · [Engineering stack transition](docs/preview/hero-to-stack.png) · [Interaction recording](docs/preview/cinematic-interaction.webm)
+
 ## 1. Separation Summary & Locations
 
 | Item | Path / Reference | Status |
 | --- | --- | --- |
 | Active Portfolio Workspace | `C:\Users\gaura\OneDrive\Desktop\Portfolio` | Independent Git repo & `node_modules` |
 | Portfolio GitHub Remote | `https://github.com/Gaurav-Ojha65/portfolio.git` | Connected as `origin` |
-| Active Handoff Branch | `design/cinematic-enhancement` | Pushed to `origin/design/cinematic-enhancement` |
+| Active Handoff Branch | `design/cinematic-hero` | Review branch based on `09109644d2f3eec035adefc9a12c2be3edd79ebc` |
 | Production Branch (`main`) | `main` (`04593a4`) | Preserved untouched (`0` ahead / `0` behind `origin/main`) |
 | Recoverable Backup & Archive | `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` | Git bundle (`portfolio-all-branches.bundle`), pre-migration archive (`portfolio-pre-migration.tar.gz`), unique helper artifacts archive (`portfolio-helper-artifacts-20261202.tar.gz`), SHA-256 manifests |
 | Legacy Nested Directory & Helpers | `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT\portfolio` + 9 portfolio helper items | Archived (where unique) and removed after explicit owner approval |
@@ -84,7 +109,7 @@ Generated locally (Git-ignored): `node_modules/` and `dist/`.
 
 - **Remote `origin`**: `https://github.com/Gaurav-Ojha65/portfolio.git`
 - **Production branch (`main`)**: Preserved untouched at `04593a4` (*Replace placeholder domain with Netlify URL*), aligned 0 ahead / 0 behind `origin/main`.
-- **Active branch (`design/cinematic-enhancement`)**: Branched from `design/photographic-relief-portfolio` (`5faf198`) with the latest UI, performance, and Credentials refinements:
+- **Preceding branch (`design/cinematic-enhancement`)**: Branched from `design/photographic-relief-portfolio` (`5faf198`) with the latest UI, performance, and Credentials refinements:
   - `819f499` — *Elevate hero, 3D stack story, orbital skills rack, and mobile responsiveness*
   - `e3b1f22` — *Upgrade Selected projects into scroll-driven horizontal gallery*
   - `72513fa` — *Upgrade 4-layer stack stage with physical 3D hardware renderer*
@@ -97,7 +122,7 @@ Generated locally (Git-ignored): `node_modules/` and `dist/`.
 - **Commit author identity**: Local repository `user.name` (`Gaurav Ojha`) and `user.email` (`gauravojhavaranasi@gmail.com`) are configured in `Portfolio/.git/config`.
 - **Note on HTTPS proxy environments**: System Git on Windows defaults to `http.sslBackend=schannel`. When running Git behind a tool/IDE HTTPS proxy where `schannel` reports `SEC_E_UNTRUSTED_ROOT`, pass `-c http.sslBackend=openssl` on the command line.
 
-## 4. Latest Implementation Highlights (`design/cinematic-enhancement`)
+## 4. Previous Implementation Highlights (`design/cinematic-enhancement`)
 
 1. **Hero & Personal Branding (`Hero.tsx`, `portraitRelief.ts`)**: Refined composition integrating the portrait (`Photograph`, `Study`, `3D relief`), reduced chrome, and preserved WebGL2 + Canvas luminance relief fallback.
 2. **4-Layer Stack Stage & Tagline (`StackStory.tsx`, `StackScene3D.tsx`, `TaglineReveal.tsx`)**: Added an interactive 3D hardware layer renderer (`The models`, `The engine`, `The memory`, `The bedrock`) with metric/tool pills (`0.9438 ROC AUC`, `83.80% Validation Accuracy`, `0.7453 Macro-F1`, `21 XYZ Landmarks`) and scroll-driven editorial tagline reveal.
@@ -130,7 +155,7 @@ $env:PORTFOLIO_URL = "http://127.0.0.1:4185"
 npm run test:browser
 ```
 
-**Latest Playwright Suite Results (post-Credentials redesign, commit `a0d8361`):**
+**Baseline Playwright suite results (post-Credentials redesign, commit `a0d8361`):**
 - `npm run build` (`tsc --noEmit && vite build`): exited `0` (`1.79s`, `64` files emitted to `dist/`).
 - `npm run test:browser` (`node tests/portfolio.mjs` against `http://127.0.0.1:4185`): **`20/20` checks passed**, `axeIssues: []` (`0` WCAG 2.2 AA violations across desktop, mobile, modals, architecture, experiments, reduced-motion, and pinned Credentials states), `runtimeErrors: []`.
 - **Throttled Mobile Vitals:** `lcp: 1508ms` (`< 2.5s`), `cls: 0`, `33` requests (`929,443` bytes).
@@ -153,7 +178,7 @@ Before removing the legacy nested `GrievanceGPT\portfolio` folder and Codex help
 
 ## 8. Pending Tasks for Codex
 
-1. **Owner review before merging to `main`**: Review the live/local preview on `design/cinematic-enhancement` across desktop and mobile before merging to `main` or deploying to Netlify.
+1. **Owner review before merging to `main`**: Review the live/local preview on `design/cinematic-hero` across desktop and mobile before merging to `main` or deploying to Netlify.
 2. **Pre-merge production URL switch (before merging to `main`)**: Update `public/robots.txt` and `public/sitemap.xml` from `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/` to `https://gaurav-ojha-portfolio.netlify.app/`, and optionally remove the pre-Vite legacy root files (`script.js`, `styles.css`, `favicon.svg`, `og-image.png`, `og-image.svg`) once confirmed unneeded.
 3. **Backup & preview port hygiene**: Keep `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` until no longer needed. Note a local Vite preview daemon may still be bound to port `4185` (`http://localhost:4185/`) from verification — stop or reuse that port as needed.
 4. **Optional global Git email cleanup**: `C:\Users\gaura\.gitconfig` previously held `your_actual_github_gauravojhavaranasi@gmail.com`; confirm global config if initializing new repositories.

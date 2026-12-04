@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { verifyHero } from './hero.mjs'
 import { verifyContent } from './content.mjs'
 import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -490,6 +491,7 @@ try {
   checks.push(
     'Pointer portrait depth, section transitions, reduced-motion mode, pinned scroll credentials, browser history and previous lab link',
   )
+  await verifyHero({ page, phone, animated, url, output, checks })
   await Promise.all([desktop.close(), mobile.close(), motion.close()])
   const fallback = await browser.newContext({
     reducedMotion: 'reduce',

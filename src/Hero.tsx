@@ -1,13 +1,27 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { resumeUrl } from './Navigation'
-import { ArrowDown, MoveHorizontal } from 'lucide-react'
+import {
+  ArrowRight,
+  Download,
+  Github,
+  Linkedin,
+  Mail,
+  MoveHorizontal,
+} from 'lucide-react'
+import { OrbitalRibbon, MobileDomains, type OrbitHandle } from './OrbitalRibbon'
 import {
   createPortraitRenderer,
   portraitOutline,
   type ReliefFrame,
 } from './portraitRelief'
 
-export default function Hero() {
+export default function Hero({
+  onSkill,
+}: {
+  onSkill: (skill: string) => void
+}) {
+  const rear = useRef<OrbitHandle>(null)
+  const front = useRef<OrbitHandle>(null)
   const section = useRef<HTMLElement>(null)
   const stage = useRef<HTMLElement>(null)
   const surface = useRef<HTMLDivElement>(null)
@@ -35,7 +49,9 @@ export default function Hero() {
       visible = true,
       frame = 0
     let renderer: ReturnType<typeof createPortraitRenderer> | undefined
-    let state: ReliefFrame = { amount: 0, yaw: 0, pitch: 0 }
+    let state: ReliefFrame = { amount: 0.47, yaw: 0, pitch: 0 }
+    let orbitYaw = 0,
+      orbitElevation = 0
     function paint() {
       frame = 0
       if (disposed || !visible || document.hidden) return
@@ -43,21 +59,12 @@ export default function Hero() {
         root.offsetHeight - pin.offsetHeight,
         innerHeight * 0.45,
       )
-      const header =
-        parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue(
-            '--header-height',
-          ),
-        ) || 72
       const progress = preference.matches
         ? 0
-        : Math.max(
-            0,
-            Math.min(1, (header - root.getBoundingClientRect().top) / travel),
-          )
+        : Math.max(0, Math.min(1, -root.getBoundingClientRect().top / travel))
       const { mode, rotation, pointerX, pointerY } = pose.current
       const amount =
-        mode === 'auto' ? 0.31 + progress * 0.69 : mode === 'relief' ? 1 : 0
+        mode === 'auto' ? 0.47 + progress * 0.53 : mode === 'relief' ? 1 : 0
       const yaw =
         (rotation * Math.PI) / 180 +
         (preference.matches ? 0 : pointerX * 0.09 + progress * 0.22) +
@@ -70,12 +77,24 @@ export default function Hero() {
         pitch: state.pitch + (pitch - state.pitch) * weight,
       }
       root.style.setProperty('--travel', progress.toFixed(4))
+      const targetYaw = preference.matches
+        ? 0
+        : pointerX * 0.085 + progress * 0.08
+      const targetElevation = preference.matches
+        ? 0
+        : pointerY * 12 - progress * 24
+      orbitYaw += (targetYaw - orbitYaw) * weight
+      orbitElevation += (targetElevation - orbitElevation) * weight
+      rear.current?.draw(orbitYaw, orbitElevation)
+      front.current?.draw(orbitYaw, orbitElevation)
       renderer?.draw(state)
       if (
         Math.max(
           Math.abs(state.amount - amount),
           Math.abs(state.yaw - yaw),
           Math.abs(state.pitch - pitch),
+          Math.abs(orbitYaw - targetYaw),
+          Math.abs(orbitElevation - targetElevation) * 0.015,
         ) > 0.001
       )
         schedule()
@@ -179,41 +198,43 @@ export default function Hero() {
       ref={section}
       tabIndex={-1}
     >
-      <div className="hero-grid-bg" aria-hidden="true" />
       <div className="hero-pin">
+        <div className="hero-atmosphere" aria-hidden="true" />
         <div className="wrap hero-layout">
           <div className="hero-copy">
-            <p className="hero-eyebrow">
-              AI/ML &amp; Software Engineer · 6 Engineering Projects
-            </p>
+            <p className="hero-eyebrow">AI/ML &amp; Software Engineering</p>
             <h1 id="intro-name">
               <span className="name-line">Gaurav</span>{' '}
-              <span className="name-line last-name">
-                Ojha<span className="signature-period">.</span>
-              </span>
+              <span className="name-line last-name">Ojha</span>
             </h1>
+            <p className="hero-tagline">
+              Building intelligence
+              <br /> into <em>software.</em>
+            </p>
             <p className="intro">
-              B.Tech CSE undergraduate building calibrated ML pipelines, Spring
-              Boot &amp; FastAPI services, and reproducible AWS infrastructure.
+              Machine learning, backend systems
+              <br className="wide-break" /> and cloud infrastructure.
             </p>
             <div className="hero-actions">
               <a className="solid-link" href="#projects">
-                Explore projects <ArrowDown size={15} aria-hidden="true" />
+                Explore projects <ArrowRight size={16} />
               </a>
-              <a className="quiet-link" href="#experiments">
-                Visit experiments
+              <a className="quiet-link" href={resumeUrl} download>
+                <Download size={15} /> Download résumé
               </a>
             </div>
             <div className="hero-resources" aria-label="Profile links">
-              <a href={resumeUrl} download>
-                Download résumé
+              <a href="https://github.com/Gaurav-Ojha65">
+                <Github size={16} /> GitHub
               </a>
-              <a href="https://github.com/Gaurav-Ojha65">GitHub</a>
-              <a href="https://www.linkedin.com/in/gaurav-ojha18/">LinkedIn</a>
-              <a href="#contact">Contact me</a>
+              <a href="https://www.linkedin.com/in/gaurav-ojha18/">
+                <Linkedin size={15} /> LinkedIn
+              </a>
+              <a href="#contact" aria-label="Contact me">
+                <Mail size={16} /> Contact
+              </a>
             </div>
           </div>
-
           <figure
             className="portrait-stage"
             ref={stage}
@@ -226,7 +247,7 @@ export default function Hero() {
               requestFrame.current()
             }}
           >
-            <div className="portrait-halo" aria-hidden="true" />
+            <OrbitalRibbon ref={rear} rear onSkill={onSkill} />
             <div
               className={'portrait-art' + (ready ? ' is-ready' : '')}
               ref={surface}
@@ -261,6 +282,7 @@ export default function Hero() {
                 />
               </svg>
             </div>
+            <OrbitalRibbon ref={front} onSkill={onSkill} />
             <figcaption className="portrait-tools">
               <div
                 className="photo-mode"
@@ -310,7 +332,12 @@ export default function Hero() {
               ) : null}
             </figcaption>
           </figure>
+          <MobileDomains onSkill={onSkill} />
+          <a className="hero-experiments" href="#experiments">
+            Visit experiments
+          </a>
         </div>
+        <div className="hero-terrain" aria-hidden="true" />
       </div>
     </section>
   )

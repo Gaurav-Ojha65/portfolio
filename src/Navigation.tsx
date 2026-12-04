@@ -33,7 +33,10 @@ export function scrollToPosition(top: number) {
 
 export function goToSection(id: string) {
   const target = document.getElementById(id)
-  if (!target) return
+  if (!target) {
+    window.location.hash = id
+    return
+  }
   const jump = () => {
     if (window.location.hash !== '#' + id) history.pushState(null, '', '#' + id)
     if (smooth) smooth.scrollTo(target, { immediate: true, force: true })
@@ -114,6 +117,7 @@ export default function Navigation() {
   useEffect(() => {
     let frame = 0
     const update = () => {
+      root.current?.toggleAttribute('data-scrolled', window.scrollY > 48)
       const last = [...sections]
         .reverse()
         .find(
@@ -122,8 +126,9 @@ export default function Navigation() {
               Infinity) <= 160,
         )
       const bottom =
+        window.scrollY > 0 &&
         Math.ceil(window.scrollY + window.innerHeight) >=
-        document.documentElement.scrollHeight - 2
+          document.documentElement.scrollHeight - 2
       setActive(bottom ? 'contact' : (last?.[0] ?? 'home'))
       const scrollable = Math.max(
         1,

@@ -35,15 +35,19 @@ void main() {
   float reliefEdge = clamp(abs(y - rightSample) * 4.5 + abs(y - downSample) * 4.5, 0., 1.);
   vec3 silver = mix(vec3(.028,.062,.098), vec3(.94,.95,.91), smoothstep(.012,.94,y));
   vec3 photographic = mix(silver, source.rgb, .56);
-  float band = at.y*118.+(tone-.4)*7.5;
-  float dist = abs(fract(band+.5)-.5);
-  float ink = 1.-smoothstep(.062,.062+max(fwidth(band),.10),dist);
-  vec3 amberGlow = vec3(.93,.75,.47) * reliefEdge * .55;
-  vec3 printColor = mix(vec3(.055,.10,.15)+y*.18, mix(vec3(.28,.44,.58), vec3(1.,.90,.70), y), ink) + amberGlow;
-  float edge = smoothstep(1.01-pose.x*1.22,1.12-pose.x*1.22,at.x);
-  float rim = smoothstep(.18, .92, abs(at.x - .5) * 1.45) * pose.x * .22 * reliefEdge;
-  vec3 litPhoto = photographic + vec3(.93,.75,.47) * rim;
-  float fade = (1.-smoothstep(.65,.99,at.y)) * source.a;
+  // Contours follow local relief. Fine secondary cross-lines become visible on rotation.
+  float band = at.y*101. + tone*7.4 + sin(at.x*15.+tone*3.)*.62;
+  float distanceToLine = abs(fract(band+.5)-.5);
+  float aa = max(fwidth(band),.055);
+  float ink = 1.-smoothstep(.026,.026+aa*.73,distanceToLine);
+  float crossBand = at.x*55.+tone*4.3;
+  float crossInk = (1.-smoothstep(.02,.02+fwidth(crossBand),abs(fract(crossBand+.5)-.5))) * (.10+.18*abs(sin(pose.y)));
+  vec3 wire = mix(vec3(.54,.34,.21),vec3(1.,.85,.64),clamp(y*1.4+reliefEdge*.65,0.,1.));
+  vec3 printColor = mix(vec3(.042,.038,.034)+y*.115, wire, clamp(ink+crossInk+reliefEdge*.19,0.,1.));
+  float boundary = 1.12-pose.x*1.26 + .025*sin(at.y*12.+tone*2.);
+  float edge = smoothstep(boundary-.045,boundary+.045,at.x);
+  vec3 litPhoto = mix(source.rgb,photographic,.16*pose.x)+vec3(.14,.072,.027)*reliefEdge*pose.x;
+  float fade = (1.-smoothstep(.79,1.,at.y)) * source.a;
   outColor = vec4(mix(litPhoto, printColor, edge), fade);
 }`
 

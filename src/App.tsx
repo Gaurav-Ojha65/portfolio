@@ -42,27 +42,35 @@ export default function App() {
   }
 
   useEffect(() => {
-    const scrollToHash = () => {
-      const id = window.location.hash.slice(1)
-      if (!id) return false
-      const target = document.getElementById(id)
-      if (!target) return false
-      target.scrollIntoView({ behavior: 'instant' })
-      return true
+    // Restore a fragment once its lazy section mounts. Later mutations must
+    // never pull the reader back to a section they have already left.
+    let pendingHash = window.location.hash
+    const restoreFragment = () => {
+      if (!pendingHash || pendingHash !== location.hash) return
+      const target = document.getElementById(pendingHash.slice(1))
+      if (target) {
+        pendingHash = ''
+        target.scrollIntoView({ behavior: 'instant' })
+      }
     }
-
-    let hashDone = scrollToHash()
+    const onHashChange = () => {
+      const hash = location.hash
+      pendingHash = document.getElementById(hash.slice(1)) ? '' : hash
+    }
+    restoreFragment()
+    window.addEventListener('hashchange', onHashChange)
 
     if (
       matchMedia('(prefers-reduced-motion: reduce)').matches ||
       !('IntersectionObserver' in window)
     ) {
-      const mutReduced = new MutationObserver(() => {
-        if (!hashDone) hashDone = scrollToHash()
-      })
+      const mutReduced = new MutationObserver(restoreFragment)
       if (mainRef.current)
         mutReduced.observe(mainRef.current, { childList: true, subtree: true })
-      return () => mutReduced.disconnect()
+      return () => {
+        window.removeEventListener('hashchange', onHashChange)
+        mutReduced.disconnect()
+      }
     }
 
     const observer = new IntersectionObserver(
@@ -78,7 +86,7 @@ export default function App() {
     )
 
     const scan = () => {
-      if (!hashDone) hashDone = scrollToHash()
+      restoreFragment()
       document
         .querySelectorAll('[data-reveal]:not(.in-view)')
         .forEach((el) => observer.observe(el))
@@ -90,6 +98,7 @@ export default function App() {
       mut.observe(mainRef.current, { childList: true, subtree: true })
 
     return () => {
+      window.removeEventListener('hashchange', onHashChange)
       observer.disconnect()
       mut.disconnect()
     }
@@ -102,7 +111,7 @@ export default function App() {
       </a>
       <Navigation />
       <main id="main" ref={mainRef} tabIndex={-1}>
-        <Hero />
+        <Hero onSkill={showSkill} />
         <Suspense fallback={null}>
           <StackStory />
           <TaglineReveal />
