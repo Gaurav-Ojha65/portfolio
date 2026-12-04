@@ -14,9 +14,7 @@ const Lab = lazy(() => import('./Lab'))
 const Skills = lazy(() =>
   import('./Profile').then((m) => ({ default: m.Skills })),
 )
-const About = lazy(() =>
-  import('./Profile').then((m) => ({ default: m.About })),
-)
+const EngineeringJourney = lazy(() => import('./EngineeringJourney'))
 const Achievements = lazy(() => import('./Achievements'))
 const Credentials = lazy(() => import('./Credentials'))
 const Contact = lazy(() =>
@@ -257,7 +255,7 @@ export default function App() {
           <Architecture active={system} onSelect={setSystem} />
           <Lab active={experiment} onSelect={setExperiment} />
           <Skills onSkill={showSkill} />
-          <About />
+          <EngineeringJourney onOpenStudy={openCaseStudy} />
           <Achievements />
           <Credentials />
           <Contact />

@@ -2,7 +2,30 @@
 
 This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent workspace separated from `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT`.
 
-## Current handoff · Phase 1 & 2 Showcase & Dedicated Case Studies
+## Current handoff · Phase 3 & 4 Unified Experience & Interactive Engineering Journey
+
+Continue on `design/cinematic-hero`. Preceding Phase 1 & 2 baseline: `8e4dec94098d41a72c0ad364cc590ec5f15e1c4a` (preceded by `1a5f1fd088bd071d72128a9bfc42e8fcd4ff429a`). Run `git rev-parse HEAD` in this checkout for the latest revision.
+
+**Unified visual system (`src/journey-experience.css`).** Consolidated section focus treatments, radial atmospheric seam lighting across obsidian and limestone/ivory bands, consistent scroll-margin offsets (`scroll-margin-top`) for sticky navigation landings, and reduced-motion fallbacks across the portfolio.
+
+**Chronological Engineering Journey (`src/EngineeringJourney.tsx`, `#about`).** Replaced the collapsible about dossier with a sticky desktop stage + illuminated scroll-driven vertical spine (`01 / Foundations` → `06 / Present direction`). Supports forward and reverse scroll synchronization, stage Prev/Next and `26px` dot tab controls, custom schematic SVGs per phase, portrait plate (`/gaurav-portrait.webp`), verified dossier quartet (`8.47` CGPA, `250+` DSA problems, `6` Projects, `9` Credentials), direct certificate links (`/certs/cloud-fundamentals.png`, `/certs/cipher-devops.pdf`, `/certs/cpp-infosys.pdf`, `/certs/oracle-agentic-ai.pdf`), `/projects/:slug` deep links, and natural vertical layout on mobile.
+
+**Refined Milestones proof ledger (`src/Achievements.tsx`, `#achievements`).** Refactored the 5 verified milestones (`8.47 CGPA at LPU`, `250+ DSA problems solved`, `Adobe University Hackathon finalist`, `Top 5 coding contest performer`, `WNS Care Foundation volunteer instructor`) from collapsed accordions into immediately scannable proof cards (full-width lead card + balanced 2×2 grid) with sticky desktop summary framing and direct verification links.
+
+**Obsidian & Warm Amber Closing Chapter (`src/Profile.tsx`, `#contact`).** Elevated Contact from a flat solid band into an obsidian atmospheric closing stage with warm amber glow, mixed display + Georgia italic typography (*"Let’s build something sharp."*), crisp high-contrast `Copy email` (`navigator.clipboard`), `Download résumé` (`public/assets/Gaurav.pdf`), dark `.email-draft` composer, GitHub / LinkedIn / Academic Base cards, and a WCAG-compliant `#5b6d7a` sculptural footer wordmark.
+
+**Verification (Phase 3 & 4 latest run).** `npm run build` (`tsc --noEmit && vite build`) exited `0` in `1.64s`. Playwright (`node tests/portfolio.mjs`) passed **`24/24` checks** across `320–1440 px` (including 13 `axe-core` WCAG 2.2 AA accessibility scans, forward/reverse Engineering Journey scroll & stage controls, `Cloud foundations` HTTP `200` certificate lookup, 5 visible Milestones cards, Obsidian Contact & `.email-draft`, WebGL/Canvas fallback, and all prior Hero/Projects/CaseStudy/Architecture/Lab/Skills/Credentials checks). `axeIssues: []` (`0` violations) and `runtimeErrors: []` (`0` errors).
+
+| Throttled mobile metric | Handover baseline (`0910964`) | Cinematic hero (`1a5f1fd`) | Phase 1 & 2 (`8e4dec9`) | Phase 3 & 4 latest |
+| --- | ---: | ---: | ---: | ---: |
+| Largest Contentful Paint | 1,508 ms | 1,788 ms | 1,972 ms | 1,644 ms |
+| Cumulative Layout Shift | 0 | 0 | 0 | 0 |
+| Resource requests | 33 | 35 | 37 | 37 |
+| Resource transfer | 929,443 B | 954,797 B | 963,125 B | 970,056 B |
+
+[Journey Stage](docs/preview/journey.png) · [Mobile Journey](docs/preview/mobile-journey.png) · [Milestones Grid](docs/preview/achievements.png) · [Obsidian Contact](docs/preview/contact.png) · [Mobile Contact](docs/preview/mobile-contact.png) · [Desktop Full Page](docs/preview/desktop-full.png) · [Journey Interaction Recording](docs/preview/journey-experience.webm)
+
+## Previous handoff · Phase 1 & 2 Showcase & Dedicated Case Studies
 
 Continue on `design/cinematic-hero`. Its approved baseline before Phase 1 & 2 was `1a5f1fd088bd071d72128a9bfc42e8fcd4ff429a` (preceded by `09109644d2f3eec035adefc9a12c2be3edd79ebc` on `design/cinematic-enhancement`). Run `git rev-parse HEAD` in this checkout for the complete revision.
 
@@ -67,17 +90,18 @@ Portfolio/
 │   │   ├── architecture.ts       # 4 system architecture walkthroughs + ASL 21-point hand study
 │   │   ├── caseStudies.ts        # Full case study narratives, metrics, challenges & architecture flows
 │   │   └── projects.ts           # 6 featured project routes/slugs + 4 additional projects
-│   ├── Achievements.tsx          # Milestones accordion section
+│   ├── Achievements.tsx          # Open 5-card verified Milestones proof ledger
 │   ├── App.tsx                   # Top-level routing (/projects/:slug), scroll/focus restoration
 │   ├── Architecture.tsx          # Interactive architecture stepper, HTTP 409 demo, rotatable hand SVG
 │   ├── CaseStudyPage.tsx         # Dedicated shareable /projects/:slug case study page
 │   ├── CertificateMat.tsx        # Eager/synchronous wrapper for primary certificate visual
 │   ├── Credentials.tsx           # Scroll-driven pinned 3D certificate deck (desktop) & sequential vertical gallery (mobile/reduced-motion)
+│   ├── EngineeringJourney.tsx    # Scroll-driven 6-phase chronological journey with schematic stage
 │   ├── Hero.tsx                  # Photographic relief hero (Study / Photograph / 3D relief modes)
 │   ├── Lab.tsx                   # Interactive engineering experiments (Banker's, k-NN, AWS failover)
 │   ├── Navigation.tsx            # Floating header, Lenis smooth scrolling, `scrollToPosition`, mobile drawer
 │   ├── NeuralExperiment.tsx      # Local neural network experiment
-│   ├── Profile.tsx               # Skills coverage matrix, Engineering journey, Contact & email draft
+│   ├── Profile.tsx               # Skills coverage & Obsidian + Amber closing Contact chapter
 │   ├── ProjectIndex.tsx          # Scroll-driven horizontal product stages, filters, touch swipe, URL sharing
 │   ├── ProjectVisuals.tsx        # Lazy interactive showcase visual widgets across all 6 projects
 │   ├── SkillsOrbit.tsx           # Interactive 3D orbital skills selector linked to project filtering
@@ -87,6 +111,7 @@ Portfolio/
 │   ├── TaglineReveal.tsx         # Scroll-driven word-by-word engineering statement reveal
 │   ├── cinematic-hero.css        # Cinematic hero & orbital domain ribbon responsive styling
 │   ├── content.css               # Credentials showcase, architecture, and profile section styles
+│   ├── journey-experience.css    # Unified seam lighting, EngineeringJourney, Milestones & Contact Obsidian styles
 │   ├── lab.css                   # Interactive lab styles
 │   ├── main.tsx                  # React 19 root mount
 │   ├── portraitRelief.ts         # WebGL2 shader + 2D Canvas fallback luminance relief renderer

@@ -231,129 +231,6 @@ export function Skills({ onSkill }: { onSkill: (skill: string) => void }) {
   )
 }
 
-const journey = [
-  {
-    time: 'August 2024 – present',
-    title: 'B.Tech in Computer Science and Engineering',
-    sub: 'Lovely Professional University · Phagwara, Punjab · 8.47 CGPA',
-    note: 'Lovely Professional University, Phagwara, Punjab. Current CGPA is 8.47.',
-    href: resumeUrl,
-    link: 'Read résumé',
-  },
-  {
-    time: 'March 2025',
-    title: 'Cloud foundations',
-    sub: 'Core cloud architecture & service models',
-    note: 'A first course in cloud computing, followed by hands-on infrastructure work.',
-    href: '/certs/cloud-fundamentals.png',
-    link: 'View certificate',
-  },
-  {
-    time: 'June – July 2026',
-    title: 'Cloud engineering at CipherSchools',
-    sub: 'Two-zone AWS VPC provisioned with Terraform & Ansible',
-    note: 'I provisioned a two-zone AWS application with Terraform and configured it with Ansible. CipherSchools issued my course completion certificate in August.',
-    href: '/certs/cipher-devops.pdf',
-    link: 'View training certificate',
-  },
-  {
-    time: 'School education',
-    title: 'Before university',
-    sub: 'Intermediate 72.8% (Varanasi) · Matriculation 88% (Arrah)',
-    note: 'Little Flower House, Varanasi · Intermediate, March 2023 – May 2024, 72.8%. Vivekanad Public School, Arrah · Matriculation, March 2021 – May 2022, 88%.',
-    href: resumeUrl,
-    link: 'Read education record',
-  },
-]
-export function About() {
-  return (
-    <section
-      className="about-section"
-      id="about"
-      aria-labelledby="about-title"
-      tabIndex={-1}
-    >
-      <div className="wrap journey-spread">
-        <div className="profile-lead" data-reveal>
-          <p className="overline">06 // ABOUT &amp; DOSSIER</p>
-          <h2 className="display-title" id="about-title">
-            Engineering <br />
-            journey<span>.</span>
-          </h2>
-          <figure className="dossier-plate">
-            <img
-              src="/gaurav-portrait.webp"
-              alt="Gaurav Ojha portrait"
-              loading="eager"
-              decoding="async"
-            />
-            <figcaption>
-              <strong>Gaurav Ojha</strong>
-              <span>B.Tech CSE · Lovely Professional University</span>
-            </figcaption>
-          </figure>
-          <p>
-            I’m a third-year B.Tech CSE student at Lovely Professional
-            University with an 8.47 CGPA. I’m pursuing AI/ML software
-            development roles.
-          </p>
-          <div className="dossier-metrics">
-            <div>
-              <strong>8.47</strong>
-              <span>University CGPA</span>
-            </div>
-            <div>
-              <strong>250+</strong>
-              <span>DSA problems</span>
-            </div>
-            <div>
-              <strong>6</strong>
-              <span>Projects</span>
-            </div>
-            <div>
-              <strong>9</strong>
-              <span>Credentials</span>
-            </div>
-          </div>
-          <details className="interests">
-            <summary>What I’m exploring</summary>
-            <p>
-              Intelligent applications, backend and distributed systems, cloud
-              infrastructure, and the data structures and algorithms that
-              connect them.
-            </p>
-          </details>
-          <div className="profile-jumps">
-            <a href="#achievements">Milestones</a>
-            <a href="#certifications">Credentials</a>
-          </div>
-        </div>
-        <ol className="journey-line">
-          {journey.map((j) => (
-            <li key={j.time} data-reveal>
-              <details>
-                <summary>
-                  <span>{j.time}</span>
-                  <strong>{j.title}</strong>
-                  <small className="journey-sub">{j.sub}</small>
-                  <Plus size={17} aria-hidden="true" />
-                </summary>
-                <div>
-                  <p>{j.note}</p>
-                  <a href={j.href} target="_blank" rel="noreferrer">
-                    {j.link}
-                    <ArrowUpRight size={14} aria-hidden="true" />
-                  </a>
-                </div>
-              </details>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  )
-}
-
 export function Contact() {
   const [status, setStatus] = useState('')
   const [subject, setSubject] = useState('')
@@ -375,19 +252,24 @@ export function Contact() {
   }
   return (
     <section
-      className="contact-section"
+      className="contact-section contact-obsidian"
       id="contact"
       aria-labelledby="contact-title"
       tabIndex={-1}
     >
-      <div className="contact-signal-band">
+      <div className="contact-signal-band contact-closing-stage">
         <div className="wrap">
           <p className="contact-label">09 // CONTACT &amp; HIRING</p>
-          <h2 className="display-title" id="contact-title">
-            Let’s build something sharp<span>.</span>
+          <h2 className="display-title contact-headline" id="contact-title">
+            Let’s build <em>something sharp</em>
+            <span>.</span>
           </h2>
+          <p className="contact-intro">
+            Third-year B.Tech CSE student (8.47 CGPA) pursuing AI/ML
+            engineering, backend systems, and cloud infrastructure roles.
+          </p>
           <div className="contact-row">
-            <div className="contact-primary" data-reveal>
+            <div className="contact-primary">
               <span className="contact-sub">Fastest way to reach me</span>
               <div className="email-line">
                 <a href={'mailto:' + email}>{email}</a>
@@ -439,16 +321,30 @@ export function Contact() {
               </details>
             </div>
             <div className="contact-channels">
-              <a href="https://github.com/Gaurav-Ojha65">
-                <span>GitHub</span>
-                <small>@Gaurav-Ojha65</small>
+              <a
+                href="https://github.com/Gaurav-Ojha65"
+                className="contact-channel-card"
+              >
+                <div>
+                  <span>GitHub</span>
+                  <small>@Gaurav-Ojha65 · Source repositories</small>
+                </div>
                 <ArrowUpRight size={16} aria-hidden="true" />
               </a>
-              <a href="https://www.linkedin.com/in/gaurav-ojha18/">
-                <span>LinkedIn</span>
-                <small>in/gaurav-ojha18</small>
+              <a
+                href="https://www.linkedin.com/in/gaurav-ojha18/"
+                className="contact-channel-card"
+              >
+                <div>
+                  <span>LinkedIn</span>
+                  <small>in/gaurav-ojha18 · Education &amp; updates</small>
+                </div>
                 <ArrowUpRight size={16} aria-hidden="true" />
               </a>
+              <div className="contact-dossier-note">
+                <span>Academic Base</span>
+                <small>Lovely Professional University · Phagwara, Punjab</small>
+              </div>
             </div>
           </div>
         </div>

@@ -4,5 +4,6 @@ import './styles.css'
 import './content.css'
 import './cinematic-hero.css'
 import './projects-showcase.css'
+import './journey-experience.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

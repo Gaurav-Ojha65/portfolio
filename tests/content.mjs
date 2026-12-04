@@ -14,6 +14,8 @@ export async function verifyContent({
     .locator('#home .hero-resources')
     .getByRole('link', { name: 'Contact me' })
     .click()
+  await expect(page.locator('#contact .contact-obsidian, #contact')).toBeVisible()
+  await page.locator('#contact').screenshot({ path: path.join(output, 'contact.png') })
   await page.locator('.email-draft summary').click()
   await page.getByLabel('Subject', { exact: true }).fill('Interview & project')
   await page
@@ -30,6 +32,8 @@ export async function verifyContent({
     draft.searchParams.get('body'),
     'Let’s discuss CivicResolve.\nThanks!',
   )
+  await audit(page, 'Obsidian contact & draft')
+  await page.locator('.email-draft summary').click()
 
   await page
     .locator('#projects')
@@ -113,7 +117,12 @@ export async function verifyContent({
   await expect(page.locator('.additional-work article')).toHaveCount(4)
   await page.locator('.additional-work summary').click()
   await page.locator('#about').getByRole('link', { name: 'Milestones' }).click()
-  await expect(page.locator('#achievements summary')).toHaveCount(5)
+  await expect(page.locator('#achievements .milestone-card')).toHaveCount(5)
+  await expect(page.locator('#achievements .milestone-source')).toHaveCount(5)
+  await audit(page, 'Milestones proof ledger')
+  await page
+    .locator('#achievements')
+    .screenshot({ path: path.join(output, 'achievements.png') })
 
   await page
     .locator('#about')
@@ -142,6 +151,18 @@ export async function verifyContent({
     await expect(opener).toBeFocused()
   }
   await creds.screenshot({ path: path.join(output, 'credentials.png') })
+  await phone
+    .locator('#about')
+    .scrollIntoViewIfNeeded()
+  await phone
+    .locator('#about')
+    .screenshot({ path: path.join(output, 'mobile-journey.png') })
+  await phone
+    .locator('#achievements')
+    .screenshot({ path: path.join(output, 'mobile-achievements.png') })
+  await phone
+    .locator('#contact')
+    .screenshot({ path: path.join(output, 'mobile-contact.png') })
   await phone
     .locator('.profile-jumps')
     .getByRole('link', { name: 'Credentials' })

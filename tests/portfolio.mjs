@@ -145,8 +145,12 @@ try {
     .getByRole('navigation')
     .getByRole('link', { name: 'Journey' })
     .click()
-  await page.getByText('Cloud foundations', { exact: true }).click()
-  const certificate = page.locator('.journey-line details[open] a')
+  await page.getByRole('button', { name: 'Cloud foundations', exact: true }).click()
+  await expect(page.locator('#about .journey-stage-counter')).toHaveText('03 / 06')
+  await page.locator('#about').screenshot({ path: path.join(output, 'journey.png') })
+  const certificate = page.locator(
+    "#about .journey-chapter[data-active='true'] a[href='/certs/cloud-fundamentals.png']",
+  )
   assert.equal(
     (
       await page.request.get(
@@ -157,6 +161,14 @@ try {
     ).status(),
     200,
   )
+  await page
+    .getByRole('button', { name: 'Next journey chapter', exact: true })
+    .click()
+  await expect(page.locator('#about .journey-stage-counter')).toHaveText('04 / 06')
+  await page
+    .getByRole('button', { name: 'Previous journey chapter', exact: true })
+    .click()
+  await expect(page.locator('#about .journey-stage-counter')).toHaveText('03 / 06')
   await page.getByRole('link', { name: 'Back to top', exact: true }).click()
   await audit(page, 'Desktop homepage')
   await audit(phone, 'Mobile homepage')
@@ -536,6 +548,28 @@ try {
   await expect(
     animProjects.getByRole('group', { name: 'Project index' }).getByRole('button').nth(1),
   ).toHaveAttribute('aria-pressed', 'true')
+
+  // Verify scroll-driven chronological progression & reverse scrolling in Engineering Journey
+  const animAbout = animated.locator('#about')
+  const aboutGeo = await animAbout.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return {
+      top: r.top + window.scrollY,
+      height: el.offsetHeight,
+    }
+  })
+  await animated.evaluate(
+    (y) => window.scrollTo(0, y),
+    Math.round(aboutGeo.top + aboutGeo.height * 0.72),
+  )
+  await expect(animAbout.locator('.journey-stage-counter')).toHaveText(
+    /0[456] \/ 06/,
+  )
+  await animated.evaluate((y) => window.scrollTo(0, y), Math.round(aboutGeo.top + 36))
+  await expect(animAbout.locator('.journey-stage-counter')).toHaveText(
+    /0[12] \/ 06/,
+  )
+  await audit(animated, 'Engineering journey scroll')
 
   // Verify scroll-driven pinned 3D certificate stack & reverse scrolling
   const animCreds = animated.locator('#certifications')
