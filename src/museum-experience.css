@@ -560,6 +560,387 @@
   width: 100%;
 }
 
+/* Lab Exhibit Upgrades: Tabs, Companion Telemetry, Banker Strip, k-NN, Routing & Neural Motion */
+.glab-panel-wrap:not([hidden]) {
+  animation: lab-panel-in 0.28s var(--ease-museum) both;
+}
+
+@keyframes lab-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lab-exhibit-tag {
+  display: block;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--signal);
+  margin-bottom: 4px;
+}
+
+.lab-companion-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.lab-companion-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lab-companion-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--amber-text);
+}
+
+.lab-companion-badge {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(237, 191, 119, 0.16);
+  border: 1px solid rgba(237, 191, 119, 0.42);
+  color: #f6dcb0;
+}
+
+.lab-companion-text,
+.lab-companion-next {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #dce5e9;
+}
+
+.lab-companion-next {
+  color: #b4c4cd;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lab-companion-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lab-companion-metrics span {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(124, 197, 224, 0.1);
+  border: 1px solid rgba(124, 197, 224, 0.25);
+  color: #cde8f4;
+}
+
+.lab-next-hint {
+  color: #a9bac3;
+  margin-top: 4px;
+}
+
+/* Banker's 5-Process Pipeline & Need <= Work Strip */
+.banker-process-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.banker-proc-chip {
+  display: grid;
+  gap: 2px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 0.22s var(--ease-museum),
+    background-color 0.22s var(--ease-museum),
+    transform 0.22s var(--ease-museum);
+}
+
+.banker-proc-chip.is-next {
+  background: rgba(237, 191, 119, 0.14);
+  border-color: rgba(237, 191, 119, 0.72);
+  transform: translateY(-1px);
+}
+
+.banker-proc-chip.is-done {
+  background: rgba(124, 197, 224, 0.1);
+  border-color: rgba(124, 197, 224, 0.4);
+}
+
+.banker-proc-chip.is-deadlocked {
+  background: rgba(240, 146, 120, 0.12);
+  border-color: rgba(240, 146, 120, 0.55);
+}
+
+.banker-proc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.banker-proc-head strong {
+  color: #f4f2ec;
+}
+
+.banker-proc-head span {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  color: var(--amber-text);
+}
+
+.banker-proc-chip.is-done .banker-proc-head span {
+  color: #9dd5eb;
+}
+
+.banker-proc-chip.is-deadlocked .banker-proc-head span {
+  color: #ffb8a8;
+}
+
+.banker-proc-chip small {
+  font-size: 10px;
+  color: #b4c4cd;
+}
+
+.banker-fit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(237, 191, 119, 0.08);
+  border: 1px solid rgba(237, 191, 119, 0.28);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #f3d8a8;
+}
+
+.banker-fit-cell {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(16, 24, 32, 0.55);
+}
+
+.banker-fit-release {
+  margin-left: auto;
+  color: #f6dcb0;
+  font-weight: 600;
+}
+
+/* SpatialFigure SVG animations & styling */
+.spatial-unit-fresh {
+  animation: spatial-unit-drop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes spatial-unit-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.routing-stream-path {
+  animation: routing-flow 1.1s linear infinite;
+}
+
+@keyframes routing-flow {
+  from {
+    stroke-dashoffset: 22;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.routing-hub-label {
+  font: 600 11px var(--mono);
+  fill: #f3e6cd;
+}
+
+.routing-cap-label {
+  font: 500 10px var(--mono);
+  fill: #9bb4c0;
+}
+
+.routing-offline-tag {
+  font: 700 10px var(--mono);
+  fill: #ffb8a8;
+}
+
+.spatial-col-label {
+  font-weight: 600;
+}
+
+/* Classifier Neighborhood & Vote Meter */
+.knn-radius-ring {
+  fill: rgba(244, 242, 236, 0.03);
+  stroke: rgba(237, 191, 119, 0.45);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.glab-connector.vote-a {
+  stroke: rgba(237, 191, 119, 0.85);
+  stroke-width: 1.4;
+}
+
+.glab-connector.vote-b {
+  stroke: rgba(124, 197, 224, 0.85);
+  stroke-width: 1.4;
+}
+
+.knn-vote-meter,
+.routing-util-wrap {
+  margin-top: 8px;
+  margin-bottom: 6px;
+}
+
+.knn-meter-head,
+.routing-util-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: #b8c8d0;
+  margin-bottom: 4px;
+}
+
+.knn-meter-track,
+.routing-util-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(124, 197, 224, 0.24);
+  overflow: hidden;
+}
+
+.routing-util-bar {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.knn-meter-track i,
+.routing-util-bar i {
+  display: block;
+  height: 100%;
+  background: var(--signal);
+  transition: width 0.25s var(--ease-museum);
+}
+
+/* Neural Signal Flow & Contribution Bars */
+.nn-signal-edge {
+  animation: nn-flow 1.4s linear infinite;
+}
+
+.nn-signal-edge-out {
+  animation: nn-flow 1.2s linear infinite;
+}
+
+@keyframes nn-flow {
+  from {
+    stroke-dashoffset: 44;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.neural-math-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.neural-contrib-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.neural-contrib-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 10px;
+}
+
+.neural-contrib-item.is-focused {
+  border-color: rgba(237, 191, 119, 0.55);
+}
+
+.neural-contrib-item i {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.neural-contrib-item i b {
+  display: block;
+  height: 100%;
+}
+
+.glab[data-calm='true'] .glab-panel-wrap,
+.glab[data-calm='true'] .spatial-unit-fresh,
+.glab[data-calm='true'] .routing-stream-path,
+.glab[data-calm='true'] .nn-signal-edge,
+.glab[data-calm='true'] .nn-signal-edge-out {
+  animation: none !important;
+}
+
+@media (max-width: 650px) {
+  .banker-process-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .neural-contrib-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .banker-fit-release {
+    margin-left: 0;
+  }
+}
+
 /* Skills Knowledge Drawer & Filters */
 .orbit-knowledge-drawer {
   display: grid;

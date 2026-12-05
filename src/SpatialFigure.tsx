@@ -7,29 +7,65 @@ type Column = {
   online?: boolean
 }
 type Vertex = [number, number, number]
-type Material = readonly [string, string, string]
-const stone: Material = ['#a7c3cf', '#6b8d9c', '#45606e']
-const clay: Material = ['#f5d296', '#d69d46', '#946722']
-const deck: Material = ['#2d414e', '#1c2b35', '#121d24']
-const cool: Material = ['#8ac4de', '#558ba6', '#33596d']
+type Material = readonly [string, string, string, string]
 
 export default function SpatialFigure({
   columns,
   units,
+  stepKey = 0,
+  calm = false,
+  routingRate = 0,
+  routingCap = 60,
+  unservedRate = 0,
 }: {
   columns: Column[]
   units: 'resources' | 'requests'
+  stepKey?: number
+  calm?: boolean
+  routingRate?: number
+  routingCap?: number
+  unservedRate?: number
 }) {
-  const shadow = useId()
+  const uid = useId().replace(/:/g, '')
+  const shadowId = `${uid}-shadow`
+  const gridId = `${uid}-grid`
   const [angle, setAngle] = useState(-22)
   const drag = useRef<{ x: number; angle: number } | null>(null)
   const yaw = (angle * Math.PI) / 180
-  const cos = Math.cos(yaw),
-    sin = Math.sin(yaw)
+  const cos = Math.cos(yaw)
+  const sin = Math.sin(yaw)
+
+  // Material tuples: [topFill, frontFill, sideFill, specularRim]
+  const stoneMat: Material = [
+    `url(#${uid}-stone-top)`,
+    `url(#${uid}-stone-front)`,
+    '#344b58',
+    'rgba(220, 236, 244, 0.34)',
+  ]
+  const clayMat: Material = [
+    `url(#${uid}-gold-top)`,
+    `url(#${uid}-gold-front)`,
+    '#875818',
+    'rgba(255, 228, 168, 0.72)',
+  ]
+  const coolMat: Material = [
+    `url(#${uid}-cool-top)`,
+    `url(#${uid}-cool-front)`,
+    '#2a4d62',
+    'rgba(182, 230, 248, 0.42)',
+  ]
+  const deckMat: Material = [
+    '#283844',
+    '#17242e',
+    '#0e171e',
+    'rgba(237, 191, 119, 0.22)',
+  ]
+
   function project([x, y, z]: Vertex): [number, number] {
     const depth = x * sin + z * cos
-    return [250 + x * cos - z * sin, 165 + depth * 0.39 - y * 0.92]
+    return [250 + x * cos - z * sin, 164 + depth * 0.39 - y * 0.92]
   }
+
   function prism(
     key: string,
     x: number,
@@ -38,45 +74,50 @@ export default function SpatialFigure({
     radius: number,
     material: Material,
     returned = false,
+    dropOrder = 0,
   ) {
     const side = sin >= 0 ? x + radius : x - radius
-    const front = radius,
-      back = -radius,
-      top = base + height
+    const front = radius
+    const back = -radius
+    const top = base + height
     const poly = (vertices: Vertex[]) =>
       vertices.map((v) => project(v).join(',')).join(' ')
+    const sidePts = poly([
+      [side, base, front],
+      [side, base, back],
+      [side, top, back],
+      [side, top, front],
+    ])
+    const frontPts = poly([
+      [x - radius, base, front],
+      [x + radius, base, front],
+      [x + radius, top, front],
+      [x - radius, top, front],
+    ])
+    const topPts = poly([
+      [x - radius, top, back],
+      [x + radius, top, back],
+      [x + radius, top, front],
+      [x - radius, top, front],
+    ])
     return (
-      <g key={key} data-released={returned || undefined}>
-        <polygon
-          fill={material[2]}
-          points={poly([
-            [side, base, front],
-            [side, base, back],
-            [side, top, back],
-            [side, top, front],
-          ])}
-        />
-        <polygon
-          fill={material[1]}
-          points={poly([
-            [x - radius, base, front],
-            [x + radius, base, front],
-            [x + radius, top, front],
-            [x - radius, top, front],
-          ])}
-        />
-        <polygon
-          fill={material[0]}
-          points={poly([
-            [x - radius, top, back],
-            [x + radius, top, back],
-            [x + radius, top, front],
-            [x - radius, top, front],
-          ])}
-        />
+      <g
+        key={key}
+        className={returned && !calm ? 'spatial-unit-fresh' : 'spatial-unit'}
+        data-released={returned || undefined}
+        style={
+          returned && !calm
+            ? { animationDelay: `${Math.min(dropOrder, 4) * 55}ms` }
+            : undefined
+        }
+      >
+        <polygon fill={material[2]} points={sidePts} stroke="rgba(8, 13, 18, 0.55)" strokeWidth="0.6" />
+        <polygon fill={material[1]} points={frontPts} stroke="rgba(255, 255, 255, 0.1)" strokeWidth="0.6" />
+        <polygon fill={material[0]} points={topPts} stroke={material[3]} strokeWidth="0.9" />
       </g>
     )
   }
+
   function move(event: PointerEvent<SVGSVGElement>) {
     if (
       drag.current &&
@@ -95,20 +136,23 @@ export default function SpatialFigure({
       )
     }
   }
+
   const placed = columns.map((c, i) => ({
     ...c,
-    x: (i - (columns.length - 1) / 2) * (units === 'resources' ? 115 : 155),
+    x: (i - (columns.length - 1) / 2) * (units === 'resources' ? 118 : 168),
   }))
+
   const description = columns
     .map(
       (c) => c.label + ' ' + c.value + (c.online === false ? ' offline' : ''),
     )
     .join(', ')
+
   return (
-    <figure className="spatial-figure">
+    <figure className="spatial-figure" data-units={units}>
       <svg
         className="spatial-canvas"
-        viewBox="0 0 500 233"
+        viewBox="0 0 500 246"
         role="img"
         aria-label={'Rotatable model. ' + description}
         onPointerDown={(e) => {
@@ -125,38 +169,129 @@ export default function SpatialFigure({
         }}
       >
         <defs>
-          <filter id={shadow} x="-50%" y="-75%" width="200%" height="250%">
-            <feGaussianBlur stdDeviation="3.2" />
+          <filter id={shadowId} x="-50%" y="-75%" width="200%" height="250%">
+            <feGaussianBlur stdDeviation="4.2" />
           </filter>
+          <pattern id={gridId} width="24" height="24" patternUnits="userSpaceOnUse">
+            <path
+              d="M 24 0 L 0 0 0 24"
+              fill="none"
+              stroke="rgba(196, 218, 232, 0.055)"
+              strokeWidth="0.8"
+            />
+          </pattern>
+          <linearGradient id={`${uid}-stone-top`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#c7dbe4" />
+            <stop offset="100%" stopColor="#7a9aa9" />
+          </linearGradient>
+          <linearGradient id={`${uid}-stone-front`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#7293a3" />
+            <stop offset="100%" stopColor="#4c6776" />
+          </linearGradient>
+          <linearGradient id={`${uid}-gold-top`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#ffdfaa" />
+            <stop offset="100%" stopColor="#e5a952" />
+          </linearGradient>
+          <linearGradient id={`${uid}-gold-front`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#e5a54b" />
+            <stop offset="100%" stopColor="#a76d22" />
+          </linearGradient>
+          <linearGradient id={`${uid}-cool-top`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#b0dff2" />
+            <stop offset="100%" stopColor="#6eaec9" />
+          </linearGradient>
+          <linearGradient id={`${uid}-cool-front`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#5d9cb8" />
+            <stop offset="100%" stopColor="#3b6b83" />
+          </linearGradient>
+          <radialGradient id={`${uid}-stage-aura`} cx="50%" cy="62%" r="54%">
+            <stop offset="0%" stopColor="rgba(237, 191, 119, 0.12)" />
+            <stop offset="55%" stopColor="rgba(96, 152, 184, 0.06)" />
+            <stop offset="100%" stopColor="rgba(10, 18, 26, 0)" />
+          </radialGradient>
         </defs>
+
+        <rect width="500" height="246" fill={`url(#${gridId})`} rx="8" />
+        <ellipse cx="250" cy="148" rx="220" ry="74" fill={`url(#${uid}-stage-aura)`} />
+
+        {/* Cloud routing live ALB ingress header & failover conduits */}
+        {units === 'requests' && (
+          <g className="routing-flow-layer">
+            <rect
+              x="176"
+              y="8"
+              width="148"
+              height="24"
+              rx="12"
+              fill="#111d27"
+              stroke={unservedRate > 0 ? 'rgba(240, 146, 120, 0.65)' : 'rgba(237, 191, 119, 0.45)'}
+              strokeWidth="1"
+            />
+            <text x="250" y="24" textAnchor="middle" className="routing-hub-label">
+              ALB Ingress · {routingRate} req/s
+            </text>
+            {placed.map((c) => {
+              const topY = c.online !== false ? Math.max(40, 142 - Math.ceil(c.value / 10) * 18) : 138
+              const [tx] = project([c.x, 0, 0])
+              const healthy = c.online !== false && c.value > 0
+              return (
+                <g key={`flow-${c.label}`}>
+                  <path
+                    d={`M 250 32 C 250 54, ${tx.toFixed(1)} 46, ${tx.toFixed(1)} ${topY}`}
+                    fill="none"
+                    stroke={
+                      c.online === false
+                        ? 'rgba(240, 134, 112, 0.45)'
+                        : healthy
+                          ? '#7cc5e0'
+                          : 'rgba(155, 180, 194, 0.25)'
+                    }
+                    strokeWidth={healthy ? 1.5 + Math.min(2.2, c.value / 42) : 1.2}
+                    strokeDasharray={healthy && !calm ? '6 5' : c.online === false ? '3 4' : undefined}
+                    className={healthy && !calm ? 'routing-stream-path' : undefined}
+                  />
+                  {c.online === false && (
+                    <text x={tx} y={topY - 12} textAnchor="middle" className="routing-offline-tag">
+                      OFFLINE · FAILOVER →
+                    </text>
+                  )}
+                </g>
+              )
+            })}
+          </g>
+        )}
+
+        {/* Grounded directional soft shadows */}
         {placed.map((c) => {
           const [x, y] = project([c.x, 0, 0])
           return (
             <ellipse
               key={c.label}
-              cx={x + 7}
-              cy={y + 5}
-              rx="43"
-              ry="12"
-              fill="#233642"
-              opacity=".17"
-              filter={'url(#' + shadow + ')'}
+              cx={x + 8}
+              cy={y + 7}
+              rx="48"
+              ry="14"
+              fill="#04080c"
+              opacity=".54"
+              filter={'url(#' + shadowId + ')'}
             />
           )
         })}
+
+        {/* Sorted 3D resource / zone towers (back to front) */}
         {placed
           .slice()
           .sort((a, b) => a.x * sin - b.x * sin)
           .map((c) => {
-            const [tx, ty] = project([c.x, 0, 60])
+            const [tx, ty] = project([c.x, 0, 62])
             const amount =
               units === 'resources' ? c.value : Math.ceil(c.value / 10)
+            const freshStart = c.value - (c.returned ?? 0)
             return (
-              <g key={c.label}>
-                {prism('base', c.x, -4, 4, 36, deck)}
+              <g key={`${c.label}-${stepKey}`}>
+                {prism('base', c.x, -5, 5, 38, deckMat)}
                 {Array.from({ length: amount }, (_, i) => {
-                  const fresh =
-                    units === 'resources' && i >= c.value - (c.returned ?? 0)
+                  const fresh = units === 'resources' && i >= freshStart
                   const height =
                     units === 'resources'
                       ? 12
@@ -167,14 +302,20 @@ export default function SpatialFigure({
                     i * (units === 'resources' ? 13 : 19),
                     height,
                     31,
-                    fresh ? clay : units === 'requests' ? cool : stone,
+                    fresh ? clayMat : units === 'requests' ? coolMat : stoneMat,
                     fresh,
+                    fresh ? i - freshStart : 0,
                   )
                 })}
-                <text x={tx} y={ty + 7} textAnchor="middle">
+                <text x={tx} y={ty + 6} textAnchor="middle" className="spatial-col-label">
                   {c.label} · {c.value}
                   {c.online === false ? ' (off)' : ''}
                 </text>
+                {units === 'requests' && c.online !== false && (
+                  <text x={tx} y={ty + 21} textAnchor="middle" className="routing-cap-label">
+                    cap {routingCap}
+                  </text>
+                )}
               </g>
             )
           })}
@@ -191,7 +332,11 @@ export default function SpatialFigure({
             onChange={(e) => setAngle(Number(e.target.value))}
           />
         </label>
-        <span>Drag to rotate</span>
+        <span>
+          {units === 'resources' && stepKey > 0
+            ? 'Gold units = newly freed · Drag to rotate'
+            : 'Drag to rotate 3D view'}
+        </span>
       </figcaption>
     </figure>
   )

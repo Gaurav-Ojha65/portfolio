@@ -8,6 +8,24 @@ Continue on `design/engineering-museum` (verified `792b7518a3b7f1d3eabfbf49966b5
 
 Run `git rev-parse HEAD` in `C:\Users\gaura\OneDrive\Desktop\Portfolio` for the exact latest commit on the active branch.
 
+### Interactive Lab (`#experiments`) — Museum Exhibit & Simulation Stage Refinement (`design/cinematic-core`)
+
+Elevated `#experiments` across all four interactive engineering demonstrations while keeping all existing algorithms, ARIA/keyboard semantics, reduced-motion / Focus mode behavior (`#experiments[data-calm="true"]`), mobile layout, and performance budgets intact:
+
+1. **Experiment Tabs & Stage Staging ([`src/Lab.tsx`](src/Lab.tsx), [`src/lab.css`](src/lab.css), [`src/museum-experience.css`](src/museum-experience.css)):**
+   - Upgraded the tab bar into pill instrument controls with semantic Lucide icons (`ShieldCheck`, `Crosshair`, `Server`, `Network`), amber active state, hover response, and subtle tab-panel fade transition (`lab-panel-in`, suppressed cleanly under Focus / reduced-motion mode).
+   - Framed every exhibit (`EXHIBIT 01`–`04`) inside a dark technical instrument card paired with a live right-side Analytical Companion card explaining what changed and what happens next in plain engineering language.
+2. **Resource Safety / Banker's Algorithm (`#experiments` Priority Upgrade — [`src/SpatialFigure.tsx`](src/SpatialFigure.tsx), [`src/Lab.tsx`](src/Lab.tsx)):**
+   - Upgraded the 3D SVG resource visualizer with procedural metallic gradient surfaces, subtle technical CAD grid backdrop, directional grounded shadows (`feGaussianBlur`), and staggered drop animation (`spatial-unit-fresh`) on newly freed amber units (`[data-released]`).
+   - Added a live 5-process readiness strip (`P0`–`P4` showing `Next`, `Ready`, `Finished`, `Waiting`, `Blocked` plus `Need` / `Alloc`), an explicit vector fit check bar (`Check P_next: A: need <= work ... + returns (...)`), and synchronized `Current step · Why · Effect · Next state` companion cards across initial, mid-run, safe-terminal, and `0·1·0` unsafe states.
+3. **ML Classifier, Cloud Routing & Neural Network ([`src/Lab.tsx`](src/Lab.tsx), [`src/NeuralExperiment.tsx`](src/NeuralExperiment.tsx)):**
+   - **ML classifier (`k-NN`):** Raised the Voronoi classification grid to `22×11`, added the `k`-th nearest-neighbor radius boundary ring (`knn-radius-ring`), color-coded class vote vectors (`vote-a` / `vote-b`), live majority vote meter, and classification reasoning companion panel.
+   - **Cloud routing:** Added animated ingress load conduits from `ALB Ingress · {rate} req/s`, per-zone capacity readouts (`cap {limit}`), unambiguous `OFFLINE · FAILOVER ->` tags when a zone drops offline, live pool utilization progress bar, and failover telemetry card.
+   - **Neural network:** Added clickable SVG `X1..X3` input nodes and `H1..H4` hidden nodes, output activation radial glow scaled by `σ(logit)`, animated forward signal dashes (suppressed under Calm / Focus mode), horizontal `H1..H4` output contribution meters (`h_j * w_j`), and live step companion readout.
+4. **Verification & Visual Captures ([`docs/preview/lab-baseline/`](docs/preview/lab-baseline/), [`docs/preview/lab-final/`](docs/preview/lab-final/), [`tests/portfolio.mjs`](tests/portfolio.mjs)):**
+   - Extended `tests/portfolio.mjs` with additive checks covering the 5-process readiness strip, Banker companion card, k-NN neighborhood ring, routing utilization bar, neural contribution bars, and Focus mode `#experiments[data-calm="true"]`.
+   - `npm run build` (`tsc --noEmit && vite build`) and `npm run test:browser` (**`29/29` checks**, **`axeIssues: []`**, **`runtimeErrors: []`**, LCP `2,340 ms`, CLS `0`) passed cleanly with zero horizontal overflow across `320–1920 px`.
+
 ### Computational Core — Cinematic Product Visualization Upgrade (`design/cinematic-core`)
 
 Upgraded `#stack-story` into a studio-lit hardware presentation benchmarked directly against the attached reference mockup (`computational_core_the_bedrock.png`) using genuine interactive Three.js PBR geometry while preserving all project configurations, controls, Focus mode, reduced-motion support, and Canvas 2D fallback:

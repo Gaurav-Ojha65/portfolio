@@ -375,6 +375,10 @@ try {
   await page.screenshot({ path: path.join(output, 'experiments.png') })
   await expect(model).toHaveAttribute('aria-label', /A 5, B 3, C 2/)
   await expect(model.locator('[data-released]')).toHaveCount(2)
+  await expect(page.getByRole('tabpanel').locator('.banker-proc-chip')).toHaveCount(5)
+  await expect(page.getByRole('tabpanel').locator('.lab-companion-card')).toContainText(
+    'P3 remaining Need',
+  )
   await page.getByText('Inspect process allocations', { exact: true }).click()
   await expect(
     page.getByRole('rowheader', { name: 'P1', exact: true }),
@@ -401,12 +405,14 @@ try {
   await page.getByRole('slider', { name: /Neighbors/ }).press('End')
   await expect(result).toContainText('of 9 votes')
   await expect(page.locator('.lab-vote-chip').first()).toBeVisible()
+  await expect(page.getByRole('tabpanel').locator('.knn-radius-ring')).toBeVisible()
   await audit(page, 'Classifier')
   await page.getByRole('tab', { name: 'ML classifier' }).press('ArrowRight')
   await expect(page.getByRole('tab', { name: 'Cloud routing' })).toBeFocused()
   await expect(model).toHaveAttribute('aria-label', /Zone A 40, Zone B 40/)
   await page.getByRole('button', { name: /Zone A/ }).click()
   await expect(result).toContainText('20 unserved')
+  await expect(page.getByRole('tabpanel').locator('.routing-util-wrap')).toContainText('100%')
   await expect(model).toHaveAttribute(
     'aria-label',
     /Zone A 0 offline, Zone B 60/,
@@ -425,6 +431,7 @@ try {
   await page.getByRole('button', { name: 'Inspect H2', exact: true }).click()
   await page.getByRole('slider', { name: 'H2 output weight' }).fill('1.5')
   await page.locator('#experiments').screenshot({ path: path.join(output, 'lab-neural.png') })
+  await expect(page.getByRole('tabpanel').locator('.neural-contrib-item')).toHaveCount(4)
   await page.getByRole('button', { name: 'Reset network', exact: true }).click()
   await audit(page, 'Neural network')
   checks.push(
@@ -651,6 +658,7 @@ try {
   await expect(focusBtn).toHaveAttribute('aria-pressed', 'true')
   await expect(animProjects).not.toHaveClass(/is-pinned-gallery/)
   await expect(animated.locator('#stack-story')).toHaveAttribute('data-calm', 'true')
+  await expect(animated.locator('#experiments')).toHaveAttribute('data-calm', 'true')
   await expect(animCreds.locator('.cert-sequence-item')).toHaveCount(9)
   await expect(
     animated.locator('#projects').getByRole('link', { name: /case study/i }).first(),
