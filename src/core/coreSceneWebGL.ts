@@ -29,14 +29,49 @@ export type CoreSceneController = {
   }
 }
 
-const SLAB_W = 2.68
-const SLAB_D = 1.88
-const LAYER_THICKNESS = [0.115, 0.125, 0.125, 0.165] as const
+const CORE_FINISH = {
+  pcbHex: 0x151b23,
+  pcbBgCss: '#131820',
+  titaniumHex: 0xc6d2dd,
+  titaniumRoughness: 0.22,
+  titaniumMetalness: 0.92,
+  bedrockRimHex: 0x8a99a6,
+  ceramicHex: 0x1c222b,
+  darkAnodizedHex: 0x252e38,
+  siliconHex: 0x243140,
+  copperHex: 0xc07a49,
+  keyColor: 0xfcf6ed,
+  keyIntensity: 2.58,
+  fillColor: 0x86bae2,
+  fillIntensity: 1.28,
+  rimColor: 0xe39b43,
+  rimIntensity: 0.92,
+  bounceColor: 0x6f7f8f,
+  bounceIntensity: 0.48,
+  envOverhead: 0xfbf7f0,
+  envFill: 0x84b5dc,
+  envRim: 0xdf9944,
+} as const
+
+const SLAB_W = 2.66
+const SLAB_D = 1.86
+const LAYER_THICKNESS = [0.118, 0.128, 0.128, 0.168] as const
+
+type MatrixSpec = {
+  x: number
+  y: number
+  z: number
+  sx: number
+  sy: number
+  sz: number
+  ry?: number
+}
 
 function createEngravingTexture(
   code: string,
   title: string,
   profileTag: string,
+  bgHex: string,
 ): THREE.CanvasTexture {
   const w = 512
   const h = 384
@@ -45,11 +80,11 @@ function createEngravingTexture(
   c.height = h
   const ctx = c.getContext('2d')!
 
-  ctx.fillStyle = '#111820'
+  ctx.fillStyle = bgHex
   ctx.fillRect(0, 0, w, h)
 
-  // Subtle substrate grid & machined micro-via matrix
-  ctx.strokeStyle = 'rgba(216, 152, 86, 0.085)'
+  // Neutral matte graphite micro-datum grid (eliminates brown cast)
+  ctx.strokeStyle = 'rgba(196, 212, 226, 0.065)'
   ctx.lineWidth = 1
   const step = 32
   for (let x = step; x < w; x += step) {
@@ -65,22 +100,22 @@ function createEngravingTexture(
     ctx.stroke()
   }
 
-  // Micro-via pads along datum intersections
-  ctx.fillStyle = 'rgba(220, 178, 122, 0.2)'
+  // Micro-via pads along datum intersections in cool satin metal
+  ctx.fillStyle = 'rgba(202, 216, 228, 0.22)'
   for (let x = 64; x < w - 32; x += 64) {
     for (let y = 64; y < h - 32; y += 64) {
       ctx.beginPath()
-      ctx.arc(x, y, 1.8, 0, Math.PI * 2)
+      ctx.arc(x, y, 1.7, 0, Math.PI * 2)
       ctx.fill()
     }
   }
 
-  // Precision perimeter etched hairline & corner fiducial marks
-  ctx.strokeStyle = 'rgba(220, 178, 122, 0.34)'
+  // Crisp perimeter alignment hairline & brushed-silver corner reticles
+  ctx.strokeStyle = 'rgba(204, 218, 232, 0.24)'
   ctx.lineWidth = 1.5
   ctx.strokeRect(18, 18, w - 36, h - 36)
 
-  ctx.fillStyle = 'rgba(237, 191, 119, 0.78)'
+  ctx.fillStyle = 'rgba(220, 230, 240, 0.72)'
   for (const [fx, fy] of [
     [28, 28],
     [w - 28, 28],
@@ -91,12 +126,11 @@ function createEngravingTexture(
     ctx.fillRect(fx - 0.75, fy - 4, 1.5, 8)
   }
 
-  // Restrained hardware silkscreen designation
-  ctx.fillStyle = 'rgba(241, 197, 126, 0.9)'
+  ctx.fillStyle = 'rgba(241, 197, 126, 0.92)'
   ctx.font = '700 17px ui-monospace, "Cascadia Mono", Consolas, monospace'
   ctx.fillText(`${code} // ${title}`, 34, 48)
 
-  ctx.fillStyle = 'rgba(182, 200, 212, 0.62)'
+  ctx.fillStyle = 'rgba(186, 204, 218, 0.68)'
   ctx.font = '600 13px ui-monospace, "Cascadia Mono", Consolas, monospace'
   ctx.textAlign = 'right'
   ctx.fillText(profileTag.toUpperCase(), w - 34, 48)
@@ -116,37 +150,38 @@ function createSiliconDieTexture(label: string): THREE.CanvasTexture {
   c.height = s
   const ctx = c.getContext('2d')!
 
-  ctx.fillStyle = '#1b2430'
+  ctx.fillStyle = '#19212c'
   ctx.fillRect(0, 0, s, s)
 
-  // Photolithography core execution tiles (2x3 symmetric compute sub-arrays)
-  const pad = 18
+  const pad = 16
   const cols = 2
   const rows = 3
   const cellW = (s - pad * 2 - (cols - 1) * 8) / cols
-  const cellH = (s - pad * 2 - 22 - (rows - 1) * 7) / rows
+  const cellH = (s - pad * 2 - 24 - (rows - 1) * 7) / rows
 
   for (let r = 0; r < rows; r++) {
     for (let col = 0; col < cols; col++) {
       const x = pad + col * (cellW + 8)
       const y = pad + r * (cellH + 7)
-      ctx.fillStyle = '#253242'
+      ctx.fillStyle = '#24303e'
       ctx.fillRect(x, y, cellW, cellH)
-      ctx.strokeStyle = 'rgba(225, 168, 94, 0.36)'
+      ctx.strokeStyle = 'rgba(196, 214, 232, 0.34)'
       ctx.lineWidth = 1
       ctx.strokeRect(x, y, cellW, cellH)
 
-      // Internal tensor ALU trace striations
-      ctx.fillStyle = 'rgba(162, 196, 224, 0.12)'
-      for (let k = 6; k < cellW - 4; k += 8) {
+      ctx.fillStyle = 'rgba(168, 198, 224, 0.16)'
+      for (let k = 6; k < cellW - 4; k += 7) {
         ctx.fillRect(x + k, y + 5, 2, cellH - 10)
       }
+      // Micro-bump silver dot array inside compute sub-array
+      ctx.fillStyle = 'rgba(230, 196, 138, 0.42)'
+      ctx.fillRect(x + 4, y + cellH - 6, cellW - 8, 1.5)
     }
   }
 
-  ctx.fillStyle = 'rgba(241, 197, 126, 0.88)'
+  ctx.fillStyle = 'rgba(232, 238, 244, 0.88)'
   ctx.font = '700 13px ui-monospace, "Cascadia Mono", Consolas, monospace'
-  ctx.fillText(label.toUpperCase(), pad, s - 12)
+  ctx.fillText(label.toUpperCase(), pad, s - 11)
 
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
@@ -162,8 +197,8 @@ function createSoftShadowTexture(): THREE.CanvasTexture {
   c.height = s
   const ctx = c.getContext('2d')!
   const grad = ctx.createRadialGradient(s / 2, s / 2, 6, s / 2, s / 2, s / 2)
-  grad.addColorStop(0, 'rgba(3, 6, 10, 0.85)')
-  grad.addColorStop(0.55, 'rgba(4, 8, 14, 0.42)')
+  grad.addColorStop(0, 'rgba(3, 6, 10, 0.82)')
+  grad.addColorStop(0.55, 'rgba(4, 8, 14, 0.38)')
   grad.addColorStop(1, 'rgba(4, 8, 14, 0)')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, s, s)
@@ -172,12 +207,15 @@ function createSoftShadowTexture(): THREE.CanvasTexture {
   return tex
 }
 
-function buildStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
+function buildStudioEnvironment(
+  renderer: THREE.WebGLRenderer,
+  spec: typeof CORE_FINISH,
+): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer)
   pmrem.compileEquirectangularShader()
 
   const envScene = new THREE.Scene()
-  envScene.background = new THREE.Color(0x0b1219)
+  envScene.background = new THREE.Color(0x0c1219)
 
   const panelGeo = new THREE.PlaneGeometry(1, 1)
   const softPanels: {
@@ -186,10 +224,14 @@ function buildStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
     scale: [number, number]
     color: number
   }[] = [
-    { pos: [2.2, 5.2, 2.0], rot: [Math.PI / 2.2, 0, -0.3], scale: [7.5, 5.2], color: 0xf7eee0 },
-    { pos: [-5.4, 2.0, 2.5], rot: [0, Math.PI / 2.5, 0], scale: [5.5, 4.2], color: 0x7ba8cb },
-    { pos: [-0.8, 1.9, -5.2], rot: [0.22, 0, 0], scale: [6.8, 2.2], color: 0xdc9e4e },
-    { pos: [0, -4.5, 0], rot: [-Math.PI / 2, 0, 0], scale: [10, 10], color: 0x16222e },
+    // Overhead broad studio softbox for crisp bevel specular streaks
+    { pos: [2.0, 5.1, 2.3], rot: [Math.PI / 2.25, 0, -0.28], scale: [8.2, 5.6], color: spec.envOverhead },
+    // Cool left fill softbox card for clean dark-graphite separation
+    { pos: [-5.2, 2.2, 2.8], rot: [0, Math.PI / 2.5, 0], scale: [6.2, 4.4], color: spec.envFill },
+    // Focused rear silhouette grazing strip
+    { pos: [-0.8, 2.1, -5.2], rot: [0.22, 0, 0], scale: [7.0, 2.4], color: spec.envRim },
+    // Subtle front-lower metallic bevel kicker card
+    { pos: [2.2, -3.2, 3.8], rot: [-Math.PI / 3.2, 0, 0], scale: [6.8, 3.0], color: 0x2c3b4c },
   ]
 
   const mats: THREE.Material[] = []
@@ -203,14 +245,21 @@ function buildStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
     envScene.add(mesh)
   }
 
-  const rt = pmrem.fromScene(envScene, 0.04)
+  const rt = pmrem.fromScene(envScene, 0.035)
   panelGeo.dispose()
   for (const m of mats) m.dispose()
   pmrem.dispose()
   return rt.texture
 }
 
-function createRoundedPlateGeometry(w: number, h: number, d: number, r = 0.08): THREE.ExtrudeGeometry {
+function createRoundedPlateGeometry(
+  w: number,
+  h: number,
+  d: number,
+  r = 0.085,
+  bevelThickness = 0.011,
+  bevelSize = 0.013,
+): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape()
   const hw = w / 2 - r
   const hd = d / 2 - r
@@ -227,14 +276,43 @@ function createRoundedPlateGeometry(w: number, h: number, d: number, r = 0.08): 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: h,
     bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.014,
+    bevelThickness,
+    bevelSize,
     bevelSegments: 2,
-    curveSegments: 8,
+    curveSegments: 6,
   })
   geo.rotateX(-Math.PI / 2)
   geo.translate(0, -h / 2, 0)
   return geo
+}
+
+function createInstancedBoxes(
+  geo: THREE.BufferGeometry,
+  mat: THREE.Material,
+  specs: readonly MatrixSpec[],
+): THREE.InstancedMesh {
+  const mesh = new THREE.InstancedMesh(geo, mat, specs.length)
+  const dummy = new THREE.Object3D()
+  specs.forEach((s, idx) => {
+    dummy.position.set(s.x, s.y, s.z)
+    dummy.rotation.set(0, s.ry ?? 0, 0)
+    dummy.scale.set(s.sx, s.sy, s.sz)
+    dummy.updateMatrix()
+    mesh.setMatrixAt(idx, dummy.matrix)
+  })
+  mesh.instanceMatrix.needsUpdate = true
+  return mesh
+}
+
+function detectSoftwareRenderer(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
+  try {
+    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    if (!ext) return false
+    const ren = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '')
+    return /SwiftShader|llvmpipe|Software|Microsoft Basic/i.test(ren)
+  } catch {
+    return false
+  }
 }
 
 export function mountComputationalCoreWebGL({
@@ -260,16 +338,23 @@ export function mountComputationalCoreWebGL({
   onOrbitDrag: (yawDeg: number, pitchDeg: number) => void
   onContextLost: () => void
 }): CoreSceneController {
+  const finishSpec = CORE_FINISH
+
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
     alpha: true,
     powerPreference: 'high-performance',
   })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2))
+  const glCtx = renderer.getContext()
+  const isSoftwareGpu = detectSoftwareRenderer(glCtx)
+  canvas.dataset.gpuMode = isSoftwareGpu ? 'software' : 'hardware'
+
+  const maxDpr = isSoftwareGpu ? 1 : isMobile ? 1.35 : 1.75
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr))
   renderer.setSize(width, height, false)
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.shadowMap.type = isSoftwareGpu ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -281,7 +366,6 @@ export function mountComputationalCoreWebGL({
     mats: new Set<THREE.Material>(),
     texs: new Set<THREE.Texture>(),
   }
-  // Track per-profile dynamically rebuilt resources separately so profile switches never accumulate GPU objects
   const profileDynamicGeos = new Set<THREE.BufferGeometry>()
   const profileDynamicMats = new Set<THREE.Material>()
   const profileDynamicTexs = new Set<THREE.Texture>()
@@ -300,20 +384,21 @@ export function mountComputationalCoreWebGL({
   }
 
   const scene = new THREE.Scene()
-  const envTex = trackTex(buildStudioEnvironment(renderer))
+  const envTex = trackTex(buildStudioEnvironment(renderer, finishSpec))
   scene.environment = envTex
 
-  const camera = new THREE.PerspectiveCamera(32, Math.max(0.5, width / height), 0.1, 30)
+  const camera = new THREE.PerspectiveCamera(30, Math.max(0.5, width / height), 0.1, 30)
   const lookTarget = new THREE.Vector3(0, 0, 0)
 
-  // Three-point hardware studio lighting + warm rim & horizon separation fill
-  const hemiLight = new THREE.HemisphereLight(0x9fc2db, 0x0a1117, 0.56)
+  // Calibrated industrial studio lighting rig with subtle interior shadow bounce
+  const hemiLight = new THREE.HemisphereLight(0xaac8df, 0x161f29, 0.72)
   scene.add(hemiLight)
 
-  const keyLight = new THREE.DirectionalLight(0xfff4e2, 2.35)
-  keyLight.position.set(2.9, 5.2, 3.3)
+  const keyLight = new THREE.DirectionalLight(finishSpec.keyColor, finishSpec.keyIntensity)
+  keyLight.position.set(2.9, 5.2, 3.4)
   keyLight.castShadow = true
-  keyLight.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024)
+  const shadowDim = isMobile || isSoftwareGpu ? 512 : 1024
+  keyLight.shadow.mapSize.set(shadowDim, shadowDim)
   keyLight.shadow.camera.near = 1.2
   keyLight.shadow.camera.far = 12.5
   keyLight.shadow.camera.left = -2.35
@@ -321,106 +406,117 @@ export function mountComputationalCoreWebGL({
   keyLight.shadow.camera.top = 2.35
   keyLight.shadow.camera.bottom = -2.35
   keyLight.shadow.bias = -0.0005
-  keyLight.shadow.normalBias = 0.016
+  keyLight.shadow.normalBias = 0.015
   scene.add(keyLight)
 
-  const fillLight = new THREE.DirectionalLight(0x88b8de, 1.15)
-  fillLight.position.set(-3.2, 0.55, 3.8)
+  const fillLight = new THREE.DirectionalLight(finishSpec.fillColor, finishSpec.fillIntensity)
+  fillLight.position.set(-3.3, 0.75, 3.9)
   scene.add(fillLight)
 
-  const lowerBounceLight = new THREE.DirectionalLight(0xe5a254, 0.56)
-  lowerBounceLight.position.set(2.5, -0.35, 3.2)
+  const lowerBounceLight = new THREE.DirectionalLight(
+    finishSpec.bounceColor,
+    finishSpec.bounceIntensity,
+  )
+  lowerBounceLight.position.set(2.4, -0.45, 3.2)
   scene.add(lowerBounceLight)
 
-  const rimLight = new THREE.DirectionalLight(0xe5a254, 1.1)
+  const rimLight = new THREE.DirectionalLight(finishSpec.rimColor, finishSpec.rimIntensity)
   rimLight.position.set(-0.9, 2.2, -3.9)
   scene.add(rimLight)
 
-  // Precision Semiconductor Core calibrated PBR materials
+  // Calibrated PBR Material Palette
   const matPcb = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x141c24,
-      roughness: 0.74,
-      metalness: 0.09,
-      envMapIntensity: 0.72,
+      color: finishSpec.pcbHex,
+      roughness: 0.72,
+      metalness: 0.1,
+      envMapIntensity: 0.75,
     }),
   )
   const matCeramic = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x1e252d,
-      roughness: 0.54,
+      color: finishSpec.ceramicHex,
+      roughness: 0.52,
       metalness: 0.16,
-      envMapIntensity: 0.9,
+      envMapIntensity: 0.92,
     }),
   )
   const matTitanium = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x93a3af,
-      roughness: 0.27,
+      color: finishSpec.titaniumHex,
+      roughness: finishSpec.titaniumRoughness,
+      metalness: finishSpec.titaniumMetalness,
+      envMapIntensity: 1.38,
+    }),
+  )
+  const matBedrockRim = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: finishSpec.bedrockRimHex,
+      roughness: 0.28,
       metalness: 0.88,
-      envMapIntensity: 1.2,
+      envMapIntensity: 1.28,
     }),
   )
   const matDarkAnodized = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x26313c,
+      color: finishSpec.darkAnodizedHex,
       roughness: 0.34,
       metalness: 0.78,
-      envMapIntensity: 1.04,
+      envMapIntensity: 1.12,
     }),
   )
   const matSilicon = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x222d3a,
-      roughness: 0.15,
-      metalness: 0.45,
-      envMapIntensity: 1.55,
+      color: finishSpec.siliconHex,
+      roughness: 0.11,
+      metalness: 0.56,
+      envMapIntensity: 1.75,
     }),
   )
   const matCopper = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xd08346,
-      roughness: 0.24,
+      color: finishSpec.copperHex,
+      roughness: 0.25,
       metalness: 0.9,
-      envMapIntensity: 1.22,
+      envMapIntensity: 1.24,
     }),
   )
   const matAmberActive = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0xf4c47a,
       emissive: 0xe39434,
-      emissiveIntensity: 1.1,
-      roughness: 0.24,
-      metalness: 0.55,
+      emissiveIntensity: 1.15,
+      roughness: 0.22,
+      metalness: 0.52,
     }),
   )
   const matTraceIdle = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xc27b42,
-      emissive: 0x704114,
-      emissiveIntensity: 0.08,
+      color: finishSpec.copperHex,
+      emissive: 0x623a12,
+      emissiveIntensity: 0.06,
       roughness: 0.28,
       metalness: 0.88,
     }),
   )
   const matDimmedDie = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x1d242b,
+      color: 0x1c222a,
       roughness: 0.65,
       metalness: 0.16,
-      envMapIntensity: 0.4,
+      envMapIntensity: 0.42,
     }),
   )
 
   const unitBox = trackGeo(new THREE.BoxGeometry(1, 1, 1))
-  const unitCyl = trackGeo(new THREE.CylinderGeometry(1, 1, 1, 14))
-  const unitSphere = trackGeo(new THREE.SphereGeometry(1, 14, 14))
+  const unitCyl = trackGeo(new THREE.CylinderGeometry(1, 1, 1, 12))
+  const unitSphere = trackGeo(new THREE.SphereGeometry(1, 12, 12))
   const aoTex = trackTex(createSoftShadowTexture())
   const aoMat = trackMat(
     new THREE.MeshBasicMaterial({
       map: aoTex,
       transparent: true,
-      opacity: 0.56,
+      opacity: 0.54,
       depthWrite: false,
     }),
   )
@@ -435,33 +531,31 @@ export function mountComputationalCoreWebGL({
   const coreRoot = new THREE.Group()
   scene.add(coreRoot)
 
-  // Rear precision cantilevered guide rails + central optical spine (clear of Z slide travel, zero intersection!)
+  // Batched twin rear guide rails (1 instanced draw call instead of 2)
   const rearRailAnchors: [number, number][] = [
     [-1.02, -1.04],
     [1.02, -1.04],
   ]
-  const rearRails: THREE.Mesh[] = []
-  for (const [rx, rz] of rearRailAnchors) {
-    const rail = new THREE.Mesh(unitCyl, matTitanium)
-    rail.position.set(rx, 0, rz)
-    rail.castShadow = true
-    coreRoot.add(rail)
-    rearRails.push(rail)
-  }
+  const rearRailsMesh = new THREE.InstancedMesh(unitCyl, matTitanium, 2)
+  rearRailsMesh.castShadow = true
+  coreRoot.add(rearRailsMesh)
 
-  // Central rear interconnect waveguide column & active trace beam
+  // Batched cantilevered slide arms (1 instanced draw call across all 8 arms)
+  const slideArmsMesh = new THREE.InstancedMesh(unitBox, matTitanium, 8)
+  coreRoot.add(slideArmsMesh)
+
+  // Central rear optical spine & waveguide trace beam
   const spineConduit = new THREE.Mesh(unitBox, matDarkAnodized)
   spineConduit.position.set(0, 0, -1.03)
   spineConduit.castShadow = true
   coreRoot.add(spineConduit)
 
   const traceBeam = new THREE.Mesh(unitBox, matAmberActive)
-  traceBeam.position.set(0, 0, -1.005)
+  traceBeam.position.set(0, 0, -1.004)
   traceBeam.visible = false
   coreRoot.add(traceBeam)
 
-  // Internal high-speed copper vertical data pins visible between strata when exploding
-  const verticalCopperBuses: THREE.Mesh[] = []
+  // Batched internal vertical copper pins (1 instanced draw call instead of 6)
   const verticalBusPositions: [number, number][] = [
     [-0.48, 0.14],
     [-0.16, 0.14],
@@ -470,19 +564,18 @@ export function mountComputationalCoreWebGL({
     [-0.32, -0.22],
     [0.32, -0.22],
   ]
-  for (const [vx, vz] of verticalBusPositions) {
-    const bMesh = new THREE.Mesh(unitCyl, matTraceIdle)
-    bMesh.position.set(vx, 0, vz)
-    bMesh.scale.set(0.014, 1, 0.014)
-    coreRoot.add(bMesh)
-    verticalCopperBuses.push(bMesh)
-  }
+  const verticalPinsMesh = new THREE.InstancedMesh(
+    unitCyl,
+    matTraceIdle,
+    verticalBusPositions.length,
+  )
+  coreRoot.add(verticalPinsMesh)
 
-  // Request-trace telemetry pulse capsules along vertical bus lanes and rear spine
+  // Request-trace telemetry pulse capsules (batched? small 4-node pool stays cheap)
   const tracePulses: THREE.Mesh[] = []
   for (let t = 0; t < 4; t++) {
     const pulse = new THREE.Mesh(unitSphere, matAmberActive)
-    pulse.scale.setScalar(0.034)
+    pulse.scale.setScalar(0.032)
     pulse.visible = false
     coreRoot.add(pulse)
     tracePulses.push(pulse)
@@ -494,7 +587,6 @@ export function mountComputationalCoreWebGL({
   const dynamicContentGroups: THREE.Group[] = []
   const moduleHighlightMeshes = new Map<string, THREE.Mesh[]>()
   const layerActivePathMats: THREE.MeshStandardMaterial[] = []
-  const layerSlideArms: [THREE.Mesh, THREE.Mesh][] = []
   const clickTargets: THREE.Object3D[] = []
 
   const layerTitles: readonly [string, string][] = [
@@ -504,88 +596,86 @@ export function mountComputationalCoreWebGL({
     ['04', 'BEDROCK CHASSIS'],
   ]
 
+  const plateGeoCache = new Map<string, THREE.ExtrudeGeometry>()
+  const getCachedPlateGeo = (
+    w: number,
+    h: number,
+    d: number,
+    r: number,
+    bt: number,
+    bs: number,
+  ): THREE.ExtrudeGeometry => {
+    const key = `${w.toFixed(3)}:${h.toFixed(3)}:${d.toFixed(3)}`
+    let geo = plateGeoCache.get(key)
+    if (!geo) {
+      geo = trackGeo(createRoundedPlateGeometry(w, h, d, r, bt, bs))
+      plateGeoCache.set(key, geo)
+    }
+    return geo
+  }
+
   for (let i = 0; i < 4; i++) {
     const g = new THREE.Group()
     const h = LAYER_THICKNESS[i]
-    const slabGeo = trackGeo(createRoundedPlateGeometry(SLAB_W, h, SLAB_D, 0.09))
-    const slabMesh = new THREE.Mesh(slabGeo, i === 3 ? matDarkAnodized : matPcb)
-    slabMesh.castShadow = true
-    slabMesh.receiveShadow = true
-    slabMesh.userData = { layerIndex: i }
-    g.add(slabMesh)
-    clickTargets.push(slabMesh)
 
-    // Brushed titanium bezel perimeter collar
-    const frontRim = new THREE.Mesh(unitBox, matTitanium)
-    frontRim.scale.set(SLAB_W - 0.14, h * 0.72, 0.026)
-    frontRim.position.set(0, 0, SLAB_D / 2 + 0.008)
-    g.add(frontRim)
+    // Continuous 360-degree brushed titanium machined carrier rim (shared across identical thicknesses)
+    const rimGeo = getCachedPlateGeo(SLAB_W + 0.036, h * 0.54, SLAB_D + 0.036, 0.098, 0.011, 0.013)
+    const rimMesh = new THREE.Mesh(rimGeo, i === 3 ? matBedrockRim : matTitanium)
+    rimMesh.position.y = -h * 0.14
+    rimMesh.castShadow = true
+    rimMesh.receiveShadow = true
+    rimMesh.userData = { layerIndex: i }
+    g.add(rimMesh)
+    clickTargets.push(rimMesh)
 
-    const backRim = new THREE.Mesh(unitBox, matTitanium)
-    backRim.scale.set(SLAB_W - 0.14, h * 0.72, 0.026)
-    backRim.position.set(0, 0, -SLAB_D / 2 - 0.008)
-    g.add(backRim)
+    // Upper matte graphite core deck recessed inside metallic perimeter lip
+    const deckGeo = getCachedPlateGeo(SLAB_W - 0.056, h * 0.42, SLAB_D - 0.056, 0.078, 0.009, 0.01)
+    const deckMesh = new THREE.Mesh(deckGeo, matPcb)
+    deckMesh.position.y = h * 0.18
+    deckMesh.castShadow = true
+    deckMesh.receiveShadow = true
+    deckMesh.userData = { layerIndex: i }
+    g.add(deckMesh)
+    clickTargets.push(deckMesh)
 
-    const sideBarL = new THREE.Mesh(unitBox, matDarkAnodized)
-    sideBarL.scale.set(0.026, h * 0.88, SLAB_D - 0.14)
-    sideBarL.position.set(-SLAB_W / 2 - 0.008, 0, 0)
-    g.add(sideBarL)
-
-    const sideBarR = new THREE.Mesh(unitBox, matDarkAnodized)
-    sideBarR.scale.set(0.026, h * 0.88, SLAB_D - 0.14)
-    sideBarR.position.set(SLAB_W / 2 + 0.008, 0, 0)
-    g.add(sideBarR)
-
-    // Cantilevered titanium telescoping slide arms connecting rear board rim cleanly to rear guide rails
-    const armL = new THREE.Mesh(unitBox, matTitanium)
-    armL.position.set(-1.02, 0, -SLAB_D / 2 - 0.04)
-    armL.scale.set(0.036, h * 0.65, 0.09)
-    g.add(armL)
-
-    const armR = new THREE.Mesh(unitBox, matTitanium)
-    armR.position.set(1.02, 0, -SLAB_D / 2 - 0.04)
-    armR.scale.set(0.036, h * 0.65, 0.09)
-    g.add(armR)
-    layerSlideArms.push([armL, armR])
-
-    // Top silkscreen plate surface
+    // Top calibrated silkscreen datum surface flush above graphite deck
     const plateMat = trackMat(
       new THREE.MeshStandardMaterial({
         roughness: 0.72,
-        metalness: 0.1,
-        envMapIntensity: 0.75,
+        metalness: 0.08,
+        envMapIntensity: 0.72,
       }),
     )
     const platePlane = new THREE.Mesh(aoPlane, plateMat)
     platePlane.rotation.x = -Math.PI / 2
-    platePlane.scale.set(SLAB_W - 0.08, SLAB_D - 0.08, 1)
-    platePlane.position.y = h / 2 + 0.013
+    platePlane.scale.set(SLAB_W - 0.1, SLAB_D - 0.1, 1)
+    platePlane.position.y = h * 0.39 + 0.011
     platePlane.receiveShadow = true
     platePlane.userData = { layerIndex: i }
     g.add(platePlane)
     topEngravingPlanes.push(platePlane)
     clickTargets.push(platePlane)
 
-    // Inter-layer soft AO contact disc
+    // Inter-layer soft AO disc
     const subAo = new THREE.Mesh(aoPlane, aoMat)
     subAo.rotation.x = -Math.PI / 2
-    subAo.scale.set(SLAB_W * 1.08, SLAB_D * 1.1, 1)
-    subAo.position.y = -h / 2 - 0.014
+    subAo.scale.set(SLAB_W * 1.06, SLAB_D * 1.08, 1)
+    subAo.position.y = -h * 0.42 - 0.015
     g.add(subAo)
 
-    // Recessed amber front-rim focus bar
+    // Restrained precision amber focus slot integrated on front metallic rim
     const statusMat = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xe7a752,
+        color: 0xe6aa58,
         emissive: 0xe39434,
         emissiveIntensity: 0.0,
-        roughness: 0.3,
-        metalness: 0.6,
+        roughness: 0.28,
+        metalness: 0.56,
       }),
     )
     const statusStrip = new THREE.Mesh(unitBox, statusMat)
-    statusStrip.scale.set(SLAB_W * 0.56, 0.02, 0.026)
-    statusStrip.position.set(0, 0.002, SLAB_D / 2 + 0.022)
+    statusStrip.scale.set(SLAB_W * 0.44, 0.015, 0.022)
+    statusStrip.position.set(0, -h * 0.14, (SLAB_D + 0.036) / 2 + 0.008)
     g.add(statusStrip)
     layerOutlineMats.push(statusMat)
 
@@ -593,7 +683,7 @@ export function mountComputationalCoreWebGL({
     layerActivePathMats.push(activeMat)
 
     const dyn = new THREE.Group()
-    dyn.position.y = h / 2 + 0.014
+    dyn.position.y = h * 0.39 + 0.012
     g.add(dyn)
     dynamicContentGroups.push(dyn)
 
@@ -602,6 +692,7 @@ export function mountComputationalCoreWebGL({
   }
 
   let currentBuiltProfile: StackProfileId | null = null
+  const staticClickCount = clickTargets.length // 12 static hit surfaces (3 * 4 layers)
 
   function addComponentBox(
     parent: THREE.Group,
@@ -634,23 +725,26 @@ export function mountComputationalCoreWebGL({
     return m
   }
 
-  function addCopperTracePath(
-    parent: THREE.Group,
+  function pushTraceSegments(
+    targetList: MatrixSpec[],
     pts: [number, number][],
     y: number,
     widthTrace: number,
-    mat: THREE.Material,
   ) {
     for (let k = 0; k < pts.length - 1; k++) {
       const [x1, z1] = pts[k]
       const [x2, z2] = pts[k + 1]
       const len = Math.hypot(x2 - x1, z2 - z1)
       if (len < 0.005) continue
-      const bar = new THREE.Mesh(unitBox, mat)
-      bar.position.set((x1 + x2) / 2, y, (z1 + z2) / 2)
-      bar.scale.set(len, 0.008, widthTrace)
-      bar.rotation.y = -Math.atan2(z2 - z1, x2 - x1)
-      parent.add(bar)
+      targetList.push({
+        x: (x1 + x2) / 2,
+        y,
+        z: (z1 + z2) / 2,
+        sx: len,
+        sy: 0.008,
+        sz: widthTrace,
+        ry: -Math.atan2(z2 - z1, x2 - x1),
+      })
     }
   }
 
@@ -669,7 +763,7 @@ export function mountComputationalCoreWebGL({
     renderer.shadowMap.needsUpdate = true
     moduleHighlightMeshes.clear()
     clearProfileDynamicResources()
-    clickTargets.length = 8
+    clickTargets.length = staticClickCount
 
     for (let i = 0; i < 4; i++) {
       const dyn = dynamicContentGroups[i]
@@ -682,15 +776,19 @@ export function mountComputationalCoreWebGL({
         disposables.texs.delete(oldTex)
         oldTex.dispose()
       }
-      const nextTex = trackTex(createEngravingTexture(code, title, profileId))
+      const nextTex = trackTex(
+        createEngravingTexture(code, title, profileId, finishSpec.pcbBgCss),
+      )
       engMat.map = nextTex
       engMat.needsUpdate = true
 
       const activeBus = layerActivePathMats[i]
+      const staticCopperRects: MatrixSpec[] = []
+      const activeCopperRects: MatrixSpec[] = []
 
       if (i === 0) {
         // ============================================================
-        // STRATUM 01: SILICON COMPUTE PACKAGE (THE MODELS)
+        // STRATUM 01: SILICON CORE (COMPUTE PACKAGE + COPPER RDL)
         // ============================================================
         const isAws = profileId === 'aws'
         const modIds =
@@ -704,31 +802,36 @@ export function mountComputationalCoreWebGL({
                   ? ['die-probe', 'die-sg']
                   : ['die-nlp', 'die-vision']
 
-        // Ceramic interposer carrier substrate
+        // Brushed titanium trim collar around dark ceramic interposer
         addComponentBox(dyn, {
           x: 0,
           y: 0,
           z: 0.04,
-          w: isAws ? 1.56 : 1.74,
-          h: 0.028,
-          d: 1.06,
+          w: isAws ? 1.62 : 1.78,
+          h: 0.014,
+          d: 1.1,
+          mat: matDarkAnodized,
+          layerIndex: 0,
+          castShadow: false,
+        })
+        addComponentBox(dyn, {
+          x: 0,
+          y: 0.014,
+          z: 0.04,
+          w: isAws ? 1.54 : 1.7,
+          h: 0.018,
+          d: 1.02,
           mat: matCeramic,
           layerIndex: 0,
         })
 
-        const ao = new THREE.Mesh(aoPlane, aoMat)
-        ao.rotation.x = -Math.PI / 2
-        ao.scale.set(1.88, 1.2, 1)
-        ao.position.set(0, 0.002, 0.04)
-        dyn.add(ao)
-
         if (isAws) {
           addComponentBox(dyn, {
             x: -0.34,
-            y: 0.028,
+            y: 0.032,
             z: 0.04,
             w: 0.56,
-            h: 0.036,
+            h: 0.034,
             d: 0.62,
             mat: matDimmedDie,
             layerIndex: 0,
@@ -736,21 +839,20 @@ export function mountComputationalCoreWebGL({
           })
           addComponentBox(dyn, {
             x: 0.36,
-            y: 0.028,
+            y: 0.032,
             z: 0.04,
             w: 0.56,
-            h: 0.036,
+            h: 0.034,
             d: 0.62,
             mat: matDarkAnodized,
             layerIndex: 0,
             moduleId: modIds[1],
           })
-          addCopperTracePath(dyn, [[-0.06, 0.04], [0.08, 0.04]], 0.036, 0.028, activeBus)
+          pushTraceSegments(activeCopperRects, [[-0.06, 0.04], [0.08, 0.04]], 0.038, 0.024)
         } else {
-          // Dual chamfered exposed silicon chiplets cleanly resting flush (+0.012 bevel clearance) on carrier
           const dieHeight = 0.042
-          const leftW = profileId === 'mortgage' ? 0.66 : 0.6
-          const rightW = profileId === 'civic' ? 0.56 : 0.6
+          const leftW = profileId === 'mortgage' ? 0.64 : 0.58
+          const rightW = profileId === 'civic' ? 0.55 : 0.58
           const leftLabel =
             profileId === 'civic'
               ? 'TF-IDF // 10K'
@@ -768,100 +870,85 @@ export function mountComputationalCoreWebGL({
                   ? 'PYTORCH // LSTM'
                   : 'VISION // TENSOR'
 
-          const chipY = 0.028 + dieHeight / 2 + 0.012
+          const chipY = 0.032 + dieHeight / 2 + 0.011
 
-          const chipGeoL = createRoundedPlateGeometry(leftW, dieHeight, 0.66, 0.04)
-          profileDynamicGeos.add(chipGeoL)
-          const chipL = new THREE.Mesh(chipGeoL, matSilicon)
-          chipL.position.set(-0.39, chipY, 0.04)
-          chipL.castShadow = true
-          chipL.receiveShadow = true
-          chipL.userData = { layerIndex: 0, moduleId: modIds[0] }
-          dyn.add(chipL)
-          clickTargets.push(chipL)
+          for (const [cx, cw, lbl, mId] of [
+            [-0.39, leftW, leftLabel, modIds[0]],
+            [0.39, rightW, rightLabel, modIds[1]],
+          ] as const) {
+            const chipGeo = createRoundedPlateGeometry(cw, dieHeight, 0.66, 0.038, 0.01, 0.012)
+            profileDynamicGeos.add(chipGeo)
+            const chip = new THREE.Mesh(chipGeo, matSilicon)
+            chip.position.set(cx, chipY, 0.04)
+            chip.castShadow = true
+            chip.receiveShadow = true
+            chip.userData = { layerIndex: 0, moduleId: mId }
+            dyn.add(chip)
+            clickTargets.push(chip)
 
-          const dieTexL = createSiliconDieTexture(leftLabel)
-          profileDynamicTexs.add(dieTexL)
-          const dieFaceMatL = new THREE.MeshStandardMaterial({
-            map: dieTexL,
-            roughness: 0.16,
-            metalness: 0.42,
-            envMapIntensity: 1.5,
-          })
-          profileDynamicMats.add(dieFaceMatL)
-          const dieFaceL = new THREE.Mesh(aoPlane, dieFaceMatL)
-          dieFaceL.rotation.x = -Math.PI / 2
-          dieFaceL.scale.set(leftW - 0.06, 0.6, 1)
-          dieFaceL.position.set(-0.39, 0.028 + dieHeight + 0.025, 0.04)
-          dieFaceL.userData = { layerIndex: 0, moduleId: modIds[0] }
-          dyn.add(dieFaceL)
-          clickTargets.push(dieFaceL)
-          moduleHighlightMeshes.set(modIds[0], [chipL, dieFaceL])
+            const dieTex = createSiliconDieTexture(lbl)
+            profileDynamicTexs.add(dieTex)
+            const dieFaceMat = new THREE.MeshStandardMaterial({
+              map: dieTex,
+              roughness: 0.14,
+              metalness: 0.48,
+              envMapIntensity: 1.65,
+            })
+            profileDynamicMats.add(dieFaceMat)
+            const dieFace = new THREE.Mesh(aoPlane, dieFaceMat)
+            dieFace.rotation.x = -Math.PI / 2
+            dieFace.scale.set(cw - 0.05, 0.6, 1)
+            dieFace.position.set(cx, 0.032 + dieHeight + 0.023, 0.04)
+            dieFace.userData = { layerIndex: 0, moduleId: mId }
+            dyn.add(dieFace)
+            clickTargets.push(dieFace)
+            moduleHighlightMeshes.set(mId, [chip, dieFace])
+          }
 
-          const chipGeoR = createRoundedPlateGeometry(rightW, dieHeight, 0.66, 0.04)
-          profileDynamicGeos.add(chipGeoR)
-          const chipR = new THREE.Mesh(chipGeoR, matSilicon)
-          chipR.position.set(0.39, chipY, 0.04)
-          chipR.castShadow = true
-          chipR.receiveShadow = true
-          chipR.userData = { layerIndex: 0, moduleId: modIds[1] }
-          dyn.add(chipR)
-          clickTargets.push(chipR)
-
-          const dieTexR = createSiliconDieTexture(rightLabel)
-          profileDynamicTexs.add(dieTexR)
-          const dieFaceMatR = new THREE.MeshStandardMaterial({
-            map: dieTexR,
-            roughness: 0.16,
-            metalness: 0.42,
-            envMapIntensity: 1.5,
-          })
-          profileDynamicMats.add(dieFaceMatR)
-          const dieFaceR = new THREE.Mesh(aoPlane, dieFaceMatR)
-          dieFaceR.rotation.x = -Math.PI / 2
-          dieFaceR.scale.set(rightW - 0.06, 0.6, 1)
-          dieFaceR.position.set(0.39, 0.028 + dieHeight + 0.025, 0.04)
-          dieFaceR.userData = { layerIndex: 0, moduleId: modIds[1] }
-          dyn.add(dieFaceR)
-          clickTargets.push(dieFaceR)
-          moduleHighlightMeshes.set(modIds[1], [chipR, dieFaceR])
-
-          // Copper interconnect bridge paths between left and right dies
+          // Fine copper interconnect die-to-die micro-bridge
           for (let b = -2; b <= 2; b++) {
-            addCopperTracePath(
-              dyn,
+            const target = b === 0 ? activeCopperRects : staticCopperRects
+            pushTraceSegments(
+              target,
               [
                 [-0.08, 0.04 + b * 0.08],
                 [0.08, 0.04 + b * 0.08],
               ],
-              0.034,
-              0.015,
-              b === 0 ? activeBus : matCopper,
+              0.038,
+              0.013,
             )
           }
         }
 
-        // Instanced fine copper/gold bond pads around the ceramic interposer perimeter (exact count = 22)
-        const padPositions: [number, number][] = []
-        for (let k = -5; k <= 5; k++) {
-          padPositions.push([k * 0.145, -0.56], [k * 0.145, 0.64])
+        // Batched perimeter copper bond pads (28 fine-pitch pins = 1 instanced draw call)
+        const padSpecs: MatrixSpec[] = []
+        for (let k = -6; k <= 6; k++) {
+          padSpecs.push(
+            { x: k * 0.135, y: 0.012, z: -0.58, sx: 0.044, sy: 0.012, sz: 0.068 },
+            { x: k * 0.135, y: 0.012, z: 0.66, sx: 0.044, sy: 0.012, sz: 0.068 },
+          )
         }
-        const padMesh = new THREE.InstancedMesh(unitBox, matCopper, padPositions.length)
-        const dummy = new THREE.Object3D()
-        padPositions.forEach(([px, pz], idx) => {
-          dummy.position.set(px, 0.012, pz)
-          dummy.scale.set(0.052, 0.012, 0.072)
-          dummy.updateMatrix()
-          padMesh.setMatrixAt(idx, dummy.matrix)
-        })
-        padMesh.instanceMatrix.needsUpdate = true
-        dyn.add(padMesh)
+        padSpecs.push(
+          { x: -0.94, y: 0.012, z: -0.14, sx: 0.068, sy: 0.012, sz: 0.044 },
+          { x: 0.94, y: 0.012, z: 0.22, sx: 0.068, sy: 0.012, sz: 0.044 },
+        )
+        dyn.add(createInstancedBoxes(unitBox, matCopper, padSpecs))
 
-        addCopperTracePath(dyn, [[-0.72, 0.04], [-1.04, 0.04], [-1.04, 0.52]], 0.008, 0.022, activeBus)
-        addCopperTracePath(dyn, [[0.72, 0.04], [1.04, 0.04], [1.04, -0.44]], 0.008, 0.022, matCopper)
+        pushTraceSegments(
+          activeCopperRects,
+          [[-0.74, 0.04], [-1.04, 0.04], [-1.04, 0.52]],
+          0.009,
+          0.02,
+        )
+        pushTraceSegments(
+          staticCopperRects,
+          [[0.74, 0.04], [1.04, 0.04], [1.04, -0.44]],
+          0.009,
+          0.02,
+        )
       } else if (i === 1) {
         // ============================================================
-        // STRATUM 02: APPLICATION ENGINE (MACHINED SERVICE MODULES)
+        // STRATUM 02: ENGINE MODULE (MILLED SERVICE HOUSINGS + IPC)
         // ============================================================
         const modIds =
           profileId === 'civic'
@@ -876,7 +963,7 @@ export function mountComputationalCoreWebGL({
 
         const modW = 0.86
         const modD = 0.94
-        const modH = 0.084
+        const modH = 0.086
 
         addComponentBox(dyn, {
           x: -0.58,
@@ -901,6 +988,16 @@ export function mountComputationalCoreWebGL({
           moduleId: modIds[0],
         })
 
+        // Corner precision fasteners + central datum bar on left milled controller (1 instanced call)
+        const screwSpecs: MatrixSpec[] = [
+          [-0.93, -0.35],
+          [-0.23, -0.35],
+          [-0.93, 0.43],
+          [-0.23, 0.43],
+        ].map(([sx, sz]) => ({ x: sx, y: modH * 1.07, z: sz, sx: 0.022, sy: 0.01, sz: 0.022 }))
+        screwSpecs.push({ x: -0.58, y: modH * 1.07, z: 0.04, sx: 0.42, sy: 0.01, sz: 0.026 })
+        dyn.add(createInstancedBoxes(unitBox, matDarkAnodized, screwSpecs))
+
         addComponentBox(dyn, {
           x: 0.58,
           y: 0,
@@ -913,32 +1010,39 @@ export function mountComputationalCoreWebGL({
           moduleId: modIds[1],
         })
 
-        const ribInst = new THREE.InstancedMesh(unitBox, matTitanium, 5)
-        const dummy = new THREE.Object3D()
-        for (let r = 0; r < 5; r++) {
-          dummy.position.set(0.58, modH * 0.84, -0.26 + r * 0.15)
-          dummy.scale.set(modW - 0.14, 0.02, 0.055)
-          dummy.updateMatrix()
-          ribInst.setMatrixAt(r, dummy.matrix)
+        const ribSpecs: MatrixSpec[] = []
+        for (let r = 0; r < 6; r++) {
+          ribSpecs.push({
+            x: 0.58,
+            y: modH * 0.84,
+            z: -0.29 + r * 0.13,
+            sx: modW - 0.14,
+            sy: 0.022,
+            sz: 0.048,
+          })
         }
-        ribInst.instanceMatrix.needsUpdate = true
-        dyn.add(ribInst)
+        dyn.add(createInstancedBoxes(unitBox, matTitanium, ribSpecs))
 
-        const ioInst = new THREE.InstancedMesh(unitBox, matCopper, 6)
-        for (let k = 0; k < 6; k++) {
-          dummy.position.set(-0.85 + k * 0.34, 0.026, 0.72)
-          dummy.scale.set(0.14, 0.036, 0.09)
-          dummy.updateMatrix()
-          ioInst.setMatrixAt(k, dummy.matrix)
+        // Front copper I/O header contacts (8 fine-pitch fingers)
+        const ioSpecs: MatrixSpec[] = []
+        for (let k = 0; k < 8; k++) {
+          ioSpecs.push({
+            x: -0.88 + k * 0.25,
+            y: 0.024,
+            z: 0.72,
+            sx: 0.11,
+            sy: 0.032,
+            sz: 0.082,
+          })
         }
-        ioInst.instanceMatrix.needsUpdate = true
-        dyn.add(ioInst)
+        dyn.add(createInstancedBoxes(unitBox, matCopper, ioSpecs))
 
-        addCopperTracePath(dyn, [[-0.14, -0.08], [0.14, -0.08]], 0.01, 0.032, activeBus)
-        addCopperTracePath(dyn, [[-0.14, 0.14], [0.14, 0.14]], 0.01, 0.024, activeBus)
+        pushTraceSegments(activeCopperRects, [[-0.14, -0.06], [0.14, -0.06]], 0.012, 0.03)
+        pushTraceSegments(activeCopperRects, [[-0.14, 0.14], [0.14, 0.14]], 0.012, 0.024)
+        pushTraceSegments(staticCopperRects, [[-0.86, 0.58], [0.86, 0.58]], 0.01, 0.02)
       } else if (i === 2) {
         // ============================================================
-        // STRATUM 03: MEMORY & STATE (LAYERED BANKS OR STREAM BUFFER)
+        // STRATUM 03: MEMORY ARRAY (MULTI-TIER STACKS / VOLATILE SRAM)
         // ============================================================
         const isEphemeral = profileId === 'asl'
         const modIds =
@@ -959,16 +1063,18 @@ export function mountComputationalCoreWebGL({
               y: 0,
               z: 0.06,
               w: 0.28,
-              h: 0.034,
+              h: 0.032,
               d: 0.86,
               mat: b % 2 === 0 ? matCeramic : matTitanium,
               layerIndex: 2,
               moduleId: modIds[b < 2 ? 0 : 1],
             })
           }
-          addCopperTracePath(dyn, [[-0.88, 0.56], [0.88, 0.56]], 0.012, 0.03, activeBus)
+          pushTraceSegments(activeCopperRects, [[-0.88, 0.56], [0.88, 0.56]], 0.012, 0.028)
         } else {
+          // 3-tier stepped memory towers (graphite base + silver inter-die shim + silicon top cap)
           const bankXs = [-0.74, -0.25, 0.25, 0.74]
+          const shimSpecs: MatrixSpec[] = []
           bankXs.forEach((bx, bIdx) => {
             const mod = modIds[bIdx < 2 ? 0 : 1]
             addComponentBox(dyn, {
@@ -976,15 +1082,23 @@ export function mountComputationalCoreWebGL({
               y: 0,
               z: 0.04,
               w: 0.36,
-              h: 0.052,
+              h: 0.044,
               d: 0.96,
               mat: matDarkAnodized,
               layerIndex: 2,
               moduleId: mod,
             })
+            shimSpecs.push({
+              x: bx,
+              y: 0.049,
+              z: 0.04,
+              sx: 0.34,
+              sy: 0.011,
+              sz: 0.92,
+            })
             addComponentBox(dyn, {
               x: bx,
-              y: 0.052,
+              y: 0.055,
               z: 0.04,
               w: 0.3,
               h: 0.032,
@@ -994,11 +1108,16 @@ export function mountComputationalCoreWebGL({
               moduleId: mod,
             })
           })
-          addCopperTracePath(dyn, [[-0.95, 0.6], [0.95, 0.6]], 0.012, 0.032, activeBus)
+          dyn.add(createInstancedBoxes(unitBox, matTitanium, shimSpecs))
+
+          pushTraceSegments(activeCopperRects, [[-0.95, 0.6], [0.95, 0.6]], 0.012, 0.028)
+          for (const bx of bankXs) {
+            pushTraceSegments(staticCopperRects, [[bx, 0.6], [bx, 0.52]], 0.012, 0.018)
+          }
         }
       } else {
         // ============================================================
-        // STRATUM 04: BEDROCK CHASSIS (DUAL-ZONE ROUTING + HEAT SPREADER)
+        // STRATUM 04: BEDROCK CHASSIS (ISOLATED ZONES + COOLING FINS)
         // ============================================================
         const modIds =
           profileId === 'civic'
@@ -1034,32 +1153,51 @@ export function mountComputationalCoreWebGL({
           moduleId: modIds[1],
         })
 
+        // Central security-group structural divide rail
         addComponentBox(dyn, {
           x: 0,
           y: 0,
           z: 0.04,
-          w: 0.075,
+          w: 0.078,
           h: 0.072,
           d: 1.04,
           mat: matTitanium,
           layerIndex: 3,
         })
 
-        addCopperTracePath(dyn, [[-0.98, 0.64], [0.98, 0.64]], 0.014, 0.045, activeBus)
-        addCopperTracePath(dyn, [[-0.58, 0.64], [-0.58, 0.46]], 0.014, 0.024, activeBus)
-        addCopperTracePath(dyn, [[0.58, 0.64], [0.58, 0.46]], 0.014, 0.024, activeBus)
+        // Structural corner mounting hex collars
+        const standoffSpecs: MatrixSpec[] = [
+          [-1.12, -0.74],
+          [1.12, -0.74],
+          [-1.12, 0.74],
+          [1.12, 0.74],
+        ].map(([sx, sz]) => ({ x: sx, y: 0.016, z: sz, sx: 0.048, sy: 0.03, sz: 0.048 }))
+        dyn.add(createInstancedBoxes(unitCyl, matTitanium, standoffSpecs))
 
-        const finCount = 12
-        const finMesh = new THREE.InstancedMesh(unitBox, matTitanium, finCount)
-        const dummy = new THREE.Object3D()
+        pushTraceSegments(activeCopperRects, [[-0.98, 0.64], [0.98, 0.64]], 0.014, 0.036)
+        pushTraceSegments(activeCopperRects, [[-0.58, 0.64], [-0.58, 0.46]], 0.014, 0.022)
+        pushTraceSegments(activeCopperRects, [[0.58, 0.64], [0.58, 0.46]], 0.014, 0.022)
+
+        const finSpecs: MatrixSpec[] = []
+        const finCount = 14
         for (let f = 0; f < finCount; f++) {
-          dummy.position.set(-1.02 + f * 0.185, 0.042, -0.68)
-          dummy.scale.set(0.055, 0.072, 0.24)
-          dummy.updateMatrix()
-          finMesh.setMatrixAt(f, dummy.matrix)
+          finSpecs.push({
+            x: -1.04 + f * 0.16,
+            y: 0.042,
+            z: -0.68,
+            sx: 0.046,
+            sy: 0.072,
+            sz: 0.24,
+          })
         }
-        finMesh.instanceMatrix.needsUpdate = true
-        dyn.add(finMesh)
+        dyn.add(createInstancedBoxes(unitBox, matTitanium, finSpecs))
+      }
+
+      if (staticCopperRects.length > 0) {
+        dyn.add(createInstancedBoxes(unitBox, matCopper, staticCopperRects))
+      }
+      if (activeCopperRects.length > 0) {
+        dyn.add(createInstancedBoxes(unitBox, activeBus, activeCopperRects))
       }
     }
   }
@@ -1091,6 +1229,7 @@ export function mountComputationalCoreWebGL({
 
   const raycaster = new THREE.Raycaster()
   const pointerNdc = new THREE.Vector2()
+  const tmpDummy = new THREE.Object3D()
 
   const pickHit = (clientX: number, clientY: number): { layerIndex: number | null; moduleId: string | null } => {
     const rect = canvas.getBoundingClientRect()
@@ -1194,11 +1333,12 @@ export function mountComputationalCoreWebGL({
       anim.time += dt * 0.4
     }
 
-    const gaps = [0.02, 0.02, 0.02]
-    const baseGap = 0.018 + anim.explodeSmooth * 0.48
+    // Crisp 4.0cm assembled seam gap up to clean unclipped 100% exploded view
+    const gaps = [0.04, 0.04, 0.04]
+    const baseGap = 0.04 + anim.explodeSmooth * 0.44
     for (let g = 0; g < 3; g++) {
       const prox = Math.max(0, 1 - Math.abs(g + 0.5 - anim.activeSmooth))
-      gaps[g] = baseGap + (anim.explodeSmooth > 0.08 ? prox * 0.09 : 0)
+      gaps[g] = baseGap + (anim.explodeSmooth > 0.08 ? prox * 0.07 : 0)
     }
 
     const ys = [0, 0, 0, 0]
@@ -1217,18 +1357,26 @@ export function mountComputationalCoreWebGL({
       const zPull = isSelected ? 0.14 : isHover ? 0.05 : 0
       grp.position.set(0, ys[i], zPull)
 
-      // Match rear telescoping slide arms seamlessly back to the fixed rear rail Z = -1.04
-      const armReach = Math.max(0.08, 0.1 + zPull)
-      for (const arm of layerSlideArms[i]) {
-        arm.scale.z = armReach
-        arm.position.z = -SLAB_D / 2 - armReach * 0.5
-      }
+      // Update batched rear telescoping cantilever sleeves seamlessly to rear guide rails
+      const armReach = Math.max(0.08, 0.11 + zPull)
+      const h = LAYER_THICKNESS[i]
+      rearRailAnchors.forEach(([rx], rIdx) => {
+        tmpDummy.position.set(
+          rx,
+          ys[i] - h * 0.14,
+          zPull - SLAB_D / 2 - armReach * 0.5,
+        )
+        tmpDummy.rotation.set(0, 0, 0)
+        tmpDummy.scale.set(0.036, h * 0.52, armReach)
+        tmpDummy.updateMatrix()
+        slideArmsMesh.setMatrixAt(i * 2 + rIdx, tmpDummy.matrix)
+      })
 
       const traceLayer = state.tracing
         ? state.traceOrder[Math.min(3, Math.max(0, state.tracePhase))]?.layerIndex
         : -1
       const isTraced = i === traceLayer
-      layerOutlineMats[i].emissiveIntensity = isTraced ? 1.85 : isSelected ? 1.2 : isHover ? 0.45 : 0.0
+      layerOutlineMats[i].emissiveIntensity = isTraced ? 1.8 : isSelected ? 1.1 : isHover ? 0.45 : 0.0
       layerOutlineMats[i].color.setHex(isSelected || isTraced ? 0xf4c47a : 0x5c4728)
 
       const activeBus = layerActivePathMats[i]
@@ -1239,10 +1387,11 @@ export function mountComputationalCoreWebGL({
         activeBus.emissive.setHex(0xe39434)
         activeBus.emissiveIntensity = 0.72
       } else {
-        activeBus.emissive.setHex(0x6e4214)
+        activeBus.emissive.setHex(0x623a12)
         activeBus.emissiveIntensity = 0.06
       }
     }
+    slideArmsMesh.instanceMatrix.needsUpdate = true
 
     moduleHighlightMeshes.forEach((meshes, id) => {
       const hi = id === state.selectedModuleId
@@ -1254,23 +1403,34 @@ export function mountComputationalCoreWebGL({
       }
     })
 
-    // Adjust rear twin rails & optical spine heights without clipping moving slabs
-    const topPinY = ys[0] + 0.04
-    const botPinY = ys[3] - 0.04
+    const topPinY = ys[0] + 0.03
+    const botPinY = ys[3] - 0.03
     const spanH = Math.max(0.24, topPinY - botPinY)
     const centerY = (topPinY + botPinY) * 0.5
-    for (const rMesh of rearRails) {
-      rMesh.position.y = centerY
-      rMesh.scale.set(0.024, spanH, 0.024)
-    }
+
+    rearRailAnchors.forEach(([rx, rz], idx) => {
+      tmpDummy.position.set(rx, centerY, rz)
+      tmpDummy.rotation.set(0, 0, 0)
+      tmpDummy.scale.set(0.022, spanH, 0.022)
+      tmpDummy.updateMatrix()
+      rearRailsMesh.setMatrixAt(idx, tmpDummy.matrix)
+    })
+    rearRailsMesh.instanceMatrix.needsUpdate = true
+
     spineConduit.position.y = centerY
     spineConduit.scale.set(0.048, spanH, 0.036)
 
-    const copperVisible = anim.explodeSmooth > 0.05
-    for (const vb of verticalCopperBuses) {
-      vb.visible = copperVisible
-      vb.position.y = centerY
-      vb.scale.set(0.014, spanH * 0.96, 0.014)
+    const copperVisible = anim.explodeSmooth > 0.04
+    verticalPinsMesh.visible = copperVisible
+    if (copperVisible) {
+      verticalBusPositions.forEach(([vx, vz], idx) => {
+        tmpDummy.position.set(vx, centerY, vz)
+        tmpDummy.rotation.set(0, 0, 0)
+        tmpDummy.scale.set(0.013, spanH * 0.96, 0.013)
+        tmpDummy.updateMatrix()
+        verticalPinsMesh.setMatrixAt(idx, tmpDummy.matrix)
+      })
+      verticalPinsMesh.instanceMatrix.needsUpdate = true
     }
 
     floorShadow.position.y = ys[3] - LAYER_THICKNESS[3] / 2 - 0.14
@@ -1284,7 +1444,7 @@ export function mountComputationalCoreWebGL({
 
       traceBeam.visible = true
       traceBeam.position.y = (yFrom + yTo) * 0.5
-      traceBeam.scale.set(0.028, Math.max(0.08, Math.abs(yTo - yFrom)), 0.024)
+      traceBeam.scale.set(0.026, Math.max(0.08, Math.abs(yTo - yFrom)), 0.022)
 
       const tProg = state.tracePaused ? 0.5 : (anim.time * 1.15) % 1
       for (let b = 0; b < tracePulses.length; b++) {
@@ -1300,21 +1460,23 @@ export function mountComputationalCoreWebGL({
       for (const pulse of tracePulses) pulse.visible = false
     }
 
-    const targetCamY = ys[state.activeLayer] * 0.24
+    const targetCamY = ys[state.activeLayer] * 0.22
     anim.focusCamY += (targetCamY - anim.focusCamY) * ease
 
-    const baseYaw = -0.58 + anim.yawSmooth + (state.calm ? 0 : Math.sin(anim.time * 0.8) * 0.025)
-    const basePitch = 0.46 + anim.pitchSmooth
-    const camDist = (isMobile ? 5.65 : 4.95) + anim.explodeSmooth * 0.82
+    const baseYaw = -0.58 + anim.yawSmooth + (state.calm ? 0 : Math.sin(anim.time * 0.8) * 0.02)
+    const basePitch = 0.45 + anim.pitchSmooth
+    // Closer framing with automatic 100% exploded & mobile bottom-caption clearance
+    const camDist = (isMobile ? 4.88 : 4.78) + anim.explodeSmooth * 1.18
     camera.position.set(
       Math.sin(baseYaw) * Math.cos(basePitch) * camDist,
-      Math.sin(basePitch) * camDist + anim.focusCamY + 0.16,
+      Math.sin(basePitch) * camDist + anim.focusCamY + 0.1,
       Math.cos(baseYaw) * Math.cos(basePitch) * camDist,
     )
-    lookTarget.set(0, anim.focusCamY, 0)
+    lookTarget.set(0, anim.focusCamY - (isMobile ? 0.08 : 0.03), 0)
     camera.lookAt(lookTarget)
 
     renderer.render(scene, camera)
+
     const calls = renderer.info.render.calls
     const tris = renderer.info.render.triangles
     if (calls !== lastCalls || tris !== lastTris) {
@@ -1373,7 +1535,7 @@ export function mountComputationalCoreWebGL({
     },
     resize(nextW: number, nextH: number) {
       const w = Math.max(240, Math.round(nextW))
-      const h = Math.max(260, Math.round(nextH))
+      const h = Math.max(240, Math.round(nextH))
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       renderer.setSize(w, h, false)

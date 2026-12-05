@@ -155,7 +155,7 @@ export default function StackScene3D({
     return () => {
       disposed = true
       observer.disconnect()
-      ro.disconnect()
+        ro.disconnect()
       controllerRef.current?.dispose()
       controllerRef.current = null
       fallbackRef.current?.dispose()

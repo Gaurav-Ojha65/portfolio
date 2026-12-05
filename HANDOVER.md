@@ -6,9 +6,24 @@ This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent 
 
 Continue on `design/engineering-museum` (branched cleanly from verified Phase 5 & 6 baseline `919de329851f64f6bd65c5f01f4a1c56b5b294a7` on `design/cinematic-hero`, which remains untouched alongside `main` at `04593a4`).
 
-Run `git rev-parse HEAD` in `C:\Users\gaura\OneDrive\Desktop\Portfolio` for the exact latest commit on `design/engineering-museum`.
+Run `git rev-parse HEAD` in `C:\Users\gaura\OneDrive\Desktop\Portfolio` for the exact latest commit on `design/engineering-museum`. Recovery branch `recovery/computational-core-a0cb264` preserves the prior `a0cb26482ccdf6665cd074571382c3d419086e84` baseline.
 
-### Signature Experience Upgrade — The Computational Core (Latest HEAD)
+### Computational Core — Premium Industrial Rendering Pass (Latest HEAD)
+
+Refined materials, studio lighting, geometry batching, camera framing, mobile responsiveness, and GPU vs software rasterization behavior on `#stack-story` while preserving hero, project showcases, case studies, architecture inspector, labs, skills orbit, journey, milestones, credentials, and contact untouched:
+
+1. **Material & Lighting Study (`A / B / C` Comparison -> Locked Cinematic Silver & Amber):**
+   - Evaluated three unified studio finishes under identical `0%` assembled and `68%` exploded angles ([`docs/preview/core/studies/`](docs/preview/core/studies/)): **A** (*Neutral Titanium & Graphite*), **B** (*Premium Graphite & Restrained Copper*), and **C** (*Cinematic Silver & Amber*).
+   - Selected **Study C**: continuous 360-degree beveled brushed-titanium perimeter collars (`0xc6d2dd`, gunmetal-titanium `0x8a99a6` on Stratum 04), neutral matte graphite decks (`0x151b23`) free of muddy brown tint, polished dark silicon dies with cool ALU photolithography textures, three-tier silver-shimmed Stratum 03 memory stacks, corner micro-fasteners & 14 rear cooling fins, studio softbox + cool horizon fill + warm rim + interior shadow bounce (`0x161f29`), and clean `4.0 cm` assembled reveal gaps plus unclipped `100%` exploded camera clearance.
+2. **Draw-Call Batching, Mobile Fix & Accessibility Polish (`src/core/coreSceneWebGL.ts`, `src/styles.css`, `src/museum-experience.css`):**
+   - Consolidated per-slab rims into shared cached rounded extrusions (`getCachedPlateGeo`, `curveSegments: 6`) and batched copper traces, vertical pins, rear guide rails, telescoping cantilever sleeves, cooling louvers, fasteners, standoffs, and fins into `InstancedMesh` batches (`113` -> **`86` draw calls**, `8,894` triangles across desktop WebGL).
+   - Fixed the mobile Flexbox `flex-basis: 120px` expansion on `.stack-control-slider` (`flex: 0 0 auto` under `@media (max-width: 640px)`), adjusted mobile `.stack-stage` / `.stack-canvas-host` height (`304 px`) and camera distance, cutting mobile `#stack-story` height to `1,609 px` (`0 px` horizontal overflow).
+   - Scoped `.skip-link` visibility cleanly to `:focus-visible` with off-canvas `transform: translateY(-200%)` so scrolled/element screenshots never catch off-screen focus artifacts.
+3. **Benchmarks & Post-Edit Verification (`docs/preview/core/polished/`, [`tests/content.mjs`](tests/content.mjs), [`tests/portfolio.mjs`](tests/portfolio.mjs)):**
+   - **Real Hardware GPU (`ANGLE D3D11`, Firefox & WebKit `hardware`):** **`86` draw calls**, **`8,894` triangles**, locked **`16.66 ms` avg / `16.70 ms` p95** (`60 FPS` VSync during active trace on Chrome D3D11; measured on isolated `64`-call base / `86`-call final); **Software SwiftShader:** capped to `1.0×` DPR (`avgMs: 115.94`, `p95Ms: 133.3`).
+   - **Full Regression Suite (`npm run test:browser`):** **`29/29` checks passed**, **`axeIssues: []`**, **`runtimeErrors: []`**, `cls: 0`, critical LCP `2,172 ms` (`8` initial requests, `262,179 B`), WebGL-disabled Canvas 2D fallback (`data-renderer="canvas"`), Focus mode, reduced motion, and Chromium/Firefox/WebKit (`webgl`, `0` errors) all verified after the final code edit.
+
+### Signature Experience Upgrade — The Computational Core (Baseline `a0cb264`)
 
 Upgraded `#stack-story` (`End to end, without handoffs.`) into an explorable 3D **Computational Core** hardware artifact while preserving the editorial layout, dark technical grid, obsidian-ivory-amber palette, project scoping, scroll coupling, Focus mode compatibility, and verified repository claims:
 

@@ -280,6 +280,7 @@ export async function verifyContent({
   await expect(stack.getByRole('heading', { level: 3 })).toHaveText(
     'The bedrock.',
   )
+  await stack.getByRole('slider', { name: 'Explode stack layers' }).fill('100')
   await stack.getByRole('slider', { name: 'Explode stack layers' }).fill('86')
   await stack.getByRole('slider', { name: 'Orbit stack view' }).fill('18')
   await stack.getByRole('button', { name: 'Trace request', exact: true }).click()
