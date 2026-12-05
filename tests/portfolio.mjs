@@ -674,11 +674,18 @@ try {
   await fallback.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
-      return type === 'webgl2' ? null : get.call(this, type, ...args)
+      return type === 'webgl2' || type === 'webgl'
+        ? null
+        : get.call(this, type, ...args)
     }
   })
   const two = await visit(fallback)
   await expect(two.locator('.portrait-art')).toHaveAttribute(
+    'data-renderer',
+    'canvas',
+  )
+  await two.locator('#stack-story').scrollIntoViewIfNeeded()
+  await expect(two.locator('#stack-story .stack-canvas-host')).toHaveAttribute(
     'data-renderer',
     'canvas',
   )

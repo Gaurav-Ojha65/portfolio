@@ -8,6 +8,24 @@ Continue on `design/engineering-museum` (branched cleanly from verified Phase 5 
 
 Run `git rev-parse HEAD` in `C:\Users\gaura\OneDrive\Desktop\Portfolio` for the exact latest commit on `design/engineering-museum`.
 
+### Signature Experience Upgrade — The Computational Core (Latest HEAD)
+
+Upgraded `#stack-story` (`End to end, without handoffs.`) into an explorable 3D **Computational Core** hardware artifact while preserving the editorial layout, dark technical grid, obsidian-ivory-amber palette, project scoping, scroll coupling, Focus mode compatibility, and verified repository claims:
+
+1. **Technology Choice & Lazy Loading (`src/core/coreSceneWebGL.ts`, `src/core/coreSceneFallback2D.ts`, `src/StackScene3D.tsx`):**
+   - **Selected Approach B (`three@0.187.0` procedural PBR WebGL) + Approach A Canvas 2D Fallback** over SVG/CSS layers or monolithic static Three.js loading.
+   - `StackScene3D.tsx` probes WebGL cleanly on a detached probe canvas and dynamically lazy-loads `./core/coreSceneWebGL` only on WebGL-capable browsers (`StackScene3D` wrapper chunk `6.02 kB` / `2.62 kB` gzip; isolated Three.js core chunk `576.64 kB` / `147.66 kB` gzip; initial hero/entry chunk `266.74 kB` / `86.47 kB` gzip). When WebGL is unavailable or context is lost (`webglcontextlost`), the component swaps cleanly to [`src/core/coreSceneFallback2D.ts`](src/core/coreSceneFallback2D.ts) (`data-renderer="canvas"`).
+   - Procedural `PMREMGenerator` soft studio lightbox reflections (`envMap`), tuned single shadow-casting warm key light (`PCFSoftShadowMap` with on-demand `shadowMap.autoUpdate = false` updates) + steel-blue horizon fill + warm amber rim & lower bounce light, micro-etched silicon photolithography & hardware silkscreen textures, instanced copper pads/ribs/fins, rear twin titanium rails with telescoping cantilever sleeves (zero Z-slide clipping), raycast layer & module picking, render-on-demand settle behavior, and deterministic `dispose()` + per-profile `clearProfileDynamicResources()`.
+
+2. **Prototype Evaluation & Scoped Hardware Representation (`src/core/coreProfiles.ts`, `src/StackStory.tsx`, `src/museum-experience.css`):**
+   - Prototyped three visual candidates (**Precision Semiconductor Core**, **Industrial Modular**, **Minimal**), compared captured renders (`docs/preview/core/candidates/`), locked **Precision Semiconductor Core** enriched with Stratum 02 milled titanium housings and Stratum 04 rear cooling fins, and removed temporary `?coreVariant=` branching before release.
+   - Added interactive 3D module inspection (`modules`) synced bidirectionally between 3D slab/component raycasting and left-panel hardware selector cards, expanded `Trace request` controls (`Pause`, `Resume`, `Replay`, `Stop`) driving a guided rear optical waveguide beam + bus pulse animation along each project's real request path (`traceSteps`), and rendered explicit non-applicable morphology states (e.g., `Three-tier AWS` non-ML bypass probe pads + `Layer scope` note on Stratum 01; `ASL Gesture Studio` compact volatile SRAM ring strips + `No Relational DB` state on Stratum 03).
+
+3. **Core Benchmarks, Visual Captures & Verification (`tests/content.mjs`, `tests/portfolio.mjs`, `docs/preview/core/`):**
+   - Visual before/after & morphology evidence saved under [`docs/preview/core/baseline/`](docs/preview/core/baseline/), [`docs/preview/core/candidates/`](docs/preview/core/candidates/), [`docs/preview/core/final/`](docs/preview/core/final/), and [`docs/preview/core/computational-core-trace.webm`](docs/preview/core/computational-core-trace.webm).
+   - **Chromium WebGL telemetry:** `113` draw calls, `7,160` triangles, `data-renderer="webgl"`, `0` runtime errors; Canvas 2D fallback verified (`data-renderer="canvas"`); Firefox (`200`, `webgl`) & WebKit (`200`, `webgl`) verified under clean loopback env; `0 px` horizontal overflow at `390×844` mobile & across full desktop sweep.
+   - **Throttled mobile performance (`390×844`, `4×` CPU, `1.6 Mbps` / `150 ms` RTT):** `3`-run LCP samples `[1,636, 1,632, 1,612] ms` (**median `1,632 ms`**, `0` CLS); post-shadow-optimization `npm run test:browser`: **`29/29` checks passed**, **`axeIssues: []`**, **`runtimeErrors: []`**, single-run LCP **`1,668 ms`**, CLS **`0`**, `39` requests (`1,132,946 B`).
+
 ### V3 Museum Evolution Across Stages A–F
 
 1. **Phase 0 · Reference Audit, Asset Provenance & V2 Snapshots (`58b1932`):**

@@ -215,28 +215,59 @@ export async function verifyContent({
   await phone
     .locator('#architecture')
     .screenshot({ path: path.join(output, 'mobile-architecture.png') })
-  // Verify StackStory 4-layer selector and word-by-word tagline reveal
+  // Verify Computational Core 4-stratum selector, hardware modules, project scoping, trace controls, and word-by-word tagline reveal
   const stack = page.locator('#stack-story')
+  await stack.scrollIntoViewIfNeeded()
   await expect(stack.getByRole('heading', { level: 2 })).toHaveText(
     'End to end, without handoffs.',
+  )
+  await expect(stack.locator('.stack-canvas-host')).toHaveAttribute(
+    'data-renderer',
+    'webgl',
+  )
+  await stack
+    .getByRole('group', { name: 'Engineering stack layers' })
+    .getByRole('button', { name: /The models/ })
+    .click()
+  await expect(stack.getByRole('heading', { level: 3 })).toHaveText(
+    'The models.',
+  )
+  await stack
+    .getByRole('group', { name: 'Project stack configurations' })
+    .getByRole('button', { name: 'Three-tier AWS', exact: true })
+    .click()
+  await expect(stack.locator('.stack-na-note')).toContainText(
+    'contains no machine learning layer',
   )
   await stack
     .getByRole('group', { name: 'Engineering stack layers' })
     .getByRole('button', { name: /The memory/ })
     .click()
-  await expect(stack.getByRole('heading', { level: 3 })).toHaveText(
-    'The memory.',
+  await stack
+    .getByRole('group', { name: 'Project stack configurations' })
+    .getByRole('button', { name: 'ASL Gesture Studio', exact: true })
+    .click()
+  await expect(stack.locator('.stack-na-note')).toContainText(
+    'Ephemeral stream buffers only',
   )
+  await expect(stack.locator('.stack-metrics')).toContainText('No Relational DB')
   await stack
     .getByRole('group', { name: 'Project stack configurations' })
     .getByRole('button', { name: 'CivicResolve AI', exact: true })
     .click()
+  await expect(stack.getByRole('heading', { level: 3 })).toHaveText(
+    'The memory.',
+  )
   await expect(stack.locator('.stack-responsibility')).toContainText(
     'CivicResolve AI',
   )
   await expect(stack.locator('.stack-metrics')).toContainText('PostgreSQL Tx')
   await expect(stack.locator('.stack-metrics')).not.toContainText('10k Risk Trials')
   await expect(stack.locator('.stack-metrics')).not.toContainText('12,726 Val Splits')
+  const moduleBtn = stack.locator('.stack-module-btn').nth(1)
+  await moduleBtn.click()
+  await expect(moduleBtn).toHaveAttribute('aria-pressed', 'true')
+  await expect(stack.locator('.stack-module-detail')).toBeVisible()
   const visibleCopy = await page.evaluate(() => document.body.innerText)
   assert.doesNotMatch(
     visibleCopy,
@@ -253,9 +284,23 @@ export async function verifyContent({
   await stack.getByRole('slider', { name: 'Orbit stack view' }).fill('18')
   await stack.getByRole('button', { name: 'Trace request', exact: true }).click()
   await expect(stack.locator('.stack-trace-readout')).toBeVisible()
+  await stack.getByRole('button', { name: 'Pause', exact: true }).click()
+  await expect(stack.getByRole('button', { name: 'Resume', exact: true })).toBeVisible()
+  await stack.getByRole('button', { name: 'Replay', exact: true }).click()
+  await expect(stack.locator('.stack-trace-readout')).toContainText('Step 1/4')
+  await stack.getByRole('button', { name: 'Stop', exact: true }).click()
+  await stack.getByRole('button', { name: 'Trace request', exact: true }).click()
+  await expect(stack.locator('.stack-trace-readout')).toBeVisible()
   await audit(page, 'Explorable 3D computing stack')
   await stack.screenshot({ path: path.join(output, 'stack-story.png') })
   await stack.getByRole('button', { name: 'Reset view', exact: true }).click()
+  await expect(stack.locator('.stack-module-btn')).toHaveCount(2)
+  const phoneStackOverflow = await phone.locator('#stack-story').evaluate((el) => {
+    el.scrollIntoView({ behavior: 'instant', block: 'center' })
+    return document.documentElement.scrollWidth - window.innerWidth
+  })
+  assert.ok(phoneStackOverflow <= 1, 'Mobile stack overflows horizontally')
+  await expect(phone.locator('#stack-story .stack-canvas')).toBeVisible()
   await expect(page.locator('.tagline-word')).toHaveCount(13)
 
   // Verify 3D knowledge universe orbit yaw, search/domain filter & paired skill trace
