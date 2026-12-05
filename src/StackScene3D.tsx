@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CoreSceneController, CoreSceneState } from './core/coreSceneWebGL'
+import type {
+  CoreCalloutCoord,
+  CoreSceneController,
+  CoreSceneState,
+} from './core/coreSceneWebGL'
 import { mountComputationalCoreFallback2D } from './core/coreSceneFallback2D'
 import type { StackProfileId, TraceStep } from './core/coreProfiles'
 
 type StackScene3DProps = {
   active: number
   selectedModuleId: string | null
+  selectedModuleLabel?: string | null
   progress: number
   profileId: StackProfileId
   calm: boolean
@@ -26,7 +31,7 @@ function hasWebGLSupport(): boolean {
     const probe = document.createElement('canvas')
     return Boolean(
       probe.getContext('webgl2', { alpha: true }) ||
-        probe.getContext('webgl', { alpha: true }),
+      probe.getContext('webgl', { alpha: true }),
     )
   } catch {
     return false
@@ -36,6 +41,7 @@ function hasWebGLSupport(): boolean {
 export default function StackScene3D({
   active,
   selectedModuleId,
+  selectedModuleLabel,
   progress,
   profileId,
   calm,
@@ -57,6 +63,7 @@ export default function StackScene3D({
 
   const [hovered, setHovered] = useState<number | null>(null)
   const [rendererMode, setRendererMode] = useState<'webgl' | 'canvas'>('webgl')
+  const [callout, setCallout] = useState<CoreCalloutCoord>(null)
 
   const callbacksRef = useRef({ onOrbitChange, onSelect, onSelectModule })
   callbacksRef.current = { onOrbitChange, onSelect, onSelectModule }
@@ -84,6 +91,7 @@ export default function StackScene3D({
     if (!host || !canvas) return
 
     let disposed = false
+    let webglBootStarted = false
     const isMobile = matchMedia('(max-width: 820px)').matches
     const rect = host.getBoundingClientRect()
     const w = Math.max(260, Math.round(rect.width || 620))
@@ -103,27 +111,9 @@ export default function StackScene3D({
       fallbackRef.current.resize(w, h)
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.some((e) => e.isIntersecting)
-        controllerRef.current?.setVisible(visible)
-      },
-      { threshold: 0.01, rootMargin: '420px 0px' },
-    )
-    observer.observe(host)
-
-    const ro = new ResizeObserver(() => {
-      const r = host.getBoundingClientRect()
-      const rw = Math.max(260, Math.round(r.width))
-      const rh = Math.max(280, Math.round(r.height))
-      controllerRef.current?.resize(rw, rh)
-      fallbackRef.current?.resize(rw, rh)
-    })
-    ro.observe(host)
-
-    if (!hasWebGLSupport()) {
-      activateFallback()
-    } else {
+    const startWebGL = () => {
+      if (disposed || webglBootStarted || fallbackRef.current) return
+      webglBootStarted = true
       import('./core/coreSceneWebGL')
         .then(({ mountComputationalCoreWebGL }) => {
           if (disposed) return
@@ -142,6 +132,21 @@ export default function StackScene3D({
             onSelectModule: (modId) => callbacksRef.current.onSelectModule(modId),
             onOrbitDrag: (yaw, pitch) =>
               callbacksRef.current.onOrbitChange(yaw, pitch),
+            onProjectCallout: (next) => {
+              setCallout((prev) => {
+                if (!prev && !next) return prev
+                if (
+                  prev &&
+                  next &&
+                  Math.abs(prev.xPct - next.xPct) < 0.35 &&
+                  Math.abs(prev.yPct - next.yPct) < 0.35 &&
+                  prev.layerIndex === next.layerIndex
+                ) {
+                  return prev
+                }
+                return next
+              })
+            },
             onContextLost: activateFallback,
           })
           controllerRef.current = ctrl
@@ -152,10 +157,56 @@ export default function StackScene3D({
         })
     }
 
+    // Defer 578 kB Three.js chunk load until nearing viewport so Hero LCP pays zero contention on initial load
+    const canUseWebGL = hasWebGLSupport()
+    const nearViewport = () => {
+      const box = host.getBoundingClientRect()
+      return box.top < window.innerHeight + 650
+    }
+    const wantsImmediate =
+      window.location.hash.includes('stack') ||
+      window.scrollY > 120 ||
+      nearViewport()
+
+    if (!canUseWebGL) {
+      activateFallback()
+    } else if (wantsImmediate) {
+      startWebGL()
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((e) => e.isIntersecting)
+        if (visible && canUseWebGL && !webglBootStarted) {
+          startWebGL()
+        }
+        controllerRef.current?.setVisible(visible)
+      },
+      { threshold: 0.01, rootMargin: '650px 0px' },
+    )
+    observer.observe(host)
+
+    const onScrollStart = () => {
+      if (canUseWebGL && !webglBootStarted && nearViewport()) {
+        startWebGL()
+      }
+    }
+    window.addEventListener('scroll', onScrollStart, { passive: true })
+
+    const ro = new ResizeObserver(() => {
+      const r = host.getBoundingClientRect()
+      const rw = Math.max(260, Math.round(r.width))
+      const rh = Math.max(280, Math.round(r.height))
+      controllerRef.current?.resize(rw, rh)
+      fallbackRef.current?.resize(rw, rh)
+    })
+    ro.observe(host)
+
     return () => {
       disposed = true
       observer.disconnect()
-        ro.disconnect()
+      window.removeEventListener('scroll', onScrollStart)
+      ro.disconnect()
       controllerRef.current?.dispose()
       controllerRef.current = null
       fallbackRef.current?.dispose()
@@ -192,6 +243,30 @@ export default function StackScene3D({
         ref={canvasRef}
         className={`stack-canvas ${hovered !== null ? 'is-hover' : ''}`}
       />
+      {callout && selectedModuleLabel && (
+        <svg className="stack-callout-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <polyline
+            points={`${callout.xPct.toFixed(1)},${callout.yPct.toFixed(1)} ${Math.min(88, callout.xPct + 7).toFixed(1)},${Math.max(8, callout.yPct - 8).toFixed(1)} 95,${Math.max(8, callout.yPct - 8).toFixed(1)}`}
+            fill="none"
+            stroke="rgba(237, 191, 119, 0.56)"
+            strokeWidth="0.28"
+          />
+          <circle
+            cx={callout.xPct}
+            cy={callout.yPct}
+            r="0.7"
+            fill="#f4c47a"
+          />
+        </svg>
+      )}
+      {callout && selectedModuleLabel && (
+        <div
+          className="stack-callout-tag"
+          style={{ top: `${Math.max(6, Math.min(82, callout.yPct - 9)).toFixed(1)}%` }}
+        >
+          {selectedModuleLabel}
+        </div>
+      )}
       <div className="stack-scene-caption">
         DRAG TO ORBIT · CLICK LAYER OR HARDWARE MODULE
       </div>

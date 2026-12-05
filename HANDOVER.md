@@ -4,9 +4,27 @@ This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent 
 
 ## Current handoff · Portfolio V3: The Living Engineering Museum (Codex Handover Ready)
 
-Continue on `design/engineering-museum` (branched cleanly from verified Phase 5 & 6 baseline `919de329851f64f6bd65c5f01f4a1c56b5b294a7` on `design/cinematic-hero`, which remains untouched alongside `main` at `04593a4`).
+Continue on `design/engineering-museum` (verified `792b7518a3b7f1d3eabfbf49966b5044132bbdab`) or review the experimental cinematic pass on `design/cinematic-core`. Preceding baselines (`919de329851f64f6bd65c5f01f4a1c56b5b294a7` on `design/cinematic-hero`, `04593a4` on `main`, and `a0cb26482ccdf6665cd074571382c3d419086e84` on `recovery/computational-core-a0cb264`) remain intact.
 
-Run `git rev-parse HEAD` in `C:\Users\gaura\OneDrive\Desktop\Portfolio` for the exact latest commit on `design/engineering-museum`. Recovery branch `recovery/computational-core-a0cb264` preserves the prior `a0cb26482ccdf6665cd074571382c3d419086e84` baseline.
+Run `git rev-parse HEAD` in `C:\Users\gaura\OneDrive\Desktop\Portfolio` for the exact latest commit on the active branch.
+
+### Computational Core — Cinematic Product Visualization Upgrade (`design/cinematic-core`)
+
+Upgraded `#stack-story` into a studio-lit hardware presentation benchmarked directly against the attached reference mockup (`computational_core_the_bedrock.png`) using genuine interactive Three.js PBR geometry while preserving all project configurations, controls, Focus mode, reduced-motion support, and Canvas 2D fallback:
+
+1. **Procedural PBR Material System & Billet Chassis Geometry ([`src/core/coreSceneWebGL.ts`](src/core/coreSceneWebGL.ts)):**
+   - Replaced flat metallic plates with **thick beveled brushed-titanium unibody chassis trays** (`createRoundedPlateGeometry`), **4 corner machined cap screws** (`InstancedMesh`), and **recessed matte graphite inner decks** (`createGraphiteMicroMaps()` normal & roughness `DataTexture` maps) eliminating hard metallic edge seams.
+   - Built procedural **anisotropic brushed titanium normal & roughness maps** (`createBrushedMetalMaps()`, paired with `MeshPhysicalMaterial` `anisotropy: 0.7`, `clearcoat: 0.12`), **polished clearcoat silicon chiplets** (`clearcoat: 0.72`) with etched lithography patterns (`createSiliconDieTexture`), and warm metallic copper (`anisotropy: 0.45`) with **7 beveled front transactor blocks** on Stratum 02, differential orthogonal copper traces on Stratum 01, 3-tier silver-shimmed memory towers on Stratum 03, and glowing T-junction ingress pathways + 14 cooling fins on Stratum 04.
+   - Unobstructed silkscreen stratum typography (`01 // SILICON CORE`, etc. — intentionally avoiding mockup label artifacts).
+2. **Studio Lighting Rig, Inter-Layer Amber Bounce & Backdrop Blend ([`src/core/coreSceneWebGL.ts`](src/core/coreSceneWebGL.ts), [`src/museum-experience.css`](src/museum-experience.css)):**
+   - Three lighting studies benchmarked side-by-side at `04 The bedrock`, `65%` Explode, `2°` Orbit (`docs/preview/core/cinematic-studies/`): **A** (*Luxury neutral titanium studio*), **B** (*Cinematic warm amber product launch*), and **C** (*Balanced graphite, silver & copper*). Locked a balanced hybrid of **B & C**: overhead cool-ivory + front-left cool steel softboxes keeping top shoulders crisp brushed silver, paired with lower/rear warm amber rim kickers, two shadowless `PointLight` gap bounce sources (`gapLightUpper`/`gapLightLower`), subtle deck glow pools, and an unclipped CSS radial studio halo (zero canvas-box seam).
+3. **Below-the-Fold Resource Contention Fix & Interaction Polish ([`src/StackScene3D.tsx`](src/StackScene3D.tsx), [`src/StackStory.tsx`](src/StackStory.tsx)):**
+   - Gated lazy `import('./core/coreSceneWebGL')` (`586.66 kB` / `150.60 kB` gzip) on `IntersectionObserver` (`rootMargin: '650px 0px'`), scroll position, or `#stack-story` hash so `coreSceneWebGL` is **not** downloaded or shader-compiled at `y = 0` (`threeFetchedAtY0: false`).
+   - Added a crisp desktop hairline SVG elbow leader & label (`stack-callout-overlay`) anchored to selected 3D modules and expanded `manualLock` scroll tolerance so slider adjustments never clobber clicked layer selection.
+4. **Verified Benchmarks & Visual Deliverables (`docs/preview/core/cinematic-final/`):**
+   - **5-run throttled mobile LCP (`390×844`, `4×` CPU, `1.6 Mbps` / `100 ms` RTT):** `[1624, 1640, 1632, 1620, 1632] ms` — **median `1,632 ms`**, **`0` CLS**, `threeFetchedAtY0: false` across all 5 runs (`1605 px` mobile stack height, `0 px` horizontal overflow).
+   - **Hardware GPU vs Software SwiftShader:** Chrome `ANGLE D3D11` (`gpuMode: "hardware"`): **`16.67 ms` avg / `16.70 ms` p95** (`72` draw calls / `9,170` triangles idle base; `104` calls / `15,870` triangles during full trace); Software SwiftShader (`1.0×` DPR): `126.08 ms` avg / `150 ms` p95, `0` errors.
+   - **Regression Suite (`npm run test:browser`):** **`29/29` checks passed**, **`axeIssues: []`**, **`runtimeErrors: []`**, `lcp: 1652 ms`, `cls: 0`, `38` requests (`985,658 B`); Firefox (`webgl`, `0` errors), WebKit (`webgl`, `0` errors), Canvas 2D fallback (`data-renderer="canvas"`), Focus mode, reduced motion, and [`computational-core-trace.webm`](docs/preview/core/computational-core-trace.webm) all verified.
 
 ### Computational Core — Premium Industrial Rendering Pass (Latest HEAD)
 

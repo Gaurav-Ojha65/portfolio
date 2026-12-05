@@ -79,7 +79,7 @@ export default function StackStory({
       raf = 0
       if (!visible || narrow.matches || tracing) return
       if (manualLock.current !== null) {
-        if (Math.abs(window.scrollY - manualLock.current.y) < 42) return
+        if (Math.abs(window.scrollY - manualLock.current.y) < 160) return
         manualLock.current = null
       }
       const rect = el.getBoundingClientRect()
@@ -307,6 +307,7 @@ export default function StackStory({
                 <StackScene3D
                   active={active}
                   selectedModuleId={selectedModuleId}
+                  selectedModuleLabel={selectedModuleId ? activeModule?.label : null}
                   progress={progress}
                   profileId={profileId}
                   calm={calm}
@@ -339,7 +340,10 @@ export default function StackStory({
                   min={0}
                   max={100}
                   value={explodePct}
-                  onChange={(e) => setExplode(Number(e.target.value) / 100)}
+                  onChange={(e) => {
+                    manualLock.current = { layer: active, y: window.scrollY }
+                    setExplode(Number(e.target.value) / 100)
+                  }}
                 />
               </label>
 
