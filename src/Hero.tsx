@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { resumeUrl } from './Navigation'
+import { isCalmMode, resumeUrl, useCalmMode } from './Navigation'
 import {
   ArrowRight,
   Download,
@@ -31,14 +31,16 @@ export default function Hero({
   const [reduced, setReduced] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
-  const pose = useRef({ mode, rotation, pointerX: 0, pointerY: 0 })
+  const calm = useCalmMode()
+  const pose = useRef({ mode, rotation, pointerX: 0, pointerY: 0, calm })
+  pose.current.calm = calm
   const drag = useRef<{ x: number; angle: number } | null>(null)
   const requestFrame = useRef<() => void>(() => {})
   useEffect(() => {
     pose.current.mode = mode
     pose.current.rotation = rotation
     requestFrame.current()
-  }, [mode, rotation])
+  }, [mode, rotation, calm])
 
   useEffect(() => {
     const root = section.current!,
@@ -59,7 +61,8 @@ export default function Hero({
         root.offsetHeight - pin.offsetHeight,
         innerHeight * 0.45,
       )
-      const progress = preference.matches
+      const isCalm = preference.matches || pose.current.calm
+      const progress = isCalm
         ? 0
         : Math.max(0, Math.min(1, -root.getBoundingClientRect().top / travel))
       const { mode, rotation, pointerX, pointerY } = pose.current
@@ -67,22 +70,18 @@ export default function Hero({
         mode === 'auto' ? 0.47 + progress * 0.53 : mode === 'relief' ? 1 : 0
       const yaw =
         (rotation * Math.PI) / 180 +
-        (preference.matches ? 0 : pointerX * 0.09 + progress * 0.22) +
+        (isCalm ? 0 : pointerX * 0.09 + progress * 0.22) +
         (mode === 'relief' ? 0.16 : 0)
-      const pitch = preference.matches ? 0 : pointerY * 0.07 + amount * 0.04
-      const weight = preference.matches ? 1 : 0.24
+      const pitch = isCalm ? 0 : pointerY * 0.07 + amount * 0.04
+      const weight = isCalm ? 1 : 0.24
       state = {
         amount: state.amount + (amount - state.amount) * weight,
         yaw: state.yaw + (yaw - state.yaw) * weight,
         pitch: state.pitch + (pitch - state.pitch) * weight,
       }
       root.style.setProperty('--travel', progress.toFixed(4))
-      const targetYaw = preference.matches
-        ? 0
-        : pointerX * 0.085 + progress * 0.08
-      const targetElevation = preference.matches
-        ? 0
-        : pointerY * 12 - progress * 24
+      const targetYaw = isCalm ? 0 : pointerX * 0.085 + progress * 0.08
+      const targetElevation = isCalm ? 0 : pointerY * 12 - progress * 24
       orbitYaw += (targetYaw - orbitYaw) * weight
       orbitElevation += (targetElevation - orbitElevation) * weight
       rear.current?.draw(orbitYaw, orbitElevation)
@@ -118,13 +117,17 @@ export default function Hero({
       .decode()
       .then(() => {
         if (disposed) return
-        renderer = createPortraitRenderer(host, img)
-        host.dataset.renderer = renderer.hardware ? 'webgl' : 'canvas'
-        host
-          .querySelector('canvas')
-          ?.addEventListener('webglcontextlost', lost, { once: true })
-        paint()
-        setReady(true)
+        // Wait one animation frame after image decode so Hero LCP paints without shader compile contention
+        requestAnimationFrame(() => {
+          if (disposed) return
+          renderer = createPortraitRenderer(host, img)
+          host.dataset.renderer = renderer.hardware ? 'webgl' : 'canvas'
+          host
+            .querySelector('canvas')
+            ?.addEventListener('webglcontextlost', lost, { once: true })
+          paint()
+          setReady(true)
+        })
       })
       .catch(() => {
         if (!disposed) setReady(false)
@@ -174,7 +177,7 @@ export default function Hero({
       )
     } else if (
       e.pointerType !== 'touch' &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
+      !isCalmMode()
     ) {
       pose.current.pointerX = (e.clientX - b.left) / b.width - 0.5
       pose.current.pointerY = (e.clientY - b.top) / b.height - 0.5

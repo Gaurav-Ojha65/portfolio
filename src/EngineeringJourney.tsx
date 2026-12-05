@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
-import { resumeUrl } from './Navigation'
+import { resumeUrl, useCalmMode } from './Navigation'
 
 type ChapterLink = {
   label: string
@@ -484,6 +484,7 @@ export default function EngineeringJourney({
   const itemRefs = useRef<(HTMLLIElement | null)[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const [scrollProgress, setScrollProgress] = useState(0)
+  const calm = useCalmMode()
 
   const activeChapter = useMemo(() => chapters[activeIndex], [activeIndex])
 
@@ -491,11 +492,7 @@ export default function EngineeringJourney({
     const timeline = timelineRef.current
     if (!timeline) return
 
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    if (reduced) {
+    if (calm) {
       setScrollProgress(1)
       return
     }
@@ -541,7 +538,7 @@ export default function EngineeringJourney({
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
-  }, [])
+  }, [calm])
 
   const selectChapter = (idx: number) => {
     const clamped = Math.max(0, Math.min(chapters.length - 1, idx))
@@ -576,10 +573,7 @@ export default function EngineeringJourney({
             />
             <figcaption>
               <strong>Gaurav Ojha</strong>
-              <span>
-                Genuine portrait (463×317 WebP) · B.Tech CSE, Lovely Professional
-                University
-              </span>
+              <span>B.Tech CSE · Lovely Professional University</span>
             </figcaption>
           </figure>
 

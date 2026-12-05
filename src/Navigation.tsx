@@ -16,8 +16,34 @@ const sections = [
   ['contact', 'Contact'],
 ] as const
 
+export function isCalmMode(): boolean {
+  if (typeof window === 'undefined') return false
+  return (
+    matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.documentElement.dataset.focusMode === 'true'
+  )
+}
+
+export function useCalmMode(): boolean {
+  const [calm, setCalm] = useState(isCalmMode)
+
+  useEffect(() => {
+    const mq = matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setCalm(isCalmMode())
+    sync()
+    mq.addEventListener('change', sync)
+    window.addEventListener('portfolio-focus-mode', sync)
+    return () => {
+      mq.removeEventListener('change', sync)
+      window.removeEventListener('portfolio-focus-mode', sync)
+    }
+  }, [])
+
+  return calm
+}
+
 export function scrollToPosition(top: number) {
-  if (smooth) {
+  if (smooth && !isCalmMode()) {
     if (Math.abs(smooth.scroll - window.scrollY) > 12) {
       smooth.scrollTo(window.scrollY, { immediate: true, force: true })
     }
@@ -25,9 +51,7 @@ export function scrollToPosition(top: number) {
   } else
     window.scrollTo({
       top,
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
+      behavior: isCalmMode() ? 'instant' : 'smooth',
     })
 }
 
@@ -39,14 +63,11 @@ export function goToSection(id: string) {
   }
   const jump = () => {
     if (window.location.hash !== '#' + id) history.pushState(null, '', '#' + id)
-    if (smooth) smooth.scrollTo(target, { immediate: true, force: true })
+    if (smooth && !isCalmMode()) smooth.scrollTo(target, { immediate: true, force: true })
     else target.scrollIntoView({ behavior: 'instant', block: 'start' })
     target.focus({ preventScroll: true })
   }
-  if (
-    document.startViewTransition &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
+  if (document.startViewTransition && !isCalmMode()) {
     const transition = document.startViewTransition(jump)
     // A second navigation may supersede the first transition.
     void transition.ready.catch(() => {})
@@ -98,6 +119,7 @@ export default function Navigation() {
       '(pointer:fine) and (prefers-reduced-motion:no-preference)',
     )
     let cancelled = false
+    let timer = 0
     async function sync() {
       smooth?.destroy()
       smooth = undefined
@@ -112,11 +134,17 @@ export default function Navigation() {
         prevent: (node) => Boolean(node.closest('dialog,.work-list')),
       })
     }
-    void sync()
-    enabled.addEventListener('change', sync)
+    if (enabled.matches && !focusMode) {
+      timer = window.setTimeout(() => void sync(), 500)
+    } else {
+      void sync()
+    }
+    const onChange = () => void sync()
+    enabled.addEventListener('change', onChange)
     return () => {
       cancelled = true
-      enabled.removeEventListener('change', sync)
+      window.clearTimeout(timer)
+      enabled.removeEventListener('change', onChange)
       smooth?.destroy()
       smooth = undefined
     }

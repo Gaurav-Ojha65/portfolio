@@ -23,7 +23,7 @@ import {
   projectPath,
   type Project,
 } from './data/projects'
-import { scrollToPosition } from './Navigation'
+import { scrollToPosition, useCalmMode } from './Navigation'
 
 const ProjectVisuals = lazy(() => import('./ProjectVisuals'))
 
@@ -173,11 +173,7 @@ export default function ProjectIndex({
       ? matchMedia('(max-width: 760px)').matches
       : false,
   )
-  const [isReduced, setIsReduced] = useState(() =>
-    typeof window !== 'undefined'
-      ? matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false,
-  )
+  const calm = useCalmMode()
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([])
   const stageRefs = useRef<(HTMLElement | null)[]>([])
 
@@ -186,24 +182,20 @@ export default function ProjectIndex({
   )
   const active = visible.find((p) => p.id === chosen) ?? visible[0]
   const index = Math.max(0, visible.indexOf(active))
-  const canPinHorizontal = !isMobile && !isReduced && visible.length > 1
+  const canPinHorizontal = !isMobile && !calm && visible.length > 1
 
   const globalIndex = (p: Project) =>
     String(projects.indexOf(p) + 1).padStart(2, '0')
 
   useEffect(() => {
     const mobileMq = matchMedia('(max-width: 760px)')
-    const motionMq = matchMedia('(prefers-reduced-motion: reduce)')
     const updateMedia = () => {
       setIsMobile(mobileMq.matches)
-      setIsReduced(motionMq.matches)
     }
     updateMedia()
     mobileMq.addEventListener('change', updateMedia)
-    motionMq.addEventListener('change', updateMedia)
     return () => {
       mobileMq.removeEventListener('change', updateMedia)
-      motionMq.removeEventListener('change', updateMedia)
     }
   }, [])
 
@@ -355,7 +347,7 @@ export default function ProjectIndex({
   }
 
   function onStagePointerMove(e: PointerEvent<HTMLElement>) {
-    if (isMobile || isReduced || e.pointerType === 'touch') return
+    if (isMobile || calm || e.pointerType === 'touch') return
     const box = e.currentTarget.getBoundingClientRect()
     const px = ((e.clientX - box.left) / Math.max(1, box.width) - 0.5) * 2
     const py = ((e.clientY - box.top) / Math.max(1, box.height) - 0.5) * 2

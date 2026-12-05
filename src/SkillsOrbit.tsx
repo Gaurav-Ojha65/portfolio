@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { projects } from './data/projects'
+import { useCalmMode } from './Navigation'
 
 export type SkillItem = {
   name: string
@@ -78,19 +79,27 @@ function projectNodes(
     })
     .sort((a, b) => a.z - b.z)
 
-  const front = raw.filter((n) => n.z > -8)
-  for (let pass = 0; pass < 5; pass++) {
+  const front = raw.filter((n) => n.z > -12)
+  const estWidth = (name: string) => Math.min(148, name.length * 7.4 + 28)
+  for (let pass = 0; pass < 9; pass++) {
     for (let i = 0; i < front.length; i++) {
       for (let j = i + 1; j < front.length; j++) {
         const a = front[i]
         const b = front[j]
-        const dx = Math.abs(a.px - b.px)
+        const minDx = (estWidth(a.name) + estWidth(b.name)) * 0.52
+        const dx = b.px - a.px
         const dy = b.py - a.py
-        if (dx < 96 && Math.abs(dy) < 28) {
-          const push = (28 - Math.abs(dy)) * 0.42
-          const sign = dy >= 0 ? 1 : -1
-          a.py -= sign * push
-          b.py += sign * push
+        if (Math.abs(dx) < minDx && Math.abs(dy) < 30) {
+          const pushY = (30 - Math.abs(dy)) * 0.45
+          const signY = dy >= 0 ? 1 : -1
+          a.py -= signY * pushY
+          b.py += signY * pushY
+          if (Math.abs(dx) < minDx * 0.72) {
+            const pushX = (minDx * 0.72 - Math.abs(dx)) * 0.22
+            const signX = dx >= 0 ? 1 : -1
+            a.px -= signX * pushX
+            b.px += signX * pushX
+          }
         }
       }
     }
@@ -143,6 +152,7 @@ export default function SkillsOrbit({
   const latestNodes = useRef<ProjectedNode[]>([])
   const [angles, setAngles] = useState({ yaw: 34, pitch: -22 })
   const [hovered, setHovered] = useState<string | null>(null)
+  const calm = useCalmMode()
 
   const related = useMemo(
     () => getRelatedSkills(active, skills),
@@ -151,8 +161,7 @@ export default function SkillsOrbit({
 
   useEffect(() => {
     const el = stageRef.current
-    if (!el) return
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    if (!el || calm) return
     let visible = false
     let frame = 0
     let last = performance.now()
@@ -161,7 +170,7 @@ export default function SkillsOrbit({
       frame = 0
       const dt = Math.min(48, now - last)
       last = now
-      if (visible && !paused.current && !drag.current && !reduced.matches) {
+      if (visible && !paused.current && !drag.current) {
         setAngles((prev) => ({
           ...prev,
           yaw: (prev.yaw + dt * 0.015) % 360,
@@ -171,7 +180,7 @@ export default function SkillsOrbit({
     }
 
     const schedule = () => {
-      if (!frame && visible && !reduced.matches) {
+      if (!frame && visible) {
         frame = requestAnimationFrame(tick)
       }
     }
@@ -188,7 +197,7 @@ export default function SkillsOrbit({
       observer.disconnect()
       cancelAnimationFrame(frame)
     }
-  }, [])
+  }, [calm])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -296,12 +305,12 @@ export default function SkillsOrbit({
         continue
       }
 
-      const depthAlpha = Math.max(0.62, Math.min(1, (node.z + 110) / 210))
-      const fontSize = Math.round(isSelected ? 12 : 9.5 + node.scale * 1.6)
-      ctx.font = `${isSelected ? 650 : 530} ${fontSize}px Geist, system-ui, sans-serif`
+      const depthAlpha = Math.max(0.68, Math.min(1, (node.z + 115) / 210))
+      const fontSize = Math.round(isSelected ? 12.5 : 10.5 + node.scale * 1.3)
+      ctx.font = `${isSelected ? 660 : 540} ${fontSize}px Geist, system-ui, sans-serif`
       const textWidth = ctx.measureText(node.name).width
       const pillW = textWidth + 24
-      const pillH = isSelected ? 26 : 22
+      const pillH = isSelected ? 27 : 23
       const rx = node.px - pillW / 2
       const ry = node.py - pillH / 2
       const rad = pillH / 2

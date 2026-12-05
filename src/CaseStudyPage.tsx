@@ -263,7 +263,7 @@ export default function CaseStudyPage({
               <h1 id="case-title">{project.title}</h1>
               <p className="case-summary">{study.summary}</p>
 
-              <div className="case-kpi-grid" aria-label="Verified results">
+              <div className="case-kpi-grid" aria-label="Measured evaluation metrics">
                 {study.metrics.map((metric) => (
                   <div key={metric.label} className="case-kpi-card">
                     <b>{metric.value}</b>
@@ -324,10 +324,11 @@ export default function CaseStudyPage({
                 <div className="case-scope-box">
                   <span>IMPLEMENTATION SCOPE</span>
                   <p>
-                    <strong>Verified:</strong> {study.scopeNote.implemented}
+                    <strong>Repository baseline:</strong>{' '}
+                    {study.scopeNote.implemented}
                   </p>
                   <p>
-                    <strong>Interactive demo:</strong>{' '}
+                    <strong>Browser preview:</strong>{' '}
                     {study.scopeNote.illustrative}
                   </p>
                 </div>

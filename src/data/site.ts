@@ -30,7 +30,7 @@ export function resolveSiteConfig(
 ): SiteConfig {
   const context = (env.CONTEXT || '').toLowerCase()
   const mode = (env.VITE_SITE_ENV || env.SITE_ENV || '').toLowerCase()
-  const explicit = env.VITE_SITE_URL || env.SITE_URL || env.URL || env.DEPLOY_PRIME_URL
+  const explicit = env.VITE_SITE_URL || env.SITE_URL
 
   const isPreview =
     mode === 'preview' ||
@@ -38,8 +38,13 @@ export function resolveSiteConfig(
     context === 'branch-deploy' ||
     (!!explicit && explicit.includes('chatgpt.site'))
 
-  const fallbackOrigin = isPreview ? PREVIEW_ORIGIN : PRODUCTION_ORIGIN
-  const origin = normalizeOrigin(explicit || fallbackOrigin)
+  const previewHost =
+    explicit ||
+    env.DEPLOY_PRIME_URL ||
+    (env.URL && env.URL !== PRODUCTION_ORIGIN ? env.URL : undefined) ||
+    PREVIEW_ORIGIN
+  const prodHost = explicit || env.URL || PRODUCTION_ORIGIN
+  const origin = normalizeOrigin(isPreview ? previewHost : prodHost)
 
   return {
     origin,

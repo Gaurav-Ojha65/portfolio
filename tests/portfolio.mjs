@@ -643,16 +643,22 @@ try {
   await expect(animCreds).toHaveClass(/is-pinned-certs/)
   await audit(animated, 'Pinned scroll credentials')
 
-  // Verify Focus mode toggle in header calmly unpins scroll deck and restores cleanly
+  // Verify Focus mode toggle in header calmly unpins all sticky scroll traps & restores cleanly
   const focusBtn = animated.getByRole('button', { name: 'Focus mode', exact: true })
   await expect(focusBtn).toHaveAttribute('aria-pressed', 'false')
   await focusBtn.click()
   await expect(animated.locator('html')).toHaveAttribute('data-focus-mode', 'true')
   await expect(focusBtn).toHaveAttribute('aria-pressed', 'true')
+  await expect(animProjects).not.toHaveClass(/is-pinned-gallery/)
+  await expect(animated.locator('#stack-story')).toHaveAttribute('data-calm', 'true')
   await expect(animCreds.locator('.cert-sequence-item')).toHaveCount(9)
+  await expect(
+    animated.locator('#projects').getByRole('link', { name: /case study/i }).first(),
+  ).toBeVisible()
   await audit(animated, 'Focus mode accessibility')
   await focusBtn.click()
   await expect(animated.locator('html')).toHaveAttribute('data-focus-mode', 'false')
+  await expect(animProjects).toHaveClass(/is-pinned-gallery/)
   await expect(animCreds).toHaveClass(/is-pinned-certs/)
 
   checks.push(

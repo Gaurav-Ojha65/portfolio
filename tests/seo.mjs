@@ -203,6 +203,21 @@ export async function verifySeoAndProduction({ browser, url, audit, checks }) {
       extractAttr(prevCaseHtml, /<link\s+rel="canonical"\s+href="([^"]*)"/),
       `${PREVIEW_ORIGIN}/projects/civicresolve-ai`,
     )
+    const netlifyConf = await readFile('netlify.toml', 'utf8')
+    assert.doesNotMatch(netlifyConf, /for\s*=\s*"\/assets\/\*"/)
+    assert.match(netlifyConf, /for\s*=\s*"\/assets\/Gaurav\.pdf"/)
+    const { resolveSiteConfig } = await import('../src/data/site.ts')
+    const deployPrev = resolveSiteConfig({
+      CONTEXT: 'deploy-preview',
+      URL: 'https://gaurav-ojha-portfolio.netlify.app',
+      DEPLOY_PRIME_URL: 'https://deploy-preview-99--gaurav-ojha-portfolio.netlify.app',
+    })
+    assert.equal(deployPrev.isPreview, true)
+    assert.equal(deployPrev.robots, 'noindex, nofollow')
+    assert.equal(
+      deployPrev.origin,
+      'https://deploy-preview-99--gaurav-ojha-portfolio.netlify.app',
+    )
   } finally {
     await rm(previewOutDir, { recursive: true, force: true })
   }

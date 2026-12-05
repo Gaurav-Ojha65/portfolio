@@ -12,6 +12,8 @@ type MilestoneEntry = {
   note: string
   source: string
   link: string
+  photoSrc?: string
+  photoAlt?: string
   variant: 'marquee' | 'standing' | 'ledger' | 'fieldnote'
 }
 
@@ -22,7 +24,7 @@ const milestones: MilestoneEntry[] = [
     title: 'Adobe University Hackathon finalist',
     date: 'August 2026',
     issuer: 'Adobe University Hackathon',
-    evidenceType: 'Verified résumé record · awaiting event photo',
+    evidenceType: 'Résumé record · national competition',
     note: 'Reached the finalist stage of the Adobe University Hackathon competing on applied product and engineering problem solving.',
     source: resumeUrl,
     link: 'Read résumé',
@@ -34,7 +36,7 @@ const milestones: MilestoneEntry[] = [
     title: 'Top 5 coding contest performer',
     date: 'June 2026',
     issuer: 'CipherSchools Tech Synergy',
-    evidenceType: 'Verified résumé record',
+    evidenceType: 'Résumé record',
     note: 'Named among five top performers in the CipherSchools Tech Synergy coding contest.',
     source: resumeUrl,
     link: 'Read résumé',
@@ -46,8 +48,8 @@ const milestones: MilestoneEntry[] = [
     title: '250+ DSA problems solved',
     date: 'September 2026',
     issuer: 'Algorithmic practice',
-    evidenceType: 'Verified résumé record',
-    note: 'Sustained problem solving across data structures and algorithmic patterns recorded in my résumé.',
+    evidenceType: 'Résumé record',
+    note: 'Sustained problem solving across data structures and algorithmic patterns documented in my résumé.',
     source: resumeUrl,
     link: 'Read résumé',
     variant: 'standing',
@@ -58,7 +60,7 @@ const milestones: MilestoneEntry[] = [
     title: '8.47 CGPA at LPU',
     date: 'B.Tech · in progress',
     issuer: 'Lovely Professional University',
-    evidenceType: 'Academic record in résumé',
+    evidenceType: 'Academic résumé record',
     note: 'Computer Science and Engineering undergraduate standing across systems, databases, and machine learning coursework.',
     source: resumeUrl,
     link: 'Read academic record',
@@ -70,10 +72,10 @@ const milestones: MilestoneEntry[] = [
     title: 'WNS Care Foundation volunteer instructor',
     date: 'Community teaching',
     issuer: 'WNS Care Foundation · CyberSmart',
-    evidenceType: 'Verified public archive record',
+    evidenceType: 'Public archive record',
     note: 'Taught school students about digital safety and online privacy through the WNS CyberSmart initiative.',
     source: legacy + '#L897-L898',
-    link: 'Original portfolio account',
+    link: 'Public portfolio record',
     variant: 'fieldnote',
   },
 ]
@@ -88,7 +90,7 @@ export default function Achievements() {
     >
       <div className="wrap milestone-spread">
         <div className="profile-lead milestone-lead">
-          <p className="overline">07 // DOCUMENTARY PROOF WALL</p>
+          <p className="overline">07 // EVIDENCE &amp; RECOGNITION</p>
           <h2 className="display-title" id="achievements-title">
             Milestones<span>.</span>
           </h2>
@@ -97,10 +99,10 @@ export default function Achievements() {
             community teaching backed by linked source documents.
           </p>
           <div className="milestone-summary-strip">
-            <span>05 Verified entries · Zero synthetic media</span>
+            <span>05 Documented entries</span>
             <span>
-              Event &amp; hackathon photos pending owner capture — only real
-              documents are linked below.
+              Competition &amp; academic entries link to my résumé; community
+              teaching links to public records.
             </span>
           </div>
         </div>
@@ -119,6 +121,16 @@ export default function Achievements() {
                 </span>
                 <span className="milestone-badge">{m.metric}</span>
               </div>
+              {m.photoSrc && (
+                <figure className="milestone-photo">
+                  <img
+                    src={m.photoSrc}
+                    alt={m.photoAlt ?? m.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+              )}
               <div className="milestone-body">
                 <h3 className="milestone-title">{m.title}</h3>
                 <p className="milestone-issuer">{m.issuer}</p>

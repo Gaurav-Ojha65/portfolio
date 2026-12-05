@@ -120,10 +120,10 @@ function Walkthrough({ id }: { id: SystemId }) {
     setVersion(version + 1)
     setReview(
       'Accepted · Case advanced from version ' +
-        version +
-        ' to ' +
-        (version + 1) +
-        '.',
+      version +
+      ' to ' +
+      (version + 1) +
+      '.',
     )
   }
 
@@ -258,21 +258,21 @@ function Walkthrough({ id }: { id: SystemId }) {
                       Math.abs(y - ty) < 1
                         ? 'M ' + x + ' ' + y + ' L ' + tx + ' ' + ty
                         : 'M ' +
-                          x +
-                          ' ' +
-                          y +
-                          ' C ' +
-                          x +
-                          ' ' +
-                          (y + ty) / 2 +
-                          ' ' +
-                          tx +
-                          ' ' +
-                          (y + ty) / 2 +
-                          ' ' +
-                          tx +
-                          ' ' +
-                          ty
+                        x +
+                        ' ' +
+                        y +
+                        ' C ' +
+                        x +
+                        ' ' +
+                        (y + ty) / 2 +
+                        ' ' +
+                        tx +
+                        ' ' +
+                        (y + ty) / 2 +
+                        ' ' +
+                        tx +
+                        ' ' +
+                        ty
                     return (
                       <g key={i}>
                         <path
@@ -306,9 +306,11 @@ function Walkthrough({ id }: { id: SystemId }) {
                     if (!activeEdge) return null
                     const [x1, y1] = system.steps[a].at
                     const [x2, y2] = system.steps[b].at
-                    const t = i % 2 === 0 ? 0.42 : 0.56
+                    const t = i % 2 === 0 ? 0.38 : 0.62
                     const px = x1 + (x2 - x1) * t
-                    const py = y1 + (y2 - y1) * t
+                    let py = y1 + (y2 - y1) * t
+                    if (Math.abs(py - 33) < 6) py = 25
+                    if (Math.abs(py - 59) < 6) py = 66.5
                     return (
                       <span
                         key={edgeLabel + i}

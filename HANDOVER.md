@@ -36,23 +36,42 @@ Run `git rev-parse HEAD` in `C:\Users\gaura\OneDrive\Desktop\Portfolio` for the 
    - `netlify.toml`: Added explicit `/assets/Gaurav.pdf` `Cache-Control = "public, max-age=3600, must-revalidate"` override after `/assets/*` immutable caching.
    - `src/CaseStudyPage.tsx`: Updated `resolveClientOrigin()` to resolve preview host origins (`*.netlify.app`, `gaurav-ojha-engineering-preview.berrymink1.chatgpt.site`) consistently at runtime.
 
-### V3 Verification Summary (`dist/` Rebuilt & Tested on `http://127.0.0.1:4185`)
+### V3 Final Visual Polish & Release Verification (`dist/` Rebuilt & Tested on `http://127.0.0.1:4185`)
 
-- **`npm run build` (`tsc --noEmit && vite build`):** Exited `0` in `3.12s`; `84` files emitted in `dist/` (including `6` static `/projects/<slug>/index.html` routes, `dist/assets/Gaurav.pdf` `114,238 B`, `0` `.docx` files).
-- **`npm audit --omit=dev` & `npm audit`:** `found 0 vulnerabilities`.
-- **`npm run test:browser` (`tests/portfolio.mjs`):** **`29/29` checks passed**, **`axeIssues: []`** (`0` WCAG 2.2 AA violations across all desktop, mobile, modal, scroll-pinned, focus-mode, interactive lab, and 404 states), **`runtimeErrors: []`**.
+Applied after baseline `4b7c614c9815a76d80d0c674db5469f230a4fdbe` on `design/engineering-museum`:
+
+1. **Removed Development-Facing Copy (`src/Achievements.tsx`, `src/EngineeringJourney.tsx`, `src/CaseStudyPage.tsx`):**
+   - Removed internal asset/process strings (`Zero synthetic media`, `awaiting event photo`, `pending owner capture`, `Genuine portrait (463×317 WebP)`) from public UI while preserving them in [`docs/ASSET_PROVENANCE.md`](docs/ASSET_PROVENANCE.md), [`docs/PHOTO_REQUEST.md`](docs/PHOTO_REQUEST.md), and this handover guide.
+   - Clearly separated self-reported résumé entries (`Résumé record`) from publicly archived community evidence (`Public archive record`), and distinguished repository baseline vs interactive browser simulation inside Case Study scope panels.
+   - Retained authentic portrait assets (`/gaurav-portrait.webp` `463 × 317`) and added optional drop-in photo support (`MilestoneEntry.photoSrc`) for genuine future competition photographs without structural rewrites.
+2. **Visual Readability & Per-Project Engineering Stack Accuracy (`src/StackStory.tsx`, `src/StackScene3D.tsx`, `src/SkillsOrbit.tsx`, `src/Architecture.tsx`, `src/museum-experience.css`):**
+   - Fixed per-project stack layer metrics in `StackStory.tsx` and cached per-project 3D plate textures in `StackScene3D.tsx` so selecting `CivicResolve AI`, `Mortgage AI`, `ASL Gesture Studio`, or `Three-tier AWS` renders only technologies, routes, schemas, infrastructure, and metrics verified for that system (resolving prior cross-project metric mixing such as `10k Risk Trials` / `12,726 Val Splits` appearing under CivicResolve Memory).
+   - Expanded collision solver clearances and minimum typography (`11–12.5 px`) in `SkillsOrbit.tsx`, nudged dynamic edge badges clear of horizontal subnet labels in `Architecture.tsx`, and raised technical micro-labels cleanly (`>= 11.5 px`) across museum sections.
+3. **Mobile LCP Consistency (`src/App.tsx`, `src/Hero.tsx`, `src/Navigation.tsx`):**
+   - Deferred below-the-fold chunk mounting by one animation frame after initial Hero paint (with instant unlock on hash navigation, scroll, pointer, or click) and deferred synchronous Hero WebGL shader compilation (`createPortraitRenderer`) and Lenis dynamic import (`500 ms` idle timeout) so `gaurav-portrait.webp` and `<h1>` paint uncontended.
+   - Improved 3-run throttled mobile LCP from `[2,588, 2,360, 2,124] ms` (**median `2,360 ms`**) down to **`[1,952, 1,772, 1,708] ms`** (**median `1,772 ms`**, all runs `< 2,000 ms`, **`0` CLS**) under the same `390 × 844`, `4×` CPU, `1.6 Mbps / 150 ms RTT` limits.
+4. **Complete Focus Mode Coverage (`src/Navigation.tsx`, `src/Hero.tsx`, `src/StackStory.tsx`, `src/StackScene3D.tsx`, `src/ProjectIndex.tsx`, `src/SkillsOrbit.tsx`, `src/EngineeringJourney.tsx`, `src/Credentials.tsx`, `src/museum-experience.css`):**
+   - Exported `useCalmMode()` combining `prefers-reduced-motion: reduce` and `html[data-focus-mode='true']`; unpins `#projects` (`is-pinned-gallery`), `#stack-story`, `#certifications` (`is-pinned-certs`), and `#about` sticky chrome while halting continuous background RAF rotation, Lenis inertia, and CSS transitions without hiding any links, calculators, résumé actions, or certificates.
+5. **Release Headers & Canonical Configuration (`src/data/site.ts`, `netlify.toml`, `tests/seo.mjs`):**
+   - Fixed Netlify Deploy Preview canonical priority in `resolveSiteConfig()` so `CONTEXT=deploy-preview` prefers `DEPLOY_PRIME_URL` over Netlify's production `env.URL`.
+   - Replaced overlapping `/assets/*` immutable caching in `netlify.toml` with disjoint rules (`/assets/*.js`, `/assets/*.css`, `/assets/*.woff2` immutable `31536000s`, `/assets/Gaurav.pdf` `max-age=3600, must-revalidate`).
+
+### Latest Verification Summary (`dist/` Rebuilt & Tested on `http://127.0.0.1:4185`)
+
+- **`npm run build` (`tsc --noEmit && vite build`):** Exited `0` in `1.76s`; `84` files emitted in `dist/` (including `6` static `/projects/<slug>/index.html` routes, `dist/assets/Gaurav.pdf` `114,238 B`, `0` `.docx` files).
+- **`npm run test:browser` (`tests/portfolio.mjs`):** **`29/29` checks passed**, **`axeIssues: []`**, **`runtimeErrors: []`** (single-run LCP `1,716 ms`, CLS `0`, `38` requests, `988,346 B`).
 - **Cross-Browser Matrix (`320, 360, 390, 768, 1024, 1440, 1920 px`):**
-  - **Chromium (`v159`):** Passed (`7/7` widths `0` overflow, all V3 features, `0` console/page errors).
-  - **Firefox (`159.0`):** Passed (`7/7` widths `0` overflow, Hero/Focus mode/Stack/Lab/Case Study route verified with Playwright loopback `proxy.bypass` + `firefoxUserPrefs`, `0` errors; hero visual inspected).
-  - **WebKit (`27.2`):** Passed (`7/7` widths `0` overflow, Hero/Focus mode/Stack/Lab/Case Study route verified with Playwright loopback `proxy.bypass`, `0` errors; hero visual inspected after fonts/WebGL settle).
-- **Repeated Throttled Mobile Web Vitals (Chromium `390×844`, `4×` CPU, `1.6 Mbps / 150 ms RTT`, 3 runs):**
-  - LCP samples: `2,588 ms`, `2,360 ms`, `2,124 ms` -> **Median LCP: `2,360 ms`** (`test:browser` single run: `1,892 ms`).
-  - CLS across all 3 runs: **`0` (Median CLS: `0`)**.
+  - **Chromium (`v159`):** Passed (`7/7` widths `0` overflow, Hero/Focus mode/Stack/Lab/Case Study route, `0` errors).
+  - **Firefox (`159.0`):** Passed (`7/7` widths `0` overflow, verified with Playwright loopback `proxy.bypass` + `firefoxUserPrefs`, `0` errors).
+  - **WebKit (`27.2`):** Passed (`7/7` widths `0` overflow, verified with Playwright loopback `proxy.bypass`, `0` errors).
+- **Local Vite Preview HTTP Headers (`http://127.0.0.1:4185`):**
+  - `/` (`200 text/html`), `/robots.txt` (`200 text/plain`), `/assets/Gaurav.pdf` (`200 application/pdf`), `/projects/civicresolve-ai` (`200 text/html; charset=utf-8`); preview builds (`SITE_ENV=preview`) generate `dist/_headers` (`X-Robots-Tag: noindex, nofollow`) and `robots.txt` (`Allow: /\nDisallow: /404.html`).
 
 | Stage / Milestone | Single-run mobile LCP | Repeated median LCP | CLS | Requests | Transfer |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | V2 Baseline (`919de32`) | 1,640 ms | — | 0 | 37 | 970,520 B |
-| V3 Final (`design/engineering-museum`) | 1,892 ms | 2,360 ms (3 runs @ 4x CPU / Slow 4G) | 0 | 38 | 985,629 B |
+| V3 Pre-Polish (`4b7c614`) | 1,892 ms | 2,360 ms (`[2588, 2360, 2124] ms`) | 0 | 38 | 985,629 B |
+| V3 Final Polish (current HEAD) | 1,716 ms | **1,772 ms** (`[1952, 1772, 1708] ms`) | 0 | 38 | 988,346 B |
 
 [V3 Walkthrough Video (`v3-museum-tour.webm`)](docs/preview/v3-museum-tour.webm) · [Creative Review](docs/CREATIVE_REVIEW.md) · [Asset Provenance](docs/ASSET_PROVENANCE.md) · [Photo Request](docs/PHOTO_REQUEST.md) · [Credentials Pinned Deck](docs/preview/credentials-pinned.png) · [Documentary Milestones](docs/preview/achievements.png) · [Explorable Stack](docs/preview/stack-story.png)
 
@@ -217,6 +236,7 @@ Portfolio/
 │   ├── content.css               # Credentials showcase, architecture, and profile section styles
 │   ├── journey-experience.css    # Unified seam lighting, EngineeringJourney, Milestones, Contact & 404 styles
 │   ├── lab.css                   # Interactive lab styles
+│   ├── museum-experience.css     # V3 Living Museum layout, C4 inspector, Focus mode & readability overrides
 │   ├── main.tsx                  # React 19 root mount
 │   ├── portraitRelief.ts         # Resolution-scalable WebGL2 shader + 2D Canvas fallback relief renderer
 │   ├── projects-showcase.css     # Cinematic showcase plates & /projects/:slug case study styles
@@ -306,23 +326,23 @@ Two deployment targets are configured:
 1. **Netlify Production (`main` branch — `https://gaurav-ojha-portfolio.netlify.app/`)**
    - Build config: `netlify.toml` (`command = "npm run build"`, `publish = "dist"`, `[context.production.environment] SITE_ENV="production"` and `VITE_SITE_URL="https://gaurav-ojha-portfolio.netlify.app"`).
    - **Exact deployment procedure (when ready to go live):**
-     1. Run final Codex audit checklist below on `design/cinematic-hero`.
-     2. Switch Netlify or merge via fast-forward / squash PR from `design/cinematic-hero` into `main` only after explicit owner sign-off (`git checkout main && git merge --no-ff design/cinematic-hero && git push origin main`).
+     1. Run final Codex audit checklist below on `design/engineering-museum`.
+     2. Switch Netlify or merge via fast-forward / squash PR from `design/engineering-museum` into `main` only after explicit owner sign-off (`git checkout main && git merge --no-ff design/engineering-museum && git push origin main`).
      3. Verify Netlify production deploy logs confirm `SITE_ENV="production"`, HTTP `200` on `/` + all six `/projects/<slug>` routes + `/og-image.png` + `/og/<slug>.png` + `/sitemap.xml` (`7` URLs), and HTTP `404` on `/projects/does-not-exist`.
-2. **Temporary Preview Hosting (`design/cinematic-hero` — `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/`)**
+2. **Temporary Preview Hosting (`design/engineering-museum` — `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/`)**
    - Configuration: `.openai/hosting.json` (`"static": { "directory": "dist" }`).
-   - Build preview with search indexing disabled: `$env:SITE_ENV="preview"; npm run build` (sets `noindex, nofollow`, `Allow: /` + `Disallow: /404.html` without `Sitemap:`, and emits `dist/_headers` with `X-Robots-Tag: noindex, nofollow`).
+   - Build preview with search indexing disabled: `$env:SITE_ENV="preview"; npm run build` (sets `noindex, nofollow`, `Allow: /` + `Disallow: /404.html` without `Sitemap:`, and emits `dist/_headers` with `X-Robots-Tag: noindex, nofollow`), then republish `dist/` via Codex's ChatGPT preview hosting tool (`appgprj_6b0e85e6e4748191a8168a0c78742b54`).
 3. **Rollback Procedure:**
    - **Instant Netlify rollback:** Select the previous `04593a4` production deploy in Netlify Deploys and click **Publish deploy**.
-   - **Git rollback:** Keep `04593a4` (`main`) intact or revert cleanly via `git checkout main && git revert -m 1 HEAD && git push origin main` (never force-push shared history).
+   - **Git rollback:** Keep `04593a4` (`main`) and `919de32` (`design/cinematic-hero`) intact or revert cleanly via `git checkout main && git revert -m 1 HEAD && git push origin main` (never force-push shared history).
 
 ## 7. Cleanup Archive & Retained Items
 
 Before removing the legacy nested `GrievanceGPT\portfolio` folder and Codex helper files, unique items unrelated to CivicResolve AI / CivicAssist AI were archived to `C:\Users\gaura\OneDrive\Desktop\P_File\portfolio-backup-20261202\` (`portfolio-all-branches.bundle`, `portfolio-pre-migration.tar.gz`, `portfolio-helper-artifacts-20261202.tar.gz`). `CivicResolveAI` (`63e1fd7`) and `CivicResolveAI-civicassist` (`f771192`) inside `GrievanceGPT\` remain untouched.
 
-## 8. Recommended Final Codex Audit Checklist
+## 8. Recommended Final Codex Audit Checklist (`design/engineering-museum`)
 
-1. **Cross-browser verification:** Run `tests/portfolio.mjs` in Firefox and WebKit (once browser binaries are installed) plus manual check on a real mobile device (`iOS Safari` / `Android Chrome`).
+1. **Physical device spot-check & preview publish:** Automated desktop/mobile checks have now passed across Chromium, Firefox (`159.0`), and WebKit (`27.2`) (`320–1920 px`); run a manual touch/Focus-mode spot check on a physical phone (`iOS Safari` / `Android Chrome`) and republish the `SITE_ENV=preview` build to `.openai/hosting.json` preview (`https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/`).
 2. **Higher-resolution photograph drop-in (optional):** If a genuine high-resolution (`>= 926 × 634`) photograph with matching framing is provided by the owner later, overwrite `public/gaurav-portrait.webp` — `portraitRelief.ts` already scales cleanly up to `4x`.
 3. **Legacy root files cleanup (optional before merging to `main`):** Decide whether legacy static-site files at repository root (`script.js`, `styles.css`, `favicon.svg`, `og-image.png`, `og-image.svg`) should be deleted cleanly on `main`.
 4. **Live social debugger check post-deploy:** After deploying `main` to Netlify, test `https://gaurav-ojha-portfolio.netlify.app/` and `/projects/civicresolve-ai` in Open Graph / LinkedIn / Twitter card validators, and confirm live `robots.txt` + `sitemap.xml` indexing behavior.

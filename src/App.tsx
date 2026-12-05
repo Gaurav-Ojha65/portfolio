@@ -47,7 +47,34 @@ export default function App() {
         !isHomePath(window.location.pathname)
       : false,
   )
+  const [belowFoldReady, setBelowFoldReady] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? Boolean(window.location.hash) || window.scrollY > 24
+      : true,
+  )
   const mainRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (belowFoldReady || routeProject || unknownRoute) return
+    let mounted = false
+    const unlock = () => {
+      if (mounted) return
+      mounted = true
+      setBelowFoldReady(true)
+    }
+    const raf = window.requestAnimationFrame(() => {
+      window.setTimeout(unlock, 24)
+    })
+    window.addEventListener('hashchange', unlock, { once: true })
+    window.addEventListener('scroll', unlock, { passive: true, once: true })
+    window.addEventListener('pointerdown', unlock, { passive: true, once: true })
+    return () => {
+      window.cancelAnimationFrame(raf)
+      window.removeEventListener('hashchange', unlock)
+      window.removeEventListener('scroll', unlock)
+      window.removeEventListener('pointerdown', unlock)
+    }
+  }, [belowFoldReady, routeProject, unknownRoute])
   const returnStateRef = useRef<{
     scrollY: number
     projectId: string
@@ -281,33 +308,40 @@ export default function App() {
   }
 
   return (
-    <div onClick={onSectionLink}>
+    <div
+      onClick={(e) => {
+        if (!belowFoldReady) setBelowFoldReady(true)
+        onSectionLink(e)
+      }}
+    >
       <a className="skip-link" href="#main">
         Skip to content
       </a>
       <Navigation />
       <main id="main" ref={mainRef} tabIndex={-1}>
         <Hero onSkill={showSkill} />
-        <Suspense fallback={null}>
-          <StackStory onOpenSystem={showSystem} />
-          <TaglineReveal />
-          <ProjectIndex
-            chosen={selectedProjectId}
-            onChoose={setSelectedProjectId}
-            filter={filter}
-            onFilter={setFilter}
-            onOpenStudy={openCaseStudy}
-            onExperiment={showExperiment}
-            onSystem={showSystem}
-          />
-          <Architecture active={system} onSelect={setSystem} />
-          <Lab active={experiment} onSelect={setExperiment} />
-          <Skills onSkill={showSkill} onOpenStudy={openCaseStudy} />
-          <EngineeringJourney onOpenStudy={openCaseStudy} />
-          <Achievements />
-          <Credentials />
-          <Contact />
-        </Suspense>
+        {belowFoldReady && (
+          <Suspense fallback={null}>
+            <StackStory onOpenSystem={showSystem} />
+            <TaglineReveal />
+            <ProjectIndex
+              chosen={selectedProjectId}
+              onChoose={setSelectedProjectId}
+              filter={filter}
+              onFilter={setFilter}
+              onOpenStudy={openCaseStudy}
+              onExperiment={showExperiment}
+              onSystem={showSystem}
+            />
+            <Architecture active={system} onSelect={setSystem} />
+            <Lab active={experiment} onSelect={setExperiment} />
+            <Skills onSkill={showSkill} onOpenStudy={openCaseStudy} />
+            <EngineeringJourney onOpenStudy={openCaseStudy} />
+            <Achievements />
+            <Credentials />
+            <Contact />
+          </Suspense>
+        )}
       </main>
     </div>
   )

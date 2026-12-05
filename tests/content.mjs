@@ -222,10 +222,10 @@ export async function verifyContent({
   )
   await stack
     .getByRole('group', { name: 'Engineering stack layers' })
-    .getByRole('button', { name: /The bedrock/ })
+    .getByRole('button', { name: /The memory/ })
     .click()
   await expect(stack.getByRole('heading', { level: 3 })).toHaveText(
-    'The bedrock.',
+    'The memory.',
   )
   await stack
     .getByRole('group', { name: 'Project stack configurations' })
@@ -233,6 +233,21 @@ export async function verifyContent({
     .click()
   await expect(stack.locator('.stack-responsibility')).toContainText(
     'CivicResolve AI',
+  )
+  await expect(stack.locator('.stack-metrics')).toContainText('PostgreSQL Tx')
+  await expect(stack.locator('.stack-metrics')).not.toContainText('10k Risk Trials')
+  await expect(stack.locator('.stack-metrics')).not.toContainText('12,726 Val Splits')
+  const visibleCopy = await page.evaluate(() => document.body.innerText)
+  assert.doesNotMatch(
+    visibleCopy,
+    /Zero synthetic media|awaiting event photo|pending owner capture|463×317/,
+  )
+  await stack
+    .getByRole('group', { name: 'Engineering stack layers' })
+    .getByRole('button', { name: /The bedrock/ })
+    .click()
+  await expect(stack.getByRole('heading', { level: 3 })).toHaveText(
+    'The bedrock.',
   )
   await stack.getByRole('slider', { name: 'Explode stack layers' }).fill('86')
   await stack.getByRole('slider', { name: 'Orbit stack view' }).fill('18')

@@ -1112,3 +1112,77 @@ html[data-focus-mode='true'] *::after {
   color: #b7c5ce;
   font-size: 11.5px;
 }
+
+/* ==========================================================================
+   FINAL VISUAL POLISH: READABILITY, COMPLETE FOCUS MODE & PHOTO DROP-IN SLOT
+   ========================================================================== */
+
+/* Bump undersized technical micro-labels across museum views for comfortable scanning */
+.arch-dl dt,
+.case-sec-num,
+.case-scope-box span,
+.case-deepdive-row span,
+.arch-edge-badge,
+.milestone-meta,
+.milestone-evidence,
+.cert-plaque-index,
+.cert-sequence-num,
+.orbit-hud {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.arch-context-tag {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #2f3b45;
+}
+
+/* Optional drop-in genuine event photograph framing on Milestones */
+.milestone-photo {
+  margin: 4px 0 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0c1319;
+  aspect-ratio: 16 / 9;
+}
+
+.milestone-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Complete Focus mode: unpin all tall scroll-trapping sections while preserving full content */
+html[data-focus-mode='true'] .stack-story,
+html[data-focus-mode='true'] .projects-section.is-pinned-gallery,
+html[data-focus-mode='true'] .credentials-section.is-pinned-certs {
+  min-height: 0;
+  height: auto;
+  padding-block: clamp(52px, 6vw, 84px);
+}
+
+html[data-focus-mode='true'] .stack-pin,
+html[data-focus-mode='true'] .projects-pin,
+html[data-focus-mode='true'] .credentials-pin,
+html[data-focus-mode='true'] .journey-sticky-stage {
+  position: static;
+  height: auto;
+  min-height: 0;
+}
+
+html[data-focus-mode='true'] .projects-section:not(.is-pinned-gallery) .work-viewport {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+html[data-focus-mode='true'] .flow-orb,
+html[data-focus-mode='true'] .preview-previous {
+  display: none;
+}
+
+html[data-focus-mode='true'] .tagline-word {
+  color: #0a1016;
+}

@@ -12,6 +12,8 @@ type StackScene3DProps = {
   layers: readonly StackLayerInfo[]
   active: number
   progress: number
+  profileId?: string
+  calm?: boolean
   explode?: number | null
   orbitYawDeg?: number
   orbitPitchDeg?: number
@@ -150,7 +152,171 @@ function createPackets(): DataPacket[] {
   return list
 }
 
-function renderPlateTextures(): HTMLCanvasElement[] {
+type PlatePreset = {
+  metricsPrimary: { title: string; value: string; cards: { k: string; v: string; fill: number }[]; footer: string }
+  routes: { m: string; path: string; code: string; ms: string; hi: boolean }[]
+  routesFooter: string
+  rings: { cx: number; frac: number; val: string; sub: string }[]
+  cols: [string, string, string, string]
+  memoryFooter: string
+  infraNodes: [string, string, string, string]
+  infraFooter: string
+}
+
+const platePresets: Record<string, PlatePreset> = {
+  overview: {
+    metricsPrimary: {
+      title: 'ROC AUC  0.9438',
+      value: 'CALIBRATION · HOLDOUT SPLIT',
+      cards: [
+        { k: 'VALIDATION ACC · 0.7453 F1', v: '83.80%', fill: 0.84 },
+        { k: 'LANDMARK GRAPH', v: '21 XYZ', fill: 0.91 },
+        { k: 'FAIRNESS AUDIT', v: 'SHAP + LIME', fill: 0.78 },
+      ],
+      footer: 'PYTORCH   ·   XGBOOST   ·   LIGHTGBM   ·   MEDIAPIPE',
+    },
+    routes: [
+      { m: 'POST', path: '/api/grievances', code: '201', ms: '18ms', hi: false },
+      { m: 'PUT ', path: '/api/review/version', code: '409', ms: '07ms', hi: true },
+      { m: 'POST', path: '/predict/mortgage', code: '200', ms: '14ms', hi: false },
+      { m: 'WS  ', path: '/asl/landmark/stream', code: '101', ms: 'LIVE', hi: true },
+      { m: 'GET ', path: '/api/colleges/rank', code: '200', ms: '11ms', hi: false },
+    ],
+    routesFooter: 'SPRING BOOT 3  ·  FASTAPI  ·  BCRYPT  ·  OPTIMISTIC LOCKING',
+    rings: [
+      { cx: 210, frac: 0.88, val: '12,726', sub: 'VAL SPLITS' },
+      { cx: 480, frac: 1.0, val: 'FLYWAY', sub: 'MIGRATIONS' },
+      { cx: 750, frac: 0.76, val: '10,000', sub: 'RISK TRIALS' },
+    ],
+    cols: ['CASES_TX', 'VERSION_SEQ', 'AUDIT_HASH', 'FEATURE_VEC'],
+    memoryFooter: 'POSTGRESQL  ·  MYSQL  ·  SQLITE  ·  SUPABASE  ·  PANDAS',
+    infraNodes: ['PUBLIC ALB · TLS', 'AZ-1 · APP NODE', 'AZ-2 · APP NODE', 'PRIVATE RDS SUBNET'],
+    infraFooter: 'AWS 2-AZ VPC  ·  TERRAFORM IAC  ·  ANSIBLE  ·  DOCKER  ·  NGINX',
+  },
+  civic: {
+    metricsPrimary: {
+      title: 'VAL ACC  83.80%',
+      value: 'TF-IDF + LOGISTIC REGRESSION',
+      cards: [
+        { k: 'HELD-OUT MACRO-F1', v: '0.7453', fill: 0.75 },
+        { k: 'COMPLAINTS DATASET', v: '12,726', fill: 0.88 },
+        { k: 'TAXONOMY OUTPUT', v: '8 CLASSES', fill: 0.82 },
+      ],
+      footer: 'PYTHON   ·   SCIKIT-LEARN   ·   TF-IDF   ·   FASTAPI',
+    },
+    routes: [
+      { m: 'POST', path: '/api/grievances', code: '201', ms: '22ms', hi: true },
+      { m: 'POST', path: '/predict/triage', code: '200', ms: '16ms', hi: false },
+      { m: 'PUT ', path: '/api/review/status', code: '409', ms: '07ms', hi: true },
+      { m: 'GET ', path: '/api/audit-trail', code: '200', ms: '12ms', hi: false },
+      { m: 'POST', path: '/api/auth/login', code: '200', ms: '19ms', hi: false },
+    ],
+    routesFooter: 'SPRING BOOT  ·  SPRING SECURITY  ·  FASTAPI  ·  HTTP 409 LOCK',
+    rings: [
+      { cx: 210, frac: 0.88, val: 'POSTGRES', sub: 'RELATIONAL DB' },
+      { cx: 480, frac: 1.0, val: 'FLYWAY', sub: 'SCHEMA MIGRATIONS' },
+      { cx: 750, frac: 0.92, val: '@VERSION', sub: 'JPA LOCK COUNTER' },
+    ],
+    cols: ['GRIEVANCES', 'VERSION_NO', 'AUDIT_EVENTS', 'TRIAGE_LABEL'],
+    memoryFooter: 'POSTGRESQL  ·  FLYWAY  ·  SPRING DATA JPA  ·  AUDIT LOG',
+    infraNodes: ['NGINX REVERSE PROXY', 'SPRING BOOT API', 'FASTAPI NLP WORKER', 'POSTGRESQL VOLUME'],
+    infraFooter: 'DOCKER COMPOSE  ·  GITHUB ACTIONS  ·  NGINX  ·  POSTGRESQL',
+  },
+  mortgage: {
+    metricsPrimary: {
+      title: 'ROC AUC  0.9438',
+      value: 'XGBOOST VS 0.9405 LIGHTGBM',
+      cards: [
+        { k: 'MODEL ATTRIBUTION', v: 'SHAP', fill: 0.9 },
+        { k: 'PARITY AUDIT', v: 'FAIRLEARN', fill: 0.85 },
+        { k: 'SHOCK TRIALS', v: '10,000', fill: 0.92 },
+      ],
+      footer: 'XGBOOST   ·   LIGHTGBM   ·   SHAP   ·   FAIRLEARN',
+    },
+    routes: [
+      { m: 'POST', path: '/api/eligibility', code: '200', ms: '09ms', hi: true },
+      { m: 'POST', path: '/predict/mortgage', code: '200', ms: '14ms', hi: true },
+      { m: 'POST', path: '/api/ocr/extract', code: '200', ms: '42ms', hi: false },
+      { m: 'POST', path: '/api/stress-test', code: '200', ms: '38ms', hi: false },
+      { m: 'GET ', path: '/metrics', code: '200', ms: '04ms', hi: false },
+    ],
+    routesFooter: 'FASTAPI  ·  POLICY ELIGIBILITY GATE  ·  OCR INTAKE  ·  REACT',
+    rings: [
+      { cx: 210, frac: 0.94, val: '10,000', sub: 'MONTE CARLO' },
+      { cx: 480, frac: 0.86, val: 'SQLITE', sub: 'POSTGRES READY' },
+      { cx: 750, frac: 1.0, val: 'REPORT', sub: 'COMPARISON JSON' },
+    ],
+    cols: ['LOAN_APP', 'RISK_SCORE', 'SHAP_VALUES', 'STRESS_PATHS'],
+    memoryFooter: 'SQLITE  ·  POSTGRESQL  ·  PANDAS  ·  NUMPY',
+    infraNodes: ['VERCEL WEB CLIENT', 'FASTAPI SCORING', 'PROMETHEUS', 'DOCKER RUNTIME'],
+    infraFooter: 'VERCEL  ·  DOCKER  ·  PROMETHEUS  ·  GITHUB ACTIONS',
+  },
+  asl: {
+    metricsPrimary: {
+      title: '21 XYZ LANDMARKS',
+      value: '63 WRIST-CENTERED FEATURES',
+      cards: [
+        { k: 'CLASSIFICATION', v: 'PYTORCH', fill: 0.9 },
+        { k: 'HAND POSE GRAPH', v: 'MEDIAPIPE', fill: 0.88 },
+        { k: 'MOTION SIGNS', v: 'J & Z GATE', fill: 0.84 },
+      ],
+      footer: 'PYTORCH   ·   MEDIAPIPE   ·   OPENCV   ·   NUMPY',
+    },
+    routes: [
+      { m: 'WS  ', path: '/ws/landmarks', code: '101', ms: 'LIVE', hi: true },
+      { m: 'POST', path: '/predict/letter', code: '200', ms: '11ms', hi: true },
+      { m: 'POST', path: '/predict/motion', code: '200', ms: '15ms', hi: false },
+      { m: 'GET ', path: '/api/health', code: '200', ms: '04ms', hi: false },
+      { m: 'DOM ', path: 'speechSynthesis', code: 'API', ms: 'CLIENT', hi: false },
+    ],
+    routesFooter: 'FASTAPI  ·  WEBSOCKETS  ·  REACT  ·  TYPESCRIPT',
+    rings: [
+      { cx: 210, frac: 0.92, val: '63-DIM', sub: 'FEATURE VECTOR' },
+      { cx: 480, frac: 0.84, val: 'WINDOW', sub: 'J/Z TRAJECTORY' },
+      { cx: 750, frac: 1.0, val: 'SPEECH', sub: 'CLIENT SYNTHESIS' },
+    ],
+    cols: ['HAND_FRAME', 'WRIST_NORM', 'TEMPORAL_SEQ', 'TEXT_BUFFER'],
+    memoryFooter: 'NUMPY BUFFERS  ·  SLIDING WINDOW  ·  WEB SPEECH API',
+    infraNodes: ['VERCEL REACT UI', 'WEBCAM CANVAS', 'FASTAPI STREAM', 'PYTORCH WORKER'],
+    infraFooter: 'VERCEL  ·  PYTHON FASTAPI  ·  REACT  ·  CANVAS 2D',
+  },
+  aws: {
+    metricsPrimary: {
+      title: 'HEALTHY  2 × 30s',
+      value: 'DETERMINISTIC TARGET PROBES',
+      cards: [
+        { k: 'TARGET SELECTION', v: 'ALB + AZ', fill: 0.92 },
+        { k: 'HEALTHY THRESHOLD', v: '2 CHECKS', fill: 0.86 },
+        { k: 'INGRESS POLICY', v: 'SG CHAIN', fill: 0.89 },
+      ],
+      footer: 'ALB HEALTH CHECKS   ·   TARGET GROUPS   ·   ROUTING RULES',
+    },
+    routes: [
+      { m: 'HTTP', path: 'ALB :80 -> EC2 A', code: '200', ms: 'AZ-A', hi: true },
+      { m: 'HTTP', path: 'ALB :80 -> EC2 B', code: '200', ms: 'AZ-B', hi: true },
+      { m: 'SSH ', path: 'Bastion -> EC2', code: '22', ms: 'ADMIN', hi: false },
+      { m: 'SQL ', path: 'EC2 -> RDS :3306', code: 'TCP', ms: 'PRIV', hi: false },
+      { m: 'OUT ', path: 'Private -> NAT GW', code: 'NAT', ms: 'EGRESS', hi: false },
+    ],
+    routesFooter: 'NGINX  ·  ANSIBLE PROVISIONING  ·  LINUX  ·  BASTION JUMP',
+    rings: [
+      { cx: 210, frac: 1.0, val: 'MYSQL', sub: 'PRIVATE RDS' },
+      { cx: 480, frac: 0.9, val: '2-AZ', sub: 'DB SUBNET GROUP' },
+      { cx: 750, frac: 0.82, val: 'MULTI-AZ', sub: 'STANDBY READY' },
+    ],
+    cols: ['VPC_SUBNETS', 'SECURITY_GRP', 'RDS_ENDPOINT', 'TF_STATE'],
+    memoryFooter: 'AWS RDS MYSQL  ·  PRIVATE SUBNETS  ·  MULTI-AZ OPTION',
+    infraNodes: ['PUBLIC ALB', 'AZ-1 · NGINX', 'AZ-2 · NGINX', 'PRIVATE RDS MYSQL'],
+    infraFooter: 'AWS VPC  ·  TERRAFORM IAC  ·  ANSIBLE  ·  NGINX',
+  },
+}
+
+const textureCache = new Map<string, HTMLCanvasElement[]>()
+
+function renderPlateTextures(profileId = 'overview'): HTMLCanvasElement[] {
+  const cached = textureCache.get(profileId)
+  if (cached) return cached
+  const preset = platePresets[profileId] ?? platePresets.overview
   const W = 960
   const H = 600
   const canvases: HTMLCanvasElement[] = []
@@ -294,17 +460,13 @@ function renderPlateTextures(): HTMLCanvasElement[] {
 
     ctx.fillStyle = '#f4f2ec'
     ctx.font = '700 24px ui-monospace, "Cascadia Mono", Consolas, monospace'
-    ctx.fillText('ROC AUC  0.9438', 112, 198)
+    ctx.fillText(preset.metricsPrimary.title, 112, 198)
     ctx.fillStyle = 'rgba(202, 214, 219, 0.7)'
     ctx.font = '600 18px ui-monospace, "Cascadia Mono", Consolas, monospace'
-    ctx.fillText('CALIBRATION · HOLDOUT SPLIT', 112, 404)
+    ctx.fillText(preset.metricsPrimary.value, 112, 404)
 
     // Right metric readout cards
-    const cards = [
-      { k: 'VALIDATION ACC · 0.7453 F1', v: '83.80%', fill: 0.84 },
-      { k: 'LANDMARK GRAPH', v: '21 XYZ', fill: 0.91 },
-      { k: 'FAIRNESS AUDIT', v: 'SHAP + LIME', fill: 0.78 },
-    ]
+    const cards = preset.metricsPrimary.cards
     cards.forEach((item, idx) => {
       const y = 134 + idx * 116
       ctx.fillStyle = 'rgba(255, 255, 255, 0.04)'
@@ -329,7 +491,7 @@ function renderPlateTextures(): HTMLCanvasElement[] {
     // Footer tags
     ctx.fillStyle = 'rgba(237, 191, 119, 0.86)'
     ctx.font = '600 18px ui-monospace, "Cascadia Mono", Consolas, monospace'
-    ctx.fillText('PYTORCH   ·   XGBOOST   ·   LIGHTGBM   ·   MEDIAPIPE', 58, 520)
+    ctx.fillText(preset.metricsPrimary.footer, 58, 520)
     canvases.push(c)
   }
 
@@ -341,13 +503,7 @@ function renderPlateTextures(): HTMLCanvasElement[] {
     const ctx = c.getContext('2d')!
     drawFrameChrome(ctx, '02', 'ENGINE & CONTRACTS')
 
-    const rows = [
-      { m: 'POST', path: '/api/grievances', code: '201', ms: '18ms', hi: false },
-      { m: 'PUT ', path: '/api/review/version', code: '409', ms: '07ms', hi: true },
-      { m: 'POST', path: '/predict/mortgage', code: '200', ms: '14ms', hi: false },
-      { m: 'WS  ', path: '/asl/landmark/stream', code: '101', ms: 'LIVE', hi: true },
-      { m: 'GET ', path: '/api/colleges/rank', code: '200', ms: '11ms', hi: false },
-    ]
+    const rows = preset.routes
     rows.forEach((r, idx) => {
       const y = 136 + idx * 74
       ctx.fillStyle = r.hi ? 'rgba(237, 191, 119, 0.12)' : 'rgba(255, 255, 255, 0.03)'
@@ -372,7 +528,7 @@ function renderPlateTextures(): HTMLCanvasElement[] {
 
     ctx.fillStyle = 'rgba(202, 214, 219, 0.78)'
     ctx.font = '600 18px ui-monospace, "Cascadia Mono", Consolas, monospace'
-    ctx.fillText('SPRING BOOT 3  ·  FASTAPI  ·  BCRYPT  ·  OPTIMISTIC LOCKING', 58, 536)
+    ctx.fillText(preset.routesFooter, 58, 536)
     canvases.push(c)
   }
 
@@ -384,11 +540,7 @@ function renderPlateTextures(): HTMLCanvasElement[] {
     const ctx = c.getContext('2d')!
     drawFrameChrome(ctx, '03', 'MEMORY & SCHEMAS')
 
-    const rings = [
-      { cx: 210, frac: 0.88, val: '12,726', sub: 'VAL SPLITS' },
-      { cx: 480, frac: 1.0, val: 'FLYWAY', sub: 'MIGRATIONS' },
-      { cx: 750, frac: 0.76, val: '10,000', sub: 'RISK TRIALS' },
-    ]
+    const rings = preset.rings
     for (const rg of rings) {
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)'
       ctx.lineWidth = 8
@@ -413,7 +565,7 @@ function renderPlateTextures(): HTMLCanvasElement[] {
     ctx.textAlign = 'left'
 
     // Highlighted schema table block
-    const cols = ['CASES_TX', 'VERSION_SEQ', 'AUDIT_HASH', 'FEATURE_VEC']
+    const cols = preset.cols
     cols.forEach((name, idx) => {
       const x = 66 + idx * 212
       const activeCol = idx === 1
@@ -435,7 +587,7 @@ function renderPlateTextures(): HTMLCanvasElement[] {
 
     ctx.fillStyle = 'rgba(202, 214, 219, 0.78)'
     ctx.font = '600 18px ui-monospace, "Cascadia Mono", Consolas, monospace'
-    ctx.fillText('POSTGRESQL  ·  MYSQL  ·  SQLITE  ·  SUPABASE  ·  PANDAS', 58, 542)
+    ctx.fillText(preset.memoryFooter, 58, 542)
     canvases.push(c)
   }
 
@@ -507,29 +659,30 @@ function renderPlateTextures(): HTMLCanvasElement[] {
       ctx.textAlign = 'left'
     }
 
-    drawNode(480, 152, 230, 52, 'PUBLIC ALB · TLS', true)
-    drawNode(176, 152, 166, 46, 'BASTION HOST', false)
+    drawNode(480, 152, 250, 52, preset.infraNodes[0], true)
+    drawNode(176, 152, 166, 46, 'BASTION / EDGE', false)
     drawTrace([
       [176, 175],
       [176, 294],
       [148, 294],
     ], false)
 
-    drawNode(264, 294, 240, 54, 'AZ-1 · APP NODE', false)
-    drawNode(696, 294, 240, 54, 'AZ-2 · APP NODE', false)
-    drawNode(480, 434, 296, 56, 'PRIVATE RDS SUBNET', true)
+    drawNode(264, 294, 250, 54, preset.infraNodes[1], false)
+    drawNode(696, 294, 250, 54, preset.infraNodes[2], false)
+    drawNode(480, 434, 304, 56, preset.infraNodes[3], true)
 
     ctx.fillStyle = '#9aaeb9'
     ctx.font = '600 17px ui-monospace, "Cascadia Mono", Consolas, monospace'
-    ctx.fillText('2-AZ VPC', 92, 260)
-    ctx.fillText('FAILOVER AZ', 524, 260)
+    ctx.fillText('ZONE A', 92, 260)
+    ctx.fillText('ZONE B', 524, 260)
 
     ctx.fillStyle = 'rgba(202, 214, 219, 0.78)'
     ctx.font = '600 18px ui-monospace, "Cascadia Mono", Consolas, monospace'
-    ctx.fillText('AWS 2-AZ VPC  ·  TERRAFORM IAC  ·  ANSIBLE  ·  DOCKER  ·  NGINX', 58, 542)
+    ctx.fillText(preset.infraFooter, 58, 542)
     canvases.push(c)
   }
 
+  textureCache.set(profileId, canvases)
   return canvases
 }
 
@@ -709,6 +862,8 @@ export default function StackScene3D({
   layers,
   active,
   progress,
+  profileId = 'overview',
+  calm = false,
   explode = null,
   orbitYawDeg = 0,
   orbitPitchDeg = 0,
@@ -723,6 +878,8 @@ export default function StackScene3D({
 
   const activeRef = useRef(active)
   const progressRef = useRef(progress)
+  const profileIdRef = useRef(profileId)
+  const calmRef = useRef(calm)
   const explodeRef = useRef(explode)
   const orbitYawRef = useRef((orbitYawDeg * Math.PI) / 180)
   const orbitPitchRef = useRef((orbitPitchDeg * Math.PI) / 180)
@@ -730,11 +887,18 @@ export default function StackScene3D({
   const tracePhaseRef = useRef(tracePhase)
   activeRef.current = active
   progressRef.current = progress
+  profileIdRef.current = profileId
+  calmRef.current = calm
   explodeRef.current = explode
   orbitYawRef.current = (orbitYawDeg * Math.PI) / 180
   orbitPitchRef.current = (orbitPitchDeg * Math.PI) / 180
   tracingRef.current = tracing
   tracePhaseRef.current = tracePhase
+  const triggerRedrawRef = useRef<() => void>(() => {})
+
+  useEffect(() => {
+    triggerRedrawRef.current()
+  }, [active, progress, profileId, calm, explode, orbitYawDeg, orbitPitchDeg, tracing, tracePhase])
 
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
@@ -769,8 +933,7 @@ export default function StackScene3D({
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    let textures: HTMLCanvasElement[] | null = null
-    const getTextures = () => textures ?? (textures = renderPlateTextures())
+    const getTextures = () => renderPlateTextures(profileIdRef.current)
     const packets = createPackets()
     const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -846,7 +1009,7 @@ export default function StackScene3D({
       lastTs = ts
 
       const st = animRef.current
-      const reduced = reducedQuery.matches
+      const reduced = reducedQuery.matches || calmRef.current
 
       const ease = reduced ? 1 : 1 - Math.exp(-8.5 * dt)
       st.activeSmooth += (activeRef.current - st.activeSmooth) * ease
@@ -1249,9 +1412,14 @@ export default function StackScene3D({
       hitPolysRef.current = newHits.reverse()
       ctx.restore()
 
-      if (visible) {
+      if (visible && !(reducedQuery.matches || calmRef.current)) {
         raf = window.requestAnimationFrame(renderFrame)
       }
+    }
+
+    triggerRedrawRef.current = () => {
+      window.cancelAnimationFrame(raf)
+      raf = window.requestAnimationFrame(renderFrame)
     }
 
     const observer = new IntersectionObserver(
