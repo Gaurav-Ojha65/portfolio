@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react'
+import { lazySafe } from './lazySafe'
 import { scrollToPosition } from './Navigation'
 
 const certificates = [
@@ -75,7 +76,7 @@ const certificates = [
 ]
 
 type Credential = (typeof certificates)[number]
-const CertificateMat = lazy(() => import('./CertificateMat'))
+const CertificateMat = lazySafe(() => import('./CertificateMat'))
 
 const preview = (c: Credential) =>
   '/certs/previews/' + c.file.split('.')[0] + '.webp'

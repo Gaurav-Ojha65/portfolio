@@ -1759,6 +1759,8 @@ export function mountComputationalCoreWebGL({
       canvas.dataset.drawCalls = String(calls)
       canvas.dataset.triangles = String(tris)
     }
+    canvas.dataset.geometries = String(renderer.info.memory.geometries)
+    canvas.dataset.textures = String(renderer.info.memory.textures)
 
     const geometryMoved =
       Math.abs(anim.explodeSmooth - targetExplode) > 0.002 ||

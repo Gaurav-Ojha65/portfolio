@@ -1,10 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import './below-fold'
 import { ArrowUpRight, Pause, Play, RotateCcw, Square } from 'lucide-react'
 import type { SystemId } from './data/architecture'
+import { lazySafe } from './lazySafe'
 import { useCalmMode } from './Navigation'
 import { stackLayers, stackProfiles, type StackProfileId } from './core/coreProfiles'
 
-const StackScene3D = lazy(() => import('./StackScene3D'))
+const StackScene3D = lazySafe(() => import('./StackScene3D'))
 
 const marqueeItems = [
   'ML MODELS',

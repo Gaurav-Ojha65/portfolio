@@ -1,18 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, GitCommitHorizontal, Zap } from 'lucide-react'
 import { useCalmMode } from './Navigation'
+import {
+  evaluateNeuralForwardPass,
+  neuralDefaultOutputWeights,
+  neuralInputWeights as inputWeights,
+  sigmoid,
+} from './lab/labMath'
 
-const inputWeights = [
-  [1.4, -0.8, 0.5],
-  [-0.7, 1.3, 0.8],
-  [0.6, 0.9, -1.2],
-  [1, -0.6, 1.1],
-] as const
-
-const hiddenBias = -0.5
-const outBias = -1.3
-const defaultOutputWeights = [1.6, -0.9, 0.8, 1.1]
-const sigmoid = (x: number) => 1 / (1 + Math.exp(-x))
+const defaultOutputWeights = [...neuralDefaultOutputWeights]
 
 export default function NeuralExperiment({
   challengeMode = false,
@@ -40,13 +36,8 @@ export default function NeuralExperiment({
     if (challengeMode) resetNeuralChallenge()
   }, [challengeMode])
 
-  const hiddenPre = inputWeights.map(
-    (row) => row.reduce((sum, w, i) => sum + signals[i] * w, hiddenBias),
-  )
-  const hidden = hiddenPre.map(sigmoid)
-  const outPre = hidden.reduce((sum, h, i) => sum + h * outWeights[i], outBias)
-  const score = sigmoid(outPre)
-  const contributions = hidden.map((h, i) => h * outWeights[i])
+  const { hiddenPre, hidden, contributions, outPre, score } =
+    evaluateNeuralForwardPass(signals, outWeights)
 
   const inputX = 72
   const hiddenX = 228

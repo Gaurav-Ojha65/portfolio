@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
+import './below-fold'
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,6 +9,7 @@ import {
   Download,
   Share2,
 } from 'lucide-react'
+import { lazySafe } from './lazySafe'
 import { resumeUrl } from './Navigation'
 import { hasArchitecture, type SystemId } from './data/architecture'
 import { caseStudies } from './data/caseStudies'
@@ -107,7 +109,7 @@ function applyClientSeo(meta: PageSeoMeta, jsonLd: unknown) {
   }
 }
 
-const ProjectVisuals = lazy(() => import('./ProjectVisuals'))
+const ProjectVisuals = lazySafe(() => import('./ProjectVisuals'))
 
 type Companion = 'banker' | 'routing'
 const companions: Partial<Record<string, { id: Companion; action: string }>> = {

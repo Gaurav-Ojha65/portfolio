@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import './below-fold'
 import { ArrowLeft, ArrowUpRight, Check, Download, Share2 } from 'lucide-react'
 import { resumeUrl } from './Navigation'
 import {
@@ -9,6 +10,7 @@ import {
   homePageMeta,
   PRODUCTION_ORIGIN,
 } from './data/site'
+import { PORTFOLIO_BENCHMARKS } from './data/benchmarks'
 import { projects } from './data/projects'
 
 function resolveClientOrigin(): string {
@@ -191,19 +193,19 @@ export default function BehindEngineeringPage({
           </div>
           <div className="case-kpi-grid">
             <div className="case-kpi-card">
-              <b>~1,708 ms</b>
-              <span>Throttled mobile LCP</span>
+              <b>{PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.medianMs.toLocaleString('en-US')} ms</b>
+              <span>Median cold mobile LCP (5 runs, V4)</span>
             </div>
             <div className="case-kpi-card">
-              <b>0 CLS</b>
+              <b>{PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.cls} CLS</b>
               <span>Zero Three.js fetched at y=0</span>
             </div>
             <div className="case-kpi-card">
-              <b>0 Auto</b>
-              <span>axe-core WCAG 2.2 AA violations</span>
+              <b>{PORTFOLIO_BENCHMARKS.accessibility.axeViolations} Auto</b>
+              <span>axe-core automated WCAG checks</span>
             </div>
             <div className="case-kpi-card">
-              <b>3 Engines</b>
+              <b>{PORTFOLIO_BENCHMARKS.accessibility.enginesVerified.length} Engines</b>
               <span>Chromium, Firefox &amp; WebKit tested</span>
             </div>
           </div>
@@ -269,8 +271,8 @@ export default function BehindEngineeringPage({
                   Procedural <code>Three.js</code> studio lightbox environment (
                   <code>PMREMGenerator</code>), beveled brushed-titanium billet trays,
                   anisotropic procedural normal/roughness <code>DataTexture</code> maps,
-                  instanced fastener batches (113 down to 86 draw calls), raycast
-                  module picking, waveguide request pulse tracing, and Canvas 2D
+                  instanced fastener batches ({PORTFOLIO_BENCHMARKS.coreTelemetry.note}),
+                  raycast module picking, waveguide request pulse tracing, and Canvas 2D
                   fallback (<code>coreSceneFallback2D.ts</code>).
                 </li>
                 <li>
@@ -301,8 +303,13 @@ export default function BehindEngineeringPage({
                   <strong>Strict Three.js viewport gating:</strong> <code>StackScene3D</code>{' '}
                   and <code>SpatialFigure</code> gate dynamic <code>import()</code> behind{' '}
                   <code>IntersectionObserver</code> (<code>rootMargin: &apos;650px 0px&apos;</code>),
-                  keeping the <code>565 kB</code> Three.js vendor chunk unfetched at{' '}
-                  <code>y = 0</code> (<code>threeFetchedAtY0: false</code>).
+                  keeping the <code>{PORTFOLIO_BENCHMARKS.threeChunkLabel}</code>{' '}
+                  Three.js vendor chunk unfetched at <code>y = 0</code> (
+                  <code>threeFetchedAtY0: false</code>) while splitting below-the-fold
+                  styles down so critical entry CSS stays at{' '}
+                  <code>{PORTFOLIO_BENCHMARKS.criticalCssSplit.afterRawKb} kB</code>{' '}
+                  ({PORTFOLIO_BENCHMARKS.criticalCssSplit.afterGzipKb} kB gzip vs{' '}
+                  {PORTFOLIO_BENCHMARKS.criticalCssSplit.beforeRawKb} kB earlier).
                 </li>
                 <li>
                   <strong>Loop suspension &amp; disposal:</strong> WebGL, Canvas, and
@@ -432,38 +439,58 @@ export default function BehindEngineeringPage({
               <span className="case-sec-num">06 // VERIFICATION</span>
               <h2>Dated Verification &amp; Accessibility Boundary</h2>
               <p>
-                Executed against local production bundles (<code>npm run build</code>)
-                in December 2026:
+                Executed against local production builds (<code>npm run build</code>) on{' '}
+                <code>{PORTFOLIO_BENCHMARKS.version}</code> ({PORTFOLIO_BENCHMARKS.measuredDate}):
               </p>
               <div className="behind-table-wrap">
                 <table className="behind-table">
                   <thead>
                     <tr>
                       <th>Verification track</th>
-                      <th>Conditions</th>
+                      <th>Conditions &amp; source</th>
                       <th>Observed result</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td>Playwright Regression</td>
-                      <td>Desktop + mobile workflows, math checks, SEO, 404</td>
-                      <td>All automated checks passed; 0 console/page errors</td>
+                      <td>Playwright &amp; Math Unit Suite</td>
+                      <td>Desktop + mobile UI, <code>tests/unit-math.mjs</code>, SEO, 404</td>
+                      <td>All automated regression checks passed; 0 runtime errors</td>
                     </tr>
                     <tr>
                       <td>Automated Accessibility</td>
-                      <td><code>@axe-core/playwright</code> WCAG 2.2 AA scans</td>
-                      <td>0 automated violations across scanned routes</td>
+                      <td><code>@axe-core/playwright</code> + Playwright keyboard checks</td>
+                      <td>{PORTFOLIO_BENCHMARKS.accessibility.axeViolations} automated scan violations across tested routes</td>
                     </tr>
                     <tr>
-                      <td>Throttled Mobile LCP / CLS</td>
-                      <td>390×844 viewport, 4× CPU slowdown, 1.6 Mbps / 100ms RTT</td>
-                      <td>~1,636–1,772 ms median baseline LCP; 0 CLS; Three.js off at y=0</td>
+                      <td>V4 Cold Mobile LCP / CLS</td>
+                      <td>
+                        {PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.conditions.viewport},{' '}
+                        {PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.conditions.cpuThrottle},{' '}
+                        {PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.conditions.network} ({PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.conditions.cache})
+                      </td>
+                      <td>
+                        Samples [{PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.samplesMs.join(', ')}] ms;
+                        median {PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.medianMs.toLocaleString('en-US')} ms;
+                        worst {PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.worstMs.toLocaleString('en-US')} ms;{' '}
+                        {PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.cls} CLS; Three.js off at y=0
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Historical V3 Baseline ({PORTFOLIO_BENCHMARKS.historicalV3Baseline.commit})</td>
+                      <td><code>{PORTFOLIO_BENCHMARKS.historicalV3Baseline.branch}</code> · 3-run reference</td>
+                      <td>
+                        [{PORTFOLIO_BENCHMARKS.historicalV3Baseline.samplesMs.join(', ')}] ms;
+                        median {PORTFOLIO_BENCHMARKS.historicalV3Baseline.medianMs.toLocaleString('en-US')} ms
+                      </td>
                     </tr>
                     <tr>
                       <td>Cross-Browser &amp; Fallback</td>
-                      <td>Chromium, Firefox, WebKit (320–1920px) + no-WebGL Canvas</td>
-                      <td>0 horizontal overflow; WebGL + Canvas fallbacks verified</td>
+                      <td>
+                        {PORTFOLIO_BENCHMARKS.accessibility.enginesVerified.join(', ')} (
+                        {PORTFOLIO_BENCHMARKS.accessibility.viewportMatrix}) + WebGL loss Canvas 2D
+                      </td>
+                      <td>0 horizontal overflow; WebGL &amp; Canvas 2D fallbacks verified</td>
                     </tr>
                   </tbody>
                 </table>
@@ -471,8 +498,9 @@ export default function BehindEngineeringPage({
               <p className="behind-note">
                 <strong>Accessibility boundary:</strong> Zero automated{' '}
                 <code>axe-core</code> violations verify machine-checkable contrast,
-                heading hierarchy, landmark, and label conformance, and do not
-                substitute for full manual assistive screen-reader evaluation.
+                heading hierarchy, landmark, and label rules only. Full manual
+                screen-reader (NVDA/VoiceOver) and physical mobile device WCAG sign-off
+                were not run in this automated environment.
               </p>
             </section>
 

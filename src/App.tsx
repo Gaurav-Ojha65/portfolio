@@ -1,33 +1,34 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { type SystemId } from './data/architecture'
 import { projectBySlug, projects, projectPath, type Project } from './data/projects'
 import Hero, { type VisitorPreset } from './Hero'
+import { lazySafe } from './lazySafe'
 import Navigation, { goToSection, onSectionLink, resumeUrl } from './Navigation'
 import { type ExperimentId } from './Lab'
 import type { ExplorationStep, ProjectWalkthrough } from './intelligence/projectIntelligence'
 
-const IntelligenceDock = lazy(() =>
+const IntelligenceDock = lazySafe(() =>
   import('./IntelligenceDock').then((m) => ({ default: m.IntelligenceDock })),
 )
 
-const StackStory = lazy(() => import('./StackStory'))
-const TaglineReveal = lazy(() => import('./TaglineReveal'))
-const ProjectIndex = lazy(() => import('./ProjectIndex'))
+const StackStory = lazySafe(() => import('./StackStory'))
+const TaglineReveal = lazySafe(() => import('./TaglineReveal'))
+const ProjectIndex = lazySafe(() => import('./ProjectIndex'))
 
-const Architecture = lazy(() => import('./Architecture'))
-const Lab = lazy(() => import('./Lab'))
-const Skills = lazy(() =>
+const Architecture = lazySafe(() => import('./Architecture'))
+const Lab = lazySafe(() => import('./Lab'))
+const Skills = lazySafe(() =>
   import('./Profile').then((m) => ({ default: m.Skills })),
 )
-const EngineeringJourney = lazy(() => import('./EngineeringJourney'))
-const Achievements = lazy(() => import('./Achievements'))
-const EvidenceVault = lazy(() => import('./EvidenceVault'))
-const Credentials = lazy(() => import('./Credentials'))
-const Contact = lazy(() =>
+const EngineeringJourney = lazySafe(() => import('./EngineeringJourney'))
+const Achievements = lazySafe(() => import('./Achievements'))
+const EvidenceVault = lazySafe(() => import('./EvidenceVault'))
+const Credentials = lazySafe(() => import('./Credentials'))
+const Contact = lazySafe(() =>
   import('./Profile').then((m) => ({ default: m.Contact })),
 )
-const CaseStudyPage = lazy(() => import('./CaseStudyPage'))
-const BehindEngineeringPage = lazy(() => import('./BehindEngineeringPage'))
+const CaseStudyPage = lazySafe(() => import('./CaseStudyPage'))
+const BehindEngineeringPage = lazySafe(() => import('./BehindEngineeringPage'))
 
 function readSlugFromPath(pathname: string): Project | null {
   const match = pathname.match(/^\/projects\/([a-z0-9-]+)\/?$/)
@@ -141,15 +142,28 @@ export default function App() {
   useEffect(() => {
     if (belowFoldReady || routeProject || unknownRoute) return
     let mounted = false
+    let raf1 = 0
+    let raf2 = 0
     let timer: number | undefined
+    let idleId: number | undefined
     const unlock = () => {
       if (mounted) return
       mounted = true
       setBelowFoldReady(true)
     }
-    const raf = window.requestAnimationFrame(() => {
-      // Wait past first paint and portrait decode under CPU throttling before loading below-the-fold modules.
-      timer = window.setTimeout(unlock, 650)
+    const wIdle = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    // Wait until two animation frames paint Hero cleanly, then defer until idle so cold mobile LCP never contends with lazy CSS/JS.
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        if (wIdle.requestIdleCallback) {
+          idleId = wIdle.requestIdleCallback(unlock, { timeout: 900 })
+        } else {
+          timer = window.setTimeout(unlock, 900)
+        }
+      })
     })
     window.addEventListener('hashchange', unlock, { once: true })
     window.addEventListener('scroll', unlock, { passive: true, once: true })
@@ -158,8 +172,12 @@ export default function App() {
     window.addEventListener('wheel', unlock, { passive: true, once: true })
     window.addEventListener('keydown', unlock, { once: true })
     return () => {
-      window.cancelAnimationFrame(raf)
+      window.cancelAnimationFrame(raf1)
+      window.cancelAnimationFrame(raf2)
       if (timer !== undefined) window.clearTimeout(timer)
+      if (idleId !== undefined && wIdle.cancelIdleCallback) {
+        wIdle.cancelIdleCallback(idleId)
+      }
       window.removeEventListener('hashchange', unlock)
       window.removeEventListener('scroll', unlock)
       window.removeEventListener('pointerdown', unlock)
@@ -183,8 +201,17 @@ export default function App() {
       if (!belowFoldReady) setBelowFoldReady(true)
       returnStateRef.current = null
       const targetHash = '#' + id
-      if (window.location.pathname !== '/' || window.location.hash !== targetHash) {
-        window.history.pushState(null, '', '/' + targetHash)
+      const nextSearch = buildSearchQuery(
+        activeExploration?.projectId ?? null,
+        activeExploration?.stepIndex ?? 0,
+        visitorMode,
+      )
+      if (
+        window.location.pathname !== '/' ||
+        window.location.search !== nextSearch ||
+        window.location.hash !== targetHash
+      ) {
+        window.history.pushState(null, '', '/' + nextSearch + targetHash)
       }
       if (navTimerRef.current !== null) {
         window.clearTimeout(navTimerRef.current)
@@ -203,7 +230,7 @@ export default function App() {
       }
       navTimerRef.current = window.setTimeout(tryJump, 20)
     },
-    [belowFoldReady],
+    [belowFoldReady, activeExploration, visitorMode],
   )
 
   const showSystem = useCallback(
@@ -262,6 +289,22 @@ export default function App() {
         0,
         Math.min(wt.steps.length - 1, activeExploration.stepIndex),
       )
+      if (clamped !== activeExploration.stepIndex) {
+        setActiveExploration({ projectId: wt.projectId, stepIndex: clamped })
+        if (isHomePath(window.location.pathname)) {
+          const normalizedSearch = buildSearchQuery(
+            wt.projectId,
+            clamped,
+            visitorMode,
+          )
+          window.history.replaceState(
+            window.history.state,
+            '',
+            window.location.pathname + normalizedSearch + window.location.hash,
+          )
+        }
+        return
+      }
       const step = wt.steps[clamped]
       setSelectedProjectId(wt.projectId)
       if (step.systemId ?? wt.defaultSystemId) {

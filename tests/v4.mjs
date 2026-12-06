@@ -218,4 +218,49 @@ export async function verifyV4StageA({ page, phone, url, output, audit, checks }
   checks.push(
     'V4 Stage F: Credentials connected skill chips, opaque matte cards, pinned stack z-index fix, and Contact contour motif',
   )
+
+  // Stage G: Audit Hardening — URL validation/clamping, dock bottom clearance, heading order & context loss fallback
+  await page.goto(url + '/?explore=bogus&step=99&mode=bogus', { waitUntil: 'networkidle' })
+  await expect(page.locator('html')).toHaveAttribute('data-visitor-mode', 'explorer')
+  await expect(page.locator('.intelligence-dock')).toHaveCount(0)
+
+  await page.goto(url + '/?explore=collegefind&step=99', { waitUntil: 'networkidle' })
+  await expect(page.locator('.intelligence-dock')).toBeVisible()
+  await expect(page.locator('.intel-progress-count')).toHaveText('Step 3 / 3')
+  await expect(page).toHaveURL(/\?explore=collegefind&step=3/)
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await page.waitForTimeout(200)
+  const dockClearance = await page.evaluate(() => {
+    const dockRect = document.querySelector('.intelligence-dock')?.getBoundingClientRect()
+    const footerLast = document.querySelector('.footer > a:last-child')?.getBoundingClientRect()
+    return {
+      dockTop: dockRect ? Math.round(dockRect.top) : 0,
+      footerBottom: footerLast ? Math.round(footerLast.bottom) : 0,
+    }
+  })
+  assert.ok(
+    dockClearance.footerBottom <= dockClearance.dockTop + 2,
+    `Footer bottom (${dockClearance.footerBottom}) overlapped fixed Intelligence Dock (${dockClearance.dockTop})`,
+  )
+  await page.locator('.intelligence-dock').getByRole('button', { name: 'Exit guided exploration' }).click()
+
+  // Heading hierarchy continuity across /, /behind-the-engineering, and /projects/civicresolve-ai
+  for (const routePath of ['/', '/behind-the-engineering', '/projects/civicresolve-ai']) {
+    await page.goto(url + routePath, { waitUntil: 'networkidle' })
+    const levels = await page.evaluate(() =>
+      [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => Number(h.tagName.slice(1))),
+    )
+    assert.equal(levels[0], 1, `First heading on ${routePath} should be H1`)
+    for (let i = 1; i < levels.length; i++) {
+      assert.ok(
+        levels[i] <= levels[i - 1] + 1,
+        `Skipped heading level on ${routePath}: H${levels[i - 1]} -> H${levels[i]}`,
+      )
+    }
+  }
+
+  checks.push(
+    'V4 Audit Hardening: Invalid URL fallback, clamped step URL normalization, footer-dock non-overlap clearance, and heading hierarchy continuity',
+  )
 }

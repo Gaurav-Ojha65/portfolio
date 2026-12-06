@@ -283,7 +283,7 @@
     color: #f2e9dc;
   }
 }
-@media (max-width: 1000px) and (min-width: 701px) {
+@media (max-width: 1060px) and (min-width: 701px) {
   .hero-copy {
     width: 38%;
     left: 4.3%;
@@ -298,8 +298,18 @@
   .hero-actions a {
     padding-inline: 11px;
   }
+  .hero-visitor-presets {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+  .hero-lens-pills button {
+    min-height: 28px;
+    padding: 4px 9px;
+    font-size: 11px;
+  }
   .hero .portrait-stage {
-    left: 34%;
+    left: 38%;
     right: 0;
   }
   .hero .portrait-art {
@@ -359,7 +369,7 @@
     grid-row: 2;
     align-self: end;
     padding-top: clamp(96px, 27vw, 145px);
-    font-size: clamp(4.35rem, 15.7vw, 6.6rem);
+    font-size: clamp(62px, 16vw, 6.6rem);
     line-height: 0.83;
     letter-spacing: -0.065em;
     margin: 0;
@@ -550,3 +560,45 @@
     margin-top: 34px;
   }
 }
+
+
+.hero-visitor-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 12px;
+  pointer-events: auto;
+}
+
+.hero-lens-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a9bac4;
+}
+
+.hero-lens-pills {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.hero-lens-pills button {
+  min-height: 30px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #cdd9e0;
+}
+
+.hero-lens-pills button[aria-pressed='true'] {
+  background: rgba(237, 191, 119, 0.22);
+  color: #fae1b6;
+  font-weight: 600;
+}
+

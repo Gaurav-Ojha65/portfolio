@@ -1,45 +1,3 @@
-.hero .intro {
-  max-width: 42ch;
-}
-.hero-resources {
-  position: relative;
-  z-index: 3;
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  width: fit-content;
-  margin-top: 15px;
-  color: #ccdadf;
-  font-size: 0.88rem;
-}
-.hero-resources a,
-.profile-jumps a,
-.document-links a,
-.text-evidence,
-.additional-work a,
-.milestone-list a,
-.arch-archive a,
-.skill-notes a,
-.source-notes a,
-.email-draft a {
-  padding-block: 5px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
-  text-decoration-color: color-mix(in srgb, currentColor 46%, transparent);
-}
-.hero-resources a:hover,
-.document-links a:hover,
-.text-evidence:hover,
-.additional-work a:hover,
-.milestone-list a:hover,
-.arch-archive a:hover,
-.skill-notes a:hover,
-.email-draft a:hover {
-  text-decoration-color: currentColor;
-}
 .section-line {
   display: flex;
   align-items: flex-end;
@@ -841,15 +799,8 @@
   .document-mat {
     height: clamp(230px, 64vw, 350px);
   }
-  .hero-resources {
-    font-size: 0.82rem;
-  }
 }
 @media (max-width: 650px) {
-  .hero-resources {
-    margin-top: 12px;
-    gap: 4px 16px;
-  }
   .section-line {
     display: block;
   }
@@ -963,3 +914,4 @@
     font-size: 0.67rem;
   }
 }
+

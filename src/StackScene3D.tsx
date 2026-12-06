@@ -151,6 +151,9 @@ export default function StackScene3D({
           })
           controllerRef.current = ctrl
           ctrl.update(latestStateRef.current)
+          const metrics = ctrl.getMetrics()
+          canvas.dataset.geometries = String(metrics.geometries)
+          canvas.dataset.textures = String(metrics.textures)
         })
         .catch(() => {
           activateFallback()

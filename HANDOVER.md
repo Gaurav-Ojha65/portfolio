@@ -2,7 +2,24 @@
 
 This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent workspace separated from `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT`.
 
-## Current handoff · Portfolio V4: The Living Intelligence System (`design/living-intelligence`)
+## Current handoff · Portfolio V4 Final Independent Audit (`release/final-review`)
+
+Branched cleanly from `design/living-intelligence` (`59e29b5b7700a938693e17d0830d709748bf569c`). All upstream branches (`design/living-intelligence`, `design/cinematic-laboratory` at `a2d0e62bfb16ce3df420ca4cff1c5945b2865d02`, `design/cinematic-core` at `485857a70ea0f152a5a8ce1a13745bf544adb9af`, `design/engineering-museum` at `792b7518a3b7f1d3eabfbf49966b5044132bbdab`, `design/cinematic-hero` at `919de329851f64f6bd65c5f01f4a1c56b5b294a7`, `main` at `04593a484dfee2df425568f8983563b8e83ac4`, and `recovery/computational-core-a0cb264` at `a0cb26482ccdf6665cd074571382c3d419086e84`) remain completely untouched.
+
+Read [`docs/FINAL_AUDIT.md`](docs/FINAL_AUDIT.md) for the complete 9-section audit report, verified tables, screenshots, and explicit GO/blocker notes.
+
+### Summary of `release/final-review` Hardening & Verification
+
+- **Critical CSS Split & Mobile LCP Recovery (`src/styles.css`, `src/sections-below.css`, `src/below-fold.ts`, `index.html`):** Split below-the-fold styles out of `src/styles.css`, cutting initial CSS from `139.58 kB` (`28.86 kB` gzip) down to `23.44 kB` (`6.87 kB` gzip) and dropping `bricolage-grotesque` eager preload. Throttled cold mobile LCP (`390×844`, `4×` CPU, `1.6 Mbps` / `100 ms` RTT, cold cache) improved from `[3000, 2144, 1980, 1912, 2020] ms` (median `2,020 ms`) to `[2252, 1420, 1396, 1416, 1392] ms` (**median `1,416 ms`**, **worst `2,252 ms`**, **`CLS: 0`**, **`threeFetchedAtY0: false`**).
+- **Firefox Safe Lazy Loading (`src/lazySafe.ts`, `src/main.tsx`, `src/App.tsx`, `src/StackStory.tsx`, `src/Profile.tsx`, `src/ProjectIndex.tsx`, `src/CaseStudyPage.tsx`, `src/Credentials.tsx`):** Wrapped all `React.lazy` loaders with `lazySafe` so mid-navigation Vite CSS/chunk preloads cancelled by `beforeunload`/`pagehide` do not throw `s._result is undefined` in Firefox.
+- **Shared Math Engine & Unit Suite (`src/lab/labMath.ts`, `tests/unit-math.mjs`, `package.json`):** Extracted pure Banker, k-NN (including fast zero-alloc grid + `#1` tie parity), Multi-AZ Routing, and Neural forward pass kernels shared with `npm run test:unit`.
+- **Single-Source Benchmarks, GPU Telemetry & Responsive/URL Fixes (`src/data/benchmarks.ts`, `src/BehindEngineeringPage.tsx`, `src/core/coreSceneWebGL.ts`, `src/StackScene3D.tsx`, `src/cinematic-hero.css`, `src/museum-experience.css`):** Synced live draw call (`99`) / triangle (`14,802`) counts & constant GPU memory telemetry (`geometries: 10`, `textures: 17` across 7 profile transitions), clamped `?step=` URL state, added bottom dock-footer clearance (`152 px` / `90 px` mobile), fixed `768 px` tablet View Lens spacing, enforced `>= 30 px` WCAG 2.2 hero pill heights, and verified `200%` text scaling (`0` overflow).
+- **Verified Automated Pass (`npm run test:unit`, `npm run test:browser`, `npm audit`, Chromium/Firefox/WebKit):** `npm run test:unit` passed; `npm run test:browser` passed **`44/44` checks** (`axeIssues: []`, `runtimeErrors: []`, `timings.lcp: 1364 ms`, `cls: 0.000045`); Firefox & WebKit verified `[320, 390, 1440, 1920]` px with `errors: []`; `npm audit --audit-level=moderate` reported `0` vulnerabilities.
+- **Audit Disclosures:** Manual NVDA/VoiceOver and physical device checks were not performed in this automated sandbox; `https://gaurav-ojha-engineering-preview.berrymink1.chatgpt.site/` currently serves pre-V4 HTML (`/behind-the-engineering` returns `404`) and could not be auto-pushed from CLI without ChatGPT Sites credentials.
+
+---
+
+## Previous handoff · Portfolio V4: The Living Intelligence System (`design/living-intelligence`)
 
 Developed strictly on `design/living-intelligence`, branched cleanly from verified baseline `design/cinematic-laboratory` (`a2d0e62bfb16ce3df420ca4cff1c5945b2865d02`). All upstream reference branches (`design/cinematic-laboratory`, `design/cinematic-core` at `485857a70ea0f152a5a8ce1a13745bf544adb9af`, `design/engineering-museum` at `792b7518a3b7f1d3eabfbf49966b5044132bbdab`, `design/cinematic-hero` at `919de329851f64f6bd65c5f01f4a1c56b5b294a7`, `main` at `04593a4`, and `recovery/computational-core-a0cb264` at `a0cb26482ccdf6665cd074571382c3d419086e84`) remain completely untouched.
 

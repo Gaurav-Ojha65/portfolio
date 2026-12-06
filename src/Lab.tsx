@@ -19,10 +19,17 @@ import ClassifierInstrument from './ClassifierInstrument'
 import NeuralExperiment from './NeuralExperiment'
 import { useCalmMode } from './Navigation'
 import type { LabProcessStation } from './lab/labSceneFallback2D'
+import {
+  bankerCapacities as capacities,
+  bankerInitialAllocation as initialAllocation,
+  bankerMaximum as maximum,
+  computeRoutingMetrics,
+  safetyTrace,
+  type Resources,
+} from './lab/labMath'
 import './lab.css'
 
 export type ExperimentId = 'classifier' | 'routing' | 'banker' | 'network'
-type Resources = [number, number, number]
 
 const experiments: {
   id: ExperimentId
@@ -118,18 +125,10 @@ function Routing({
     if (challengeMode) resetCloudChallenge()
   }, [challengeMode])
 
-  const onlineCount = zones.filter(Boolean).length
-  const totalCapacity = onlineCount * zoneCap
-  const handled = Math.min(rate, totalCapacity)
-  const unserved = rate - handled
+  const { onlineCount, totalCapacity, handled, unserved, traffic, utilPct } =
+    computeRoutingMetrics(rate, zoneCap, zones)
   const cloudChallengeSolved =
     challengeMode && unserved === 0 && onlineCount > 0
-  const first = zones[0] ? Math.ceil(handled / Math.max(1, onlineCount)) : 0
-  const traffic = [first, handled - first]
-  const utilPct =
-    totalCapacity > 0
-      ? Math.min(100, Math.round((handled / totalCapacity) * 100))
-      : 100
 
   function toggleZone(i: number) {
     setZones((current) =>
@@ -341,44 +340,6 @@ function Routing({
   )
 }
 
-const initialAllocation: Resources[] = [
-  [0, 1, 0],
-  [2, 0, 0],
-  [3, 0, 2],
-  [2, 1, 1],
-  [0, 0, 2],
-]
-const maximum: Resources[] = [
-  [7, 5, 3],
-  [3, 2, 2],
-  [9, 0, 2],
-  [2, 2, 2],
-  [4, 3, 3],
-]
-const capacities: Resources[] = [
-  [3, 3, 2],
-  [0, 1, 0],
-]
-
-function safetyTrace(initial: Resources, allocMatrix: Resources[]) {
-  const needMatrix = maximum.map((row, i) =>
-    row.map((n, j) => n - allocMatrix[i][j]),
-  )
-  const work = [...initial]
-  const sequence: number[] = []
-  while (sequence.length < needMatrix.length) {
-    const next = needMatrix.findIndex(
-      (row, i) => !sequence.includes(i) && row.every((n, j) => n <= work[j]),
-    )
-    if (next === -1) break
-    sequence.push(next)
-    allocMatrix[next].forEach((value, j) => {
-      work[j] += value
-    })
-  }
-  return { sequence, needMatrix }
-}
-
 function Banker({
   active,
   challengeMode = false,
@@ -476,8 +437,9 @@ function Banker({
   }
 
   function updateAlloc(proc: number, res: number, val: number) {
+    const nextVal = Number.isFinite(val) ? Math.round(val) : 0
     const maxAllowed = maximum[proc][res]
-    if (val > maxAllowed || val < 0) {
+    if (nextVal > maxAllowed || nextVal < 0) {
       setGuardMsg(
         `P${proc} ${['A', 'B', 'C'][res]} allocation must stay between 0 and Max (${maxAllowed}).`,
       )
@@ -488,7 +450,7 @@ function Banker({
     setAlloc((prev) =>
       prev.map((row, idx) =>
         idx === proc
-          ? (row.map((v, rIdx) => (rIdx === res ? val : v)) as Resources)
+          ? (row.map((v, rIdx) => (rIdx === res ? nextVal : v)) as Resources)
           : row,
       ),
     )

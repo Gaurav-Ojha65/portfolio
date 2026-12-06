@@ -1,12 +1,12 @@
 import {
   Suspense,
-  lazy,
   useEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
+import './below-fold'
 import {
   ArrowUpRight,
   Check,
@@ -24,9 +24,10 @@ import {
   projectPath,
   type Project,
 } from './data/projects'
+import { lazySafe } from './lazySafe'
 import { scrollToPosition, useCalmMode } from './Navigation'
 
-const ProjectVisuals = lazy(() => import('./ProjectVisuals'))
+const ProjectVisuals = lazySafe(() => import('./ProjectVisuals'))
 
 const categories = [...new Set(projects.map((project) => project.category))]
 

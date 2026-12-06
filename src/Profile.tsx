@@ -1,12 +1,13 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Check, Copy, Download, Plus, ArrowUpRight } from 'lucide-react'
 import type { SystemId } from './data/architecture'
 import { projects, mortgageSrc } from './data/projects'
 import { getEdgesForSkill } from './intelligence/knowledgeGraph'
+import { lazySafe } from './lazySafe'
 import { Brand, resumeUrl } from './Navigation'
 import type { SkillItem } from './SkillsOrbit'
 
-const SkillsOrbit = lazy(() => import('./SkillsOrbit'))
+const SkillsOrbit = lazySafe(() => import('./SkillsOrbit'))
 
 const email = 'gauravojhavaranasi@gmail.com'
 const available = new Set(projects.flatMap((p) => [...p.skills]))

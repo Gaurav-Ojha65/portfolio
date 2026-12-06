@@ -1,95 +1,17 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import { Activity, Eye, HelpCircle, Target } from 'lucide-react'
 import { useCalmMode } from './Navigation'
+import {
+  knnDatasetPresets as datasetPresets,
+  knnDefaultSamples as defaultSamples,
+  knnEvaluateCellFast,
+  knnPredict,
+  type Point,
+  type Sample,
+} from './lab/labMath'
 
-export type Point = { x: number; y: number }
-export type Sample = Point & { kind: 'A' | 'B' }
-
-const initialClassA: Point[] = [
-  { x: 11, y: 26 },
-  { x: 17, y: 42 },
-  { x: 23, y: 22 },
-  { x: 25, y: 51 },
-  { x: 29, y: 35 },
-  { x: 36, y: 61 },
-  { x: 39, y: 43 },
-  { x: 44, y: 22 },
-  { x: 49, y: 53 },
-  { x: 57, y: 31 },
-]
-const initialClassB: Point[] = [
-  { x: 37, y: 78 },
-  { x: 49, y: 69 },
-  { x: 55, y: 56 },
-  { x: 61, y: 85 },
-  { x: 68, y: 63 },
-  { x: 70, y: 44 },
-  { x: 77, y: 75 },
-  { x: 81, y: 54 },
-  { x: 86, y: 84 },
-  { x: 91, y: 64 },
-]
-
-const defaultSamples: Sample[] = [
-  ...initialClassA.map((p) => ({ ...p, kind: 'A' as const })),
-  ...initialClassB.map((p) => ({ ...p, kind: 'B' as const })),
-]
-
-const crescentSamples: Sample[] = [
-  // Lower amber arc
-  { x: 18, y: 44, kind: 'A' },
-  { x: 24, y: 30, kind: 'A' },
-  { x: 34, y: 20, kind: 'A' },
-  { x: 46, y: 17, kind: 'A' },
-  { x: 58, y: 21, kind: 'A' },
-  { x: 66, y: 32, kind: 'A' },
-  { x: 70, y: 46, kind: 'A' },
-  { x: 28, y: 54, kind: 'A' },
-  { x: 36, y: 38, kind: 'A' },
-  { x: 50, y: 30, kind: 'A' },
-  // Interlocking cyan upper arc
-  { x: 34, y: 68, kind: 'B' },
-  { x: 42, y: 80, kind: 'B' },
-  { x: 54, y: 84, kind: 'B' },
-  { x: 67, y: 80, kind: 'B' },
-  { x: 76, y: 68, kind: 'B' },
-  { x: 82, y: 54, kind: 'B' },
-  { x: 80, y: 38, kind: 'B' },
-  { x: 52, y: 60, kind: 'B' },
-  { x: 60, y: 52, kind: 'B' },
-  { x: 64, y: 66, kind: 'B' },
-]
-
-const pocketsSamples: Sample[] = [
-  // SW & NE quadrants = Class A
-  { x: 18, y: 20, kind: 'A' },
-  { x: 26, y: 30, kind: 'A' },
-  { x: 34, y: 18, kind: 'A' },
-  { x: 20, y: 38, kind: 'A' },
-  { x: 38, y: 36, kind: 'A' },
-  { x: 66, y: 64, kind: 'A' },
-  { x: 76, y: 74, kind: 'A' },
-  { x: 84, y: 62, kind: 'A' },
-  { x: 70, y: 84, kind: 'A' },
-  { x: 86, y: 82, kind: 'A' },
-  // NW & SE quadrants = Class B
-  { x: 18, y: 66, kind: 'B' },
-  { x: 28, y: 78, kind: 'B' },
-  { x: 38, y: 68, kind: 'B' },
-  { x: 22, y: 86, kind: 'B' },
-  { x: 40, y: 82, kind: 'B' },
-  { x: 64, y: 22, kind: 'B' },
-  { x: 74, y: 34, kind: 'B' },
-  { x: 84, y: 20, kind: 'B' },
-  { x: 70, y: 14, kind: 'B' },
-  { x: 86, y: 40, kind: 'B' },
-]
-
-const datasetPresets = [
-  { id: 'default', label: 'Overlapping clusters', data: defaultSamples },
-  { id: 'crescent', label: 'Nonlinear crescent', data: crescentSamples },
-  { id: 'pockets', label: 'Diagonal pockets', data: pocketsSamples },
-] as const
+export type { Point, Sample }
+export { knnPredict }
 
 // Equal 1:1 square mathematical box inside 420x400 SVG coordinate view
 const plot = { x: 46, y: 18, size: 344 }
@@ -97,33 +19,6 @@ const toX = (x: number) => plot.x + (x / 100) * plot.size
 const toY = (y: number) => plot.y + (1 - y / 100) * plot.size
 const toPercent = (fraction: number) =>
   Math.min(100, Math.max(0, Math.round(100 * fraction)))
-
-export function knnPredict(
-  x: number,
-  y: number,
-  list: readonly Sample[],
-  k: number,
-) {
-  const ranked = list
-    .map((s, index) => ({
-      ...s,
-      index,
-      distance: Math.hypot(s.x - x, s.y - y),
-    }))
-    .sort((a, b) => a.distance - b.distance || a.index - b.index)
-  const effectiveK = Math.min(k, ranked.length)
-  const nearest = ranked.slice(0, effectiveK)
-  const fringe = ranked.slice(effectiveK, Math.min(effectiveK + 2, ranked.length))
-  const aVotes = nearest.filter((s) => s.kind === 'A').length
-  const bVotes = nearest.length - aVotes
-  const isTie = aVotes === bVotes && nearest.length > 0
-  const winner: 'A' | 'B' = isTie
-    ? (nearest[0]?.kind ?? 'A')
-    : aVotes > bVotes
-      ? 'A'
-      : 'B'
-  return { nearest, fringe, aVotes, bVotes, isTie, winner }
-}
 
 function Slider({
   label,
@@ -177,6 +72,7 @@ export default function ClassifierInstrument({
   const [showLinks, setShowLinks] = useState(true)
   const surfaceCanvasRef = useRef<HTMLCanvasElement>(null)
   const dragQuery = useRef(false)
+  const lastSurfaceSigRef = useRef('')
 
   const resetClassifierChallenge = () => {
     setPresetId('default')
@@ -215,6 +111,9 @@ export default function ClassifierInstrument({
   useEffect(() => {
     const canvas = surfaceCanvasRef.current
     if (!canvas || !active) return
+    const sig = `${showBoundary}|${k}|${sampleList.length}|${sampleList.map((s) => `${s.kind}${s.x},${s.y}`).join(';')}`
+    if (lastSurfaceSigRef.current === sig) return
+    lastSurfaceSigRef.current = sig
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
@@ -227,24 +126,30 @@ export default function ClassifierInstrument({
     }
 
     const img = ctx.createImageData(gridN, gridN)
-    const field = new Float32Array(gridN * gridN)
+    const winnerField = new Uint8Array(gridN * gridN)
+    const topDistSq = new Float64Array(k)
+    const topIdx = new Int32Array(k)
 
     for (let py = 0; py < gridN; py++) {
       const yVal = (1 - (py + 0.5) / gridN) * 100
       for (let px = 0; px < gridN; px++) {
         const xVal = ((px + 0.5) / gridN) * 100
-        const res = knnPredict(xVal, yVal, sampleList, k)
-        const margin =
-          res.nearest.length > 0
-            ? (res.aVotes - res.bVotes) / res.nearest.length
-            : 0
-        field[py * gridN + px] = margin
+        const { margin, winnerIsA } = knnEvaluateCellFast(
+          xVal,
+          yVal,
+          sampleList,
+          k,
+          topDistSq,
+          topIdx,
+        )
+        const cellIdx = py * gridN + px
+        winnerField[cellIdx] = winnerIsA ? 1 : 0
 
-        // Smooth contoured probability margin bands: warm brushed gold vs steel-cyan
+        // Smooth contoured probability margin bands matching tiebreaker polarity identically
         const quant = Math.round(Math.abs(margin) * 5) / 5
         const alpha = Math.round(16 + quant * 44)
-        const idx = (py * gridN + px) * 4
-        if (margin >= 0) {
+        const idx = cellIdx * 4
+        if (winnerIsA) {
           img.data[idx] = 235
           img.data[idx + 1] = 185
           img.data[idx + 2] = 104
@@ -261,11 +166,12 @@ export default function ClassifierInstrument({
     // Crisp anti-aliased boundary isoline
     for (let py = 0; py < gridN - 1; py++) {
       for (let px = 0; px < gridN - 1; px++) {
-        const v0 = field[py * gridN + px]
-        const vx = field[py * gridN + (px + 1)]
-        const vy = field[(py + 1) * gridN + px]
-        if ((v0 >= 0 && (vx < 0 || vy < 0)) || (v0 < 0 && (vx >= 0 || vy >= 0))) {
-          const idx = (py * gridN + px) * 4
+        const c = py * gridN + px
+        const w0 = winnerField[c]
+        const wx = winnerField[c + 1]
+        const wy = winnerField[c + gridN]
+        if (w0 !== wx || w0 !== wy) {
+          const idx = c * 4
           img.data[idx] = 240
           img.data[idx + 1] = 243
           img.data[idx + 2] = 246
