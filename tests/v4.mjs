@@ -66,4 +66,32 @@ export async function verifyV4StageA({ page, phone, url, output, audit, checks }
   checks.push(
     'V4 Stage A: Follow the Intelligence walkthroughs across non-uniform projects, extended C4 components & decisions, shareable URL/history state, and compact mobile rail',
   )
+
+  // Stage B: Engineering DNA typed knowledge graph, edge inspector, textual nav & reset
+  await page.goto(url + '/#skills', { waitUntil: 'networkidle' })
+  const skills = page.locator('#skills')
+  await skills.getByRole('button', { name: 'Reset graph', exact: true }).click()
+  await expect(skills.locator('.dna-text-nav')).toContainText('Python')
+  await skills
+    .getByRole('group', { name: 'Filter skills by engineering domain' })
+    .getByRole('button', { name: 'Backend & databases', exact: true })
+    .click()
+  await skills.getByRole('button', { name: 'Spring Boot', exact: true }).focus()
+  await expect(skills.locator('.orbit-edge-inspector')).toContainText('Spring Boot')
+  await skills
+    .getByRole('group', { name: 'Relationships for Spring Boot' })
+    .getByRole('button', { name: /PostgreSQL/i })
+    .click()
+  await expect(skills.locator('.orbit-edge-inspector a')).toHaveAttribute(
+    'href',
+    /GrievanceService\.java/,
+  )
+  await audit(page, 'V4 Stage B — Engineering DNA Knowledge Graph')
+  await skills.screenshot({ path: path.join(output, 'v4-stage-b-dna.png') })
+  await skills.getByRole('button', { name: 'Reset graph', exact: true }).click()
+  await expect(skills.locator('.dna-text-nav')).toContainText('Python')
+
+  checks.push(
+    'V4 Stage B: Engineering DNA typed edges, relationship inspection card, source evidence links, textual navigation, and zero % claims',
+  )
 }

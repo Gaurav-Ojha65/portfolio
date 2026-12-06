@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Check, Copy, Download, Plus, ArrowUpRight } from 'lucide-react'
+import type { SystemId } from './data/architecture'
 import { projects, mortgageSrc } from './data/projects'
+import { getEdgesForSkill } from './intelligence/knowledgeGraph'
 import { Brand, resumeUrl } from './Navigation'
 import type { SkillItem } from './SkillsOrbit'
 
@@ -80,11 +82,13 @@ const orbitSkills: readonly SkillItem[] = skillGroups.flatMap(
 export function Skills({
   onSkill,
   onOpenStudy,
+  onOpenSystem,
   guidedSkill,
   explorationTag,
 }: {
   onSkill: (skill: string) => void
   onOpenStudy?: (slug: string, opener?: HTMLElement | null) => void
+  onOpenSystem?: (id: SystemId) => void
   guidedSkill?: string
   explorationTag?: string
 }) {
@@ -96,6 +100,7 @@ export function Skills({
     if (guidedSkill) setHighlight(guidedSkill)
   }, [guidedSkill])
   const normalizedQuery = query.trim().toLowerCase()
+  const activeEdges = getEdgesForSkill(highlight)
   const filteredGroups = skillGroups.filter(
     (g) =>
       (domainFilter === 'All' || g.title === domainFilter) &&
@@ -113,14 +118,14 @@ export function Skills({
       <div className="wrap">
         <div className="section-line" data-reveal>
           <div>
-            <p className="overline">05 // STACK &amp; CAPABILITIES</p>
+            <p className="overline">05 // ENGINEERING DNA</p>
             <h2 className="display-title" id="skills-title">
-              Skills in practice<span>.</span>
+              Engineering DNA<span>.</span>
             </h2>
           </div>
           <p>
-            Rotate the 3D orbital rack or pick any skill below to filter the
-            verified projects that use it.
+            Explore evidence-backed relationships uniting languages, frameworks,
+            ML models, infrastructure, systems and verified repository code.
           </p>
         </div>
 
@@ -140,11 +145,47 @@ export function Skills({
                 onFocusSkill={setHighlight}
                 onSelectSkill={onSkill}
                 onOpenStudy={onOpenStudy}
+                onOpenSystem={onOpenSystem}
+                onResetFilters={() => {
+                  setHighlight('Python')
+                  setDomainFilter('All')
+                  setQuery('')
+                }}
               />
             </Suspense>
           </div>
 
           <div className="skill-groups">
+            <div className="dna-text-nav" aria-label="Textual knowledge graph summary">
+              <div className="dna-text-head">
+                <span>Focused node: <strong>{highlight}</strong></span>
+                <small>
+                  {activeEdges.length} typed {activeEdges.length === 1 ? 'connection' : 'connections'} · No invented %
+                </small>
+              </div>
+              {activeEdges.length > 0 && (
+                <ul className="dna-edge-links-text">
+                  {activeEdges.slice(0, 3).map((edge) => {
+                    const neighbor =
+                      edge.source === highlight ? edge.target : edge.source
+                    return (
+                      <li key={edge.id}>
+                        <button
+                          type="button"
+                          onClick={() => setHighlight(neighbor)}
+                        >
+                          {neighbor}
+                        </button>
+                        <span>
+                          {' '}
+                          — {edge.label} ({edge.projectTitle})
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
             <div className="skill-filter-bar">
               <div
                 className="skill-domain-pills"

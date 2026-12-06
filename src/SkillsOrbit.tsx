@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, RotateCcw } from 'lucide-react'
+import type { SystemId } from './data/architecture'
 import { projects } from './data/projects'
+import {
+  dnaRelationColors,
+  getEdgesForSkill,
+  type DnaRelationship,
+} from './intelligence/knowledgeGraph'
 import { useCalmMode } from './Navigation'
 
 export type SkillItem = {
@@ -42,6 +48,8 @@ function projectNodes(
   height: number,
   yawDeg: number,
   pitchDeg: number,
+  active: string,
+  relatedSet: Set<string>,
 ): ProjectedNode[] {
   const yawRad = (yawDeg * Math.PI) / 180
   const pitchRad = (pitchDeg * Math.PI) / 180
@@ -79,27 +87,34 @@ function projectNodes(
     })
     .sort((a, b) => a.z - b.z)
 
-  const front = raw.filter((n) => n.z > -12)
-  const estWidth = (name: string) => Math.min(148, name.length * 7.4 + 28)
-  for (let pass = 0; pass < 9; pass++) {
+  const front = raw.filter(
+    (n) => n.z > -12 || n.name === active || relatedSet.has(n.name),
+  )
+  const estWidth = (name: string) => Math.min(168, name.length * 7.8 + 34)
+  for (let pass = 0; pass < 16; pass++) {
     for (let i = 0; i < front.length; i++) {
       for (let j = i + 1; j < front.length; j++) {
         const a = front[i]
         const b = front[j]
-        const minDx = (estWidth(a.name) + estWidth(b.name)) * 0.52
+        const minDx = (estWidth(a.name) + estWidth(b.name)) * 0.56
+        const minDy = 36
         const dx = b.px - a.px
         const dy = b.py - a.py
-        if (Math.abs(dx) < minDx && Math.abs(dy) < 30) {
-          const pushY = (30 - Math.abs(dy)) * 0.45
+        if (Math.abs(dx) < minDx && Math.abs(dy) < minDy) {
+          const pushY = (minDy - Math.abs(dy)) * 0.48
           const signY = dy >= 0 ? 1 : -1
           a.py -= signY * pushY
           b.py += signY * pushY
-          if (Math.abs(dx) < minDx * 0.72) {
-            const pushX = (minDx * 0.72 - Math.abs(dx)) * 0.22
+          if (Math.abs(dx) < minDx * 0.85) {
+            const pushX = (minDx * 0.85 - Math.abs(dx)) * 0.3
             const signX = dx >= 0 ? 1 : -1
             a.px -= signX * pushX
             b.px += signX * pushX
           }
+          a.px = Math.max(54, Math.min(width - 54, a.px))
+          b.px = Math.max(54, Math.min(width - 54, b.px))
+          a.py = Math.max(28, Math.min(height - 28, a.py))
+          b.py = Math.max(28, Math.min(height - 28, b.py))
         }
       }
     }
@@ -107,7 +122,7 @@ function projectNodes(
   return raw
 }
 
-function getRelatedSkills(
+function getCooccurringSkills(
   target: string,
   skills: readonly SkillItem[],
 ): readonly string[] {
@@ -122,7 +137,7 @@ function getRelatedSkills(
   }
   return [...scores.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 3)
+    .slice(0, 4)
     .map(([name]) => name)
 }
 
@@ -132,12 +147,16 @@ export default function SkillsOrbit({
   onFocusSkill,
   onSelectSkill,
   onOpenStudy,
+  onOpenSystem,
+  onResetFilters,
 }: {
   skills: readonly SkillItem[]
   active: string
   onFocusSkill: (skill: string) => void
   onSelectSkill: (skill: string) => void
   onOpenStudy?: (slug: string, opener?: HTMLElement | null) => void
+  onOpenSystem?: (id: SystemId) => void
+  onResetFilters?: () => void
 }) {
   const stageRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -152,12 +171,31 @@ export default function SkillsOrbit({
   const latestNodes = useRef<ProjectedNode[]>([])
   const [angles, setAngles] = useState({ yaw: 34, pitch: -22 })
   const [hovered, setHovered] = useState<string | null>(null)
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null)
   const calm = useCalmMode()
 
-  const related = useMemo(
-    () => getRelatedSkills(active, skills),
-    [active, skills],
-  )
+  const edges = useMemo(() => getEdgesForSkill(active), [active])
+  const related = useMemo(() => {
+    const validSet = new Set(skills.map((s) => s.name))
+    const neighbors = new Set<string>()
+    for (const edge of edges) {
+      const neighbor = edge.source === active ? edge.target : edge.source
+      if (validSet.has(neighbor)) neighbors.add(neighbor)
+    }
+    for (const co of getCooccurringSkills(active, skills)) {
+      if (neighbors.size >= 5) break
+      neighbors.add(co)
+    }
+    return [...neighbors]
+  }, [active, edges, skills])
+
+  const inspectedEdge: DnaRelationship | undefined = useMemo(() => {
+    return edges.find((e) => e.id === selectedEdgeId) ?? edges[0]
+  }, [edges, selectedEdgeId])
+
+  useEffect(() => {
+    setSelectedEdgeId(null)
+  }, [active])
 
   useEffect(() => {
     const el = stageRef.current
@@ -254,7 +292,16 @@ export default function SkillsOrbit({
     ctx.arc(cx, cy, 5.5, 0, Math.PI * 2)
     ctx.fill()
 
-    const nodes = projectNodes(skills, width, height, angles.yaw, angles.pitch)
+    const relatedSet = new Set(related)
+    const nodes = projectNodes(
+      skills,
+      width,
+      height,
+      angles.yaw,
+      angles.pitch,
+      active,
+      relatedSet,
+    )
     latestNodes.current = nodes
 
     const selected = nodes.find((n) => n.name === active)
@@ -267,12 +314,32 @@ export default function SkillsOrbit({
       ctx.moveTo(cx, cy)
       ctx.lineTo(selected.px, selected.py)
       ctx.stroke()
-
-      // Draw selective dependency links ONLY to top 3 co-occurring skills
       ctx.setLineDash([])
-      ctx.strokeStyle = 'rgba(124, 197, 224, 0.55)'
-      ctx.lineWidth = 1.2
+
+      // Draw typed relationship edges selectively for focused technology
+      const drawnTargets = new Set<string>()
+      for (const edge of edges) {
+        const neighborName = edge.source === active ? edge.target : edge.source
+        if (drawnTargets.has(neighborName)) continue
+        const relNode = nodes.find((n) => n.name === neighborName)
+        if (!relNode) continue
+        drawnTargets.add(neighborName)
+        const isInspected = inspectedEdge?.id === edge.id
+        ctx.strokeStyle = isInspected
+          ? '#ffffff'
+          : dnaRelationColors[edge.kind]
+        ctx.lineWidth = isInspected ? 2.1 : 1.35
+        ctx.beginPath()
+        ctx.moveTo(selected.px, selected.py)
+        ctx.lineTo(relNode.px, relNode.py)
+        ctx.stroke()
+      }
+
+      // Draw subtle fallback links for remaining co-occurring nodes without typed edges
+      ctx.strokeStyle = 'rgba(124, 197, 224, 0.38)'
+      ctx.lineWidth = 1.1
       for (const relName of related) {
+        if (drawnTargets.has(relName)) continue
         const relNode = nodes.find((n) => n.name === relName)
         if (!relNode) continue
         ctx.beginPath()
@@ -344,7 +411,7 @@ export default function SkillsOrbit({
       ctx.fillText(node.name, rx + 17, node.py + 0.5)
       ctx.restore()
     }
-  }, [skills, active, hovered, angles, related])
+  }, [skills, active, hovered, angles, related, edges, inspectedEdge])
 
   function findHit(clientX: number, clientY: number) {
     const canvas = canvasRef.current
@@ -399,6 +466,12 @@ export default function SkillsOrbit({
   const yawReadout = Math.round(((angles.yaw % 360) + 360) % 360)
   const pitchReadout = Math.round(angles.pitch)
 
+  const handleReset = () => {
+    setAngles({ yaw: 34, pitch: -22 })
+    setSelectedEdgeId(null)
+    onResetFilters?.()
+  }
+
   return (
     <div
       className="orbit-rack"
@@ -413,7 +486,7 @@ export default function SkillsOrbit({
       }}
     >
       <div className="orbit-hud">
-        <span>Knowledge sphere · {skills.length} verified skills</span>
+        <span>Engineering DNA · {skills.length} nodes · {edges.length} verified edges</span>
         <span>
           {yawReadout}° / {pitchReadout}°
         </span>
@@ -424,7 +497,7 @@ export default function SkillsOrbit({
           ref={canvasRef}
           className="orbit-canvas"
           role="img"
-          aria-label={`Interactive 3D orbital rack of ${skills.length} verified skills. Currently focused on ${active}.`}
+          aria-label={`Interactive Engineering DNA knowledge graph of ${skills.length} verified technologies. Currently focused on ${active} with ${edges.length} verified edges.`}
           onPointerDown={startDrag}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
@@ -448,16 +521,20 @@ export default function SkillsOrbit({
             }
           />
         </label>
-        <span>Click any node to trace links</span>
+        <button
+          type="button"
+          className="orbit-reset-btn"
+          onClick={handleReset}
+        >
+          <RotateCcw size={12} aria-hidden="true" /> Reset graph
+        </button>
       </div>
 
       <div className="orbit-foot">
         <div className="orbit-active-meta">
           <span className="orbit-active-kicker">{activeItem?.category}</span>
           <strong>{active}</strong>
-          <small>
-            {concepts.join(' · ')}
-          </small>
+          <small>{concepts.join(' · ')}</small>
         </div>
         <button
           type="button"
@@ -484,6 +561,62 @@ export default function SkillsOrbit({
             ))}
           </div>
         )}
+
+        {edges.length > 0 && (
+          <div className="orbit-edges-list">
+            <span className="orbit-drawer-lbl">Inspect edges:</span>
+            <div className="orbit-edge-pills" role="group" aria-label={`Relationships for ${active}`}>
+              {edges.map((edge) => {
+                const other = edge.source === active ? edge.target : edge.source
+                const isActiveEdge = inspectedEdge?.id === edge.id
+                return (
+                  <button
+                    key={edge.id}
+                    type="button"
+                    className="orbit-edge-pill"
+                    aria-pressed={isActiveEdge}
+                    onClick={() => setSelectedEdgeId(edge.id)}
+                  >
+                    <span>{other}</span>
+                    <small>{edge.kind.replace('_', ' ')}</small>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {inspectedEdge && (
+          <div className="orbit-edge-inspector" aria-live="polite">
+            <div className="orbit-edge-head">
+              <strong>
+                {inspectedEdge.source} → {inspectedEdge.target}
+              </strong>
+              <span className="orbit-edge-concept">{inspectedEdge.concept}</span>
+            </div>
+            <p>{inspectedEdge.explanation}</p>
+            <div className="orbit-edge-links">
+              <a
+                href={inspectedEdge.evidenceHref}
+                target="_blank"
+                rel="noreferrer"
+                className="orbit-edge-src"
+              >
+                {inspectedEdge.evidenceLabel} <ArrowUpRight size={12} aria-hidden="true" />
+              </a>
+              {inspectedEdge.systemId && onOpenSystem && (
+                <button
+                  type="button"
+                  className="orbit-arch-btn"
+                  onClick={() => onOpenSystem(inspectedEdge.systemId!)}
+                >
+                  Open {inspectedEdge.projectTitle} architecture ↓
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="orbit-evidence-row">
           <span className="orbit-drawer-lbl">Applied in:</span>
           {activeProjects.map((proj) => (

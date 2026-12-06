@@ -494,6 +494,7 @@ export default function App() {
             <Skills
               onSkill={showSkill}
               onOpenStudy={openCaseStudy}
+              onOpenSystem={showSystem}
               guidedSkill={guidedSkill}
               explorationTag={guidedTag}
             />
