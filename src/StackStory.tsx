@@ -21,8 +21,14 @@ const marqueeItems = [
 
 export default function StackStory({
   onOpenSystem,
+  guidedProfile,
+  guidedLayer,
+  explorationTag,
 }: {
   onOpenSystem?: (id: SystemId) => void
+  guidedProfile?: StackProfileId
+  guidedLayer?: 0 | 1 | 2 | 3
+  explorationTag?: string
 }) {
   const section = useRef<HTMLElement>(null)
   const manualLock = useRef<{ layer: number; y: number } | null>(null)
@@ -37,6 +43,20 @@ export default function StackStory({
   const [tracePaused, setTracePaused] = useState(false)
   const [traceHop, setTraceHop] = useState(0)
   const calm = useCalmMode()
+
+  useEffect(() => {
+    if (!guidedProfile) return
+    setProfileId(guidedProfile)
+    setSelectedModuleId(null)
+    if (tracing) setTraceHop(0)
+  }, [guidedProfile])
+
+  useEffect(() => {
+    if (guidedLayer === undefined) return
+    manualLock.current = { layer: guidedLayer, y: window.scrollY }
+    setActive(guidedLayer)
+    setProgress(guidedLayer / 3)
+  }, [guidedLayer])
 
   const profile =
     stackProfiles.find((p) => p.id === profileId) ?? stackProfiles[0]
@@ -215,6 +235,15 @@ export default function StackStory({
             Hardware metaphor · {profile.subtitle}
           </span>
         </div>
+
+        {explorationTag && (
+          <div className="wrap">
+            <p className="section-intel-banner" aria-label="Active guided exploration">
+              <span>Guided exploration active:</span>
+              <strong>{explorationTag}</strong>
+            </p>
+          </div>
+        )}
 
         <div className="wrap stack-grid">
           <div className="stack-copy" key={`${baseLayer.code}-${profileId}`}>

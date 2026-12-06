@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Share2,
   SlidersHorizontal,
 } from 'lucide-react'
@@ -146,6 +147,8 @@ export default function ProjectIndex({
   onOpenStudy,
   onExperiment,
   onSystem,
+  onStartExplore,
+  explorationTag,
 }: {
   chosen: string
   onChoose: (id: string) => void
@@ -154,6 +157,8 @@ export default function ProjectIndex({
   onOpenStudy: (slug: string, opener?: HTMLElement | null) => void
   onExperiment: (id: Companion) => void
   onSystem: (id: SystemId) => void
+  onStartExplore?: (id: string) => void
+  explorationTag?: string
 }) {
   const sectionRef = useRef<HTMLElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -454,6 +459,16 @@ export default function ProjectIndex({
               <ArrowUpRight size={15} aria-hidden="true" />
             </a>
 
+            <button
+              type="button"
+              className="stage-action-pill is-intel-trigger"
+              onClick={() => onStartExplore?.(p.id)}
+            >
+              <Compass size={13} aria-hidden="true" />
+              Follow intelligence
+              <span className="sr-only"> for {p.title}</span>
+            </button>
+
             <a
               className="stage-action-pill"
               href={p.repo}
@@ -677,6 +692,15 @@ export default function ProjectIndex({
             </div>
           </div>
         </div>
+
+        {explorationTag && (
+          <div className="wrap">
+            <p className="section-intel-banner" aria-label="Active guided exploration">
+              <span>Guided exploration active:</span>
+              <strong>{explorationTag}</strong>
+            </p>
+          </div>
+        )}
 
         {filter && (
           <div className="wrap filter-summary" aria-live="polite">

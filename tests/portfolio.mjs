@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { verifyHero } from './hero.mjs'
 import { verifyContent } from './content.mjs'
 import { verifySeoAndProduction } from './seo.mjs'
+import { verifyV4StageA } from './v4.mjs'
 import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { chromium, expect } from '@playwright/test'
@@ -682,6 +683,7 @@ try {
   )
   await verifyHero({ page, phone, animated, url, output, checks })
   await verifySeoAndProduction({ browser, url, audit, checks })
+  await verifyV4StageA({ page, phone, url, output, audit, checks })
   await Promise.all([desktop.close(), mobile.close(), motion.close()])
   const fallback = await browser.newContext({
     reducedMotion: 'reduce',

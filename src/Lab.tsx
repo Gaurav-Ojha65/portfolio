@@ -737,9 +737,11 @@ function Banker({ active }: { active: boolean }) {
 export default function Lab({
   active,
   onSelect,
+  explorationTag,
 }: {
   active: ExperimentId
   onSelect: (id: ExperimentId) => void
+  explorationTag?: string
 }) {
   const calm = useCalmMode()
   const selected = experiments.findIndex((item) => item.id === active)
@@ -792,6 +794,13 @@ export default function Lab({
             propagation.
           </p>
         </div>
+
+        {explorationTag && (
+          <p className="section-intel-banner" aria-label="Active guided exploration">
+            <span>Guided exploration active:</span>
+            <strong>{explorationTag}</strong>
+          </p>
+        )}
 
         <div className="glab-bench">
           <div

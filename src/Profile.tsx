@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Check, Copy, Download, Plus, ArrowUpRight } from 'lucide-react'
 import { projects, mortgageSrc } from './data/projects'
 import { Brand, resumeUrl } from './Navigation'
@@ -80,13 +80,21 @@ const orbitSkills: readonly SkillItem[] = skillGroups.flatMap(
 export function Skills({
   onSkill,
   onOpenStudy,
+  guidedSkill,
+  explorationTag,
 }: {
   onSkill: (skill: string) => void
   onOpenStudy?: (slug: string, opener?: HTMLElement | null) => void
+  guidedSkill?: string
+  explorationTag?: string
 }) {
   const [highlight, setHighlight] = useState('Python')
   const [domainFilter, setDomainFilter] = useState('All')
   const [query, setQuery] = useState('')
+
+  useEffect(() => {
+    if (guidedSkill) setHighlight(guidedSkill)
+  }, [guidedSkill])
   const normalizedQuery = query.trim().toLowerCase()
   const filteredGroups = skillGroups.filter(
     (g) =>
@@ -115,6 +123,13 @@ export function Skills({
             verified projects that use it.
           </p>
         </div>
+
+        {explorationTag && (
+          <p className="section-intel-banner" aria-label="Active guided exploration">
+            <span>Guided exploration active:</span>
+            <strong>{explorationTag}</strong>
+          </p>
+        )}
 
         <div className="skill-spread">
           <div className="skill-orbit-column" data-reveal>

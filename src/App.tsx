@@ -1,9 +1,19 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type SystemId } from './data/architecture'
 import { projectBySlug, projects, projectPath, type Project } from './data/projects'
 import Hero from './Hero'
 import Navigation, { goToSection, onSectionLink } from './Navigation'
 import { type ExperimentId } from './Lab'
+import {
+  buildExplorationSearch,
+  getWalkthroughByProjectId,
+  resolveExplorationFromSearch,
+  type ExplorationStep,
+} from './intelligence/projectIntelligence'
+
+const IntelligenceDock = lazy(() =>
+  import('./IntelligenceDock').then((m) => ({ default: m.IntelligenceDock })),
+)
 
 const StackStory = lazy(() => import('./StackStory'))
 const TaglineReveal = lazy(() => import('./TaglineReveal'))
@@ -33,9 +43,40 @@ function isHomePath(pathname: string): boolean {
 
 export default function App() {
   const [filter, setFilter] = useState('')
-  const [selectedProjectId, setSelectedProjectId] = useState(projects[0].id)
-  const [experiment, setExperiment] = useState<ExperimentId>('banker')
-  const [system, setSystem] = useState<SystemId>('civic')
+  const initialExplore = useMemo(
+    () =>
+      typeof window !== 'undefined'
+        ? resolveExplorationFromSearch(window.location.search)
+        : null,
+    [],
+  )
+  const [activeExploration, setActiveExploration] = useState<{
+    projectId: string
+    stepIndex: number
+  } | null>(initialExplore)
+  const [selectedProjectId, setSelectedProjectId] = useState(
+    () => initialExplore?.projectId ?? projects[0].id,
+  )
+  const [experiment, setExperiment] = useState<ExperimentId>(
+    () =>
+      (initialExplore &&
+        getWalkthroughByProjectId(initialExplore.projectId)?.steps[
+          initialExplore.stepIndex
+        ]?.experimentId) ||
+      (initialExplore &&
+        getWalkthroughByProjectId(initialExplore.projectId)?.defaultExperimentId) ||
+      'banker',
+  )
+  const [system, setSystem] = useState<SystemId>(
+    () =>
+      (initialExplore &&
+        getWalkthroughByProjectId(initialExplore.projectId)?.steps[
+          initialExplore.stepIndex
+        ]?.systemId) ||
+      (initialExplore &&
+        getWalkthroughByProjectId(initialExplore.projectId)?.defaultSystemId) ||
+      'civic',
+  )
   const [routeProject, setRouteProject] = useState<Project | null>(() =>
     typeof window !== 'undefined'
       ? readSlugFromPath(window.location.pathname)
@@ -49,7 +90,9 @@ export default function App() {
   )
   const [belowFoldReady, setBelowFoldReady] = useState<boolean>(() =>
     typeof window !== 'undefined'
-      ? Boolean(window.location.hash) || window.scrollY > 24
+      ? Boolean(window.location.hash) ||
+        window.scrollY > 24 ||
+        Boolean(initialExplore)
       : true,
   )
   const mainRef = useRef<HTMLElement>(null)
@@ -134,6 +177,77 @@ export default function App() {
     requestAnimationFrame(() => attempt(6))
   }
 
+  const activeWalkthrough = useMemo(
+    () =>
+      activeExploration
+        ? getWalkthroughByProjectId(activeExploration.projectId) ?? null
+        : null,
+    [activeExploration],
+  )
+  const activeStep = activeWalkthrough
+    ? activeWalkthrough.steps[
+        Math.max(
+          0,
+          Math.min(
+            activeWalkthrough.steps.length - 1,
+            activeExploration?.stepIndex ?? 0,
+          ),
+        )
+      ]
+    : null
+
+  const applyWalkthroughStep = useCallback(
+    (projectId: string, stepIdx: number, pushHistory = true) => {
+      const wt = getWalkthroughByProjectId(projectId)
+      if (!wt) return
+      const clamped = Math.max(0, Math.min(wt.steps.length - 1, stepIdx))
+      const step = wt.steps[clamped]
+      setActiveExploration({ projectId: wt.projectId, stepIndex: clamped })
+      setSelectedProjectId(wt.projectId)
+      if (step.systemId ?? wt.defaultSystemId) {
+        setSystem((step.systemId ?? wt.defaultSystemId)!)
+      }
+      if (step.experimentId ?? wt.defaultExperimentId) {
+        setExperiment((step.experimentId ?? wt.defaultExperimentId)!)
+      }
+      if (pushHistory && typeof window !== 'undefined' && isHomePath(window.location.pathname)) {
+        const nextSearch = buildExplorationSearch(wt.projectId, clamped)
+        const nextUrl = window.location.pathname + nextSearch + window.location.hash
+        window.history.pushState(
+          { explore: wt.projectId, step: clamped },
+          '',
+          nextUrl,
+        )
+      }
+    },
+    [],
+  )
+
+  const startExploration = useCallback(
+    (projectId: string) => {
+      applyWalkthroughStep(projectId, 0, true)
+    },
+    [applyWalkthroughStep],
+  )
+
+  const exitExploration = useCallback(() => {
+    setActiveExploration(null)
+    if (typeof window !== 'undefined' && isHomePath(window.location.pathname)) {
+      const nextSearch = buildExplorationSearch(null, 0)
+      window.history.pushState(
+        null,
+        '',
+        window.location.pathname + nextSearch + window.location.hash,
+      )
+    }
+  }, [])
+
+  const resetExploration = useCallback(() => {
+    if (!activeExploration) return
+    setFilter('')
+    applyWalkthroughStep(activeExploration.projectId, 0, true)
+  }, [activeExploration, applyWalkthroughStep])
+
   const openCaseStudy = useCallback(
     (slug: string, opener?: HTMLElement | null) => {
       const target = projectBySlug(slug)
@@ -175,12 +289,28 @@ export default function App() {
     }
   }, [])
 
+  const navigateExplorationStep = useCallback(
+    (step: ExplorationStep) => {
+      if (step.sectionId === 'case-study' && step.caseStudySlug) {
+        openCaseStudy(step.caseStudySlug)
+        return
+      }
+      navigateHomeSection(step.sectionId)
+    },
+    [navigateHomeSection, openCaseStudy],
+  )
+
   useEffect(() => {
     const onPopState = () => {
       const target = readSlugFromPath(window.location.pathname)
       setRouteProject(target)
       setUnknownRoute(!target && !isHomePath(window.location.pathname))
       if (target) setSelectedProjectId(target.id)
+      const parsedExplore = resolveExplorationFromSearch(window.location.search)
+      setActiveExploration(parsedExplore)
+      if (parsedExplore) {
+        applyWalkthroughStep(parsedExplore.projectId, parsedExplore.stepIndex, false)
+      }
       if (!target && returnStateRef.current) {
         const saved = returnStateRef.current
         returnStateRef.current = null
@@ -189,7 +319,7 @@ export default function App() {
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [])
+  }, [applyWalkthroughStep])
 
   const isCaseRoute = routeProject !== null || unknownRoute
 
@@ -307,6 +437,15 @@ export default function App() {
     )
   }
 
+  const guidedTag =
+    activeWalkthrough && activeStep
+      ? `${activeWalkthrough.title} · ${activeStep.stageTag} — ${activeStep.title}`
+      : undefined
+  const guidedCoreProfile =
+    activeStep?.coreProfile ?? activeWalkthrough?.defaultCoreProfile
+  const guidedCoreLayer = activeStep?.coreLayer
+  const guidedSkill = activeStep?.highlightSkill ?? activeWalkthrough?.anchorSkill
+
   return (
     <div
       onClick={(e) => {
@@ -322,7 +461,12 @@ export default function App() {
         <Hero onSkill={showSkill} />
         {belowFoldReady && (
           <Suspense fallback={null}>
-            <StackStory onOpenSystem={showSystem} />
+            <StackStory
+              onOpenSystem={showSystem}
+              guidedProfile={guidedCoreProfile}
+              guidedLayer={guidedCoreLayer}
+              explorationTag={guidedTag}
+            />
             <TaglineReveal />
             <ProjectIndex
               chosen={selectedProjectId}
@@ -332,10 +476,27 @@ export default function App() {
               onOpenStudy={openCaseStudy}
               onExperiment={showExperiment}
               onSystem={showSystem}
+              onStartExplore={startExploration}
+              explorationTag={guidedTag}
             />
-            <Architecture active={system} onSelect={setSystem} />
-            <Lab active={experiment} onSelect={setExperiment} />
-            <Skills onSkill={showSkill} onOpenStudy={openCaseStudy} />
+            <Architecture
+              active={system}
+              onSelect={setSystem}
+              stepIndex={activeStep?.archStepIndex}
+              explorationTag={guidedTag}
+              onOpenStudy={openCaseStudy}
+            />
+            <Lab
+              active={experiment}
+              onSelect={setExperiment}
+              explorationTag={guidedTag}
+            />
+            <Skills
+              onSkill={showSkill}
+              onOpenStudy={openCaseStudy}
+              guidedSkill={guidedSkill}
+              explorationTag={guidedTag}
+            />
             <EngineeringJourney onOpenStudy={openCaseStudy} />
             <Achievements />
             <Credentials />
@@ -343,6 +504,21 @@ export default function App() {
           </Suspense>
         )}
       </main>
+      {activeExploration && (
+        <Suspense fallback={null}>
+          <IntelligenceDock
+            projectId={activeExploration.projectId}
+            stepIndex={activeExploration.stepIndex}
+            onSelectProject={(id) => applyWalkthroughStep(id, 0, true)}
+            onStepChange={(idx) =>
+              applyWalkthroughStep(activeExploration.projectId, idx, true)
+            }
+            onNavigateStep={navigateExplorationStep}
+            onReset={resetExploration}
+            onExit={exitExploration}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

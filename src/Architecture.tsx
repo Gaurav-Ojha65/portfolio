@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
 import {
   handPoints,
   systemIds,
   systems,
   type SystemId,
 } from './data/architecture'
+import { projectBySlug, projects } from './data/projects'
 
 function HandStudy() {
   const [yaw, setYaw] = useState(-12)
@@ -100,10 +101,22 @@ function HandStudy() {
   )
 }
 
-function Walkthrough({ id }: { id: SystemId }) {
+function Walkthrough({
+  id,
+  initialStep = 0,
+  onOpenStudy,
+}: {
+  id: SystemId
+  initialStep?: number
+  onOpenStudy?: (slug: string, opener?: HTMLElement | null) => void
+}) {
   const system = systems[id]
-  const [index, setIndex] = useState(0)
-  const [viewMode, setViewMode] = useState<'containers' | 'trace'>('containers')
+  const [index, setIndex] = useState(() =>
+    Math.max(0, Math.min(system.steps.length - 1, initialStep)),
+  )
+  const [viewMode, setViewMode] = useState<'containers' | 'trace' | 'decisions'>(
+    'containers',
+  )
   const [zoom, setZoom] = useState(1)
   const [version, setVersion] = useState(1)
   const [review, setReview] = useState('')
@@ -111,6 +124,10 @@ function Walkthrough({ id }: { id: SystemId }) {
   const [mortgageRule, setMortgageRule] = useState<'eligible' | 'blocked'>(
     'eligible',
   )
+
+  useEffect(() => {
+    setIndex(Math.max(0, Math.min(system.steps.length - 1, initialStep)))
+  }, [id, initialStep, system.steps.length])
 
   function submitReview(submitted: number) {
     if (submitted !== version) {
@@ -128,6 +145,7 @@ function Walkthrough({ id }: { id: SystemId }) {
   }
 
   const step = system.steps[index]
+  const linkedProject = projects.find((p) => p.id === id) ?? projectBySlug(id)
   return (
     <div className="arch-walkthrough-wrap">
       <div className="arch-c4-overview">
@@ -135,14 +153,25 @@ function Walkthrough({ id }: { id: SystemId }) {
           <span className="arch-c4-tag">C4 ARCHITECTURE OVERVIEW</span>
           <p>{system.overview}</p>
         </div>
-        <span className="arch-scope-badge">{system.implementationNote}</span>
+        <div className="arch-overview-meta">
+          <span className="arch-scope-badge">{system.implementationNote}</span>
+          {linkedProject && onOpenStudy && (
+            <button
+              type="button"
+              className="arch-study-jump"
+              onClick={(e) => onOpenStudy(linkedProject.slug, e.currentTarget)}
+            >
+              Open {linkedProject.title} case study <ArrowUpRight size={13} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="system-layout">
         <div className="system-art">
           <div className="arch-art-bar">
             <div className="drawing-caption">{system.caption}</div>
-            {id !== 'asl' && (
+            {id !== 'asl' ? (
               <div className="arch-art-controls">
                 <div
                   className="arch-view-toggle"
@@ -163,45 +192,95 @@ function Walkthrough({ id }: { id: SystemId }) {
                   >
                     Dynamic trace
                   </button>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'decisions'}
+                    onClick={() => setViewMode('decisions')}
+                  >
+                    Decisions & Deploy
+                  </button>
                 </div>
+                {viewMode !== 'decisions' && (
+                  <div
+                    className="arch-zoom-controls"
+                    role="group"
+                    aria-label="Topology zoom controls"
+                  >
+                    <button
+                      type="button"
+                      aria-label="Zoom out diagram"
+                      disabled={zoom <= 0.85}
+                      onClick={() =>
+                        setZoom((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))))
+                      }
+                    >
+                      <Minus size={13} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Reset diagram zoom ${Math.round(zoom * 100)}%`}
+                      onClick={() => setZoom(1)}
+                    >
+                      {Math.round(zoom * 100)}%
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Zoom in diagram"
+                      disabled={zoom >= 1.3}
+                      onClick={() =>
+                        setZoom((z) => Math.min(1.3, Number((z + 0.15).toFixed(2))))
+                      }
+                    >
+                      <Plus size={13} aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="arch-art-controls">
                 <div
-                  className="arch-zoom-controls"
+                  className="arch-view-toggle"
                   role="group"
-                  aria-label="Topology zoom controls"
+                  aria-label="Pipeline view mode"
                 >
                   <button
                     type="button"
-                    aria-label="Zoom out diagram"
-                    disabled={zoom <= 0.85}
-                    onClick={() =>
-                      setZoom((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))))
-                    }
+                    aria-pressed={viewMode !== 'decisions'}
+                    onClick={() => setViewMode('containers')}
                   >
-                    <Minus size={13} aria-hidden="true" />
+                    3D Landmarks
                   </button>
                   <button
                     type="button"
-                    aria-label={`Reset diagram zoom ${Math.round(zoom * 100)}%`}
-                    onClick={() => setZoom(1)}
+                    aria-pressed={viewMode === 'decisions'}
+                    onClick={() => setViewMode('decisions')}
                   >
-                    {Math.round(zoom * 100)}%
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Zoom in diagram"
-                    disabled={zoom >= 1.3}
-                    onClick={() =>
-                      setZoom((z) => Math.min(1.3, Number((z + 0.15).toFixed(2))))
-                    }
-                  >
-                    <Plus size={13} aria-hidden="true" />
+                    Decisions & Deploy
                   </button>
                 </div>
               </div>
             )}
           </div>
 
-          {id === 'asl' ? (
+          {viewMode === 'decisions' ? (
+            <div className="arch-decisions-panel" role="region" aria-label={`${system.name} deployment and architecture decisions`}>
+              {system.deploymentNote && (
+                <div className="arch-deploy-card">
+                  <span className="arch-c4-tag">DEPLOYMENT &amp; RUNTIME TOPOLOGY</span>
+                  <p>{system.deploymentNote}</p>
+                </div>
+              )}
+              <div className="arch-decision-list">
+                <span className="arch-c4-tag">KEY ARCHITECTURE DECISIONS</span>
+                {system.decisions.map((item) => (
+                  <article key={item.decision} className="arch-decision-item">
+                    <h3>{item.decision}</h3>
+                    <p>{item.rationale}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ) : id === 'asl' ? (
             <>
               <HandStudy />
               <div
@@ -386,6 +465,10 @@ function Walkthrough({ id }: { id: SystemId }) {
                 <dd>{step.container}</dd>
               </div>
               <div>
+                <dt>Technology</dt>
+                <dd>{step.technology}</dd>
+              </div>
+              <div>
                 <dt>Inputs</dt>
                 <dd>{step.inputs}</dd>
               </div>
@@ -394,8 +477,16 @@ function Walkthrough({ id }: { id: SystemId }) {
                 <dd>{step.outputs}</dd>
               </div>
               <div>
+                <dt>Dependencies</dt>
+                <dd>{step.dependencies}</dd>
+              </div>
+              <div>
                 <dt>Boundary</dt>
                 <dd>{step.boundary}</dd>
+              </div>
+              <div className="arch-c4-full">
+                <dt>Failure scenario</dt>
+                <dd>{step.failureScenario}</dd>
               </div>
             </dl>
           </div>
@@ -510,9 +601,15 @@ function Walkthrough({ id }: { id: SystemId }) {
 export default function Architecture({
   active,
   onSelect,
+  stepIndex,
+  explorationTag,
+  onOpenStudy,
 }: {
   active: SystemId
   onSelect: (id: SystemId) => void
+  stepIndex?: number
+  explorationTag?: string
+  onOpenStudy?: (slug: string, opener?: HTMLElement | null) => void
 }) {
   return (
     <section
@@ -534,6 +631,12 @@ export default function Architecture({
             four projects.
           </p>
         </div>
+        {explorationTag && (
+          <p className="section-intel-banner is-light" aria-label="Active guided exploration">
+            <span>Guided exploration active:</span>
+            <strong>{explorationTag}</strong>
+          </p>
+        )}
         <div
           className="system-nav"
           role="group"
@@ -549,7 +652,12 @@ export default function Architecture({
             </button>
           ))}
         </div>
-        <Walkthrough key={active} id={active} />
+        <Walkthrough
+          key={active}
+          id={active}
+          initialStep={stepIndex ?? 0}
+          onOpenStudy={onOpenStudy}
+        />
       </div>
     </section>
   )
