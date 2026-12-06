@@ -94,4 +94,50 @@ export async function verifyV4StageA({ page, phone, url, output, audit, checks }
   checks.push(
     'V4 Stage B: Engineering DNA typed edges, relationship inspection card, source evidence links, textual navigation, and zero % claims',
   )
+
+  // Stage C: Four optional Engineering Challenges inside #experiments
+  await page.goto(url + '/#experiments', { waitUntil: 'networkidle' })
+  const lab = page.locator('#experiments')
+  await lab.getByRole('tab', { name: 'Resource safety' }).click()
+  await lab.getByRole('button', { name: 'Challenge mode (4 tasks)' }).click()
+
+  // Challenge 01: Banker unsafe state (2·1·0) -> raise B/C -> solve all 5 steps
+  const challengeCard = lab.getByRole('tabpanel').locator('.lab-challenge-card')
+  await expect(challengeCard).toContainText('Unsafe state')
+  await lab.getByLabel('Edit available B').fill('3')
+  await lab.getByLabel('Edit available C').fill('2')
+  await lab.getByRole('button', { name: 'Run all 5 steps' }).click()
+  await expect(challengeCard).toContainText('Solved · 5/5 safe')
+
+  // Challenge 02: k-NN boundary exploration (51, 55) at K=3 (Class B) -> K=5 flips to Class A
+  await lab.getByRole('tab', { name: 'ML classifier' }).click()
+  const knnCard = lab.getByRole('tabpanel').locator('.lab-challenge-card')
+  await expect(knnCard).toContainText('Class B (1A vs 2B)')
+  await lab.getByRole('slider', { name: /Neighbors/ }).fill('5')
+  await expect(knnCard).toContainText('Solved · Class A')
+
+  // Challenge 03: Cloud restore (Zone B offline, 40 req/s unserved -> recover Zone B -> 0 dropped)
+  await lab.getByRole('tab', { name: 'Cloud routing' }).click()
+  const cloudCard = lab.getByRole('tabpanel').locator('.lab-challenge-card')
+  await expect(cloudCard).toContainText('40 req/s dropped')
+  await lab.getByRole('tabpanel').getByRole('button', { name: /Zone B/ }).click()
+  await expect(cloudCard).toContainText('Solved · 0 unserved/s')
+
+  // Challenge 04: Neural activation tuning [0,1,0] (0.305) -> [1,0,1] + H1=2.4 -> ~0.799 in [0.760, 0.900]
+  await lab.getByRole('tab', { name: 'Neural network' }).click()
+  const nnCard = lab.getByRole('tabpanel').locator('.lab-challenge-card')
+  await expect(nnCard).toContainText('0.305')
+  await lab.getByRole('tabpanel').getByRole('button', { name: /^Input 1/ }).click()
+  await lab.getByRole('tabpanel').getByRole('button', { name: /^Input 2/ }).click()
+  await lab.getByRole('tabpanel').getByRole('button', { name: /^Input 3/ }).click()
+  await lab.getByRole('slider', { name: 'H1 output weight' }).fill('2.4')
+  await expect(nnCard).toContainText('Solved ·')
+  await audit(page, 'V4 Stage C — Engineering Challenges')
+  await lab.screenshot({ path: path.join(output, 'v4-stage-c-challenges.png') })
+  await lab.getByRole('button', { name: 'Explore freely' }).click()
+  await expect(nnCard).toHaveCount(0)
+
+  checks.push(
+    'V4 Stage C: Optional Challenge mode across Banker, k-NN boundary, Cloud AZ recovery, and Neural tuning with exact math conditions & free-mode preservation',
+  )
 }

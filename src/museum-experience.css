@@ -2621,3 +2621,126 @@ html[data-focus-mode='true'] .tagline-word {
   border: 1px solid rgba(124, 197, 224, 0.34);
   color: #c7eaf8;
 }
+
+
+/* ==========================================================================
+   V4 STAGE C: OPTIONAL ENGINEERING CHALLENGES (#experiments)
+   ========================================================================== */
+
+.lab-challenge-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.lab-mode-switcher {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.lab-mode-switcher button {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #c2d0d8;
+}
+
+.lab-mode-switcher button[aria-pressed='true'] {
+  background: #edbf77;
+  color: #101820;
+}
+
+.lab-challenge-hint {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #9cb0bc;
+}
+
+.lab-challenge-card {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(237, 191, 119, 0.085);
+  border: 1px solid rgba(237, 191, 119, 0.42);
+  display: grid;
+  gap: 6px;
+}
+
+.lab-challenge-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.lab-challenge-kicker {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: #f3ca86;
+}
+
+.lab-challenge-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(240, 158, 125, 0.16);
+  border: 1px solid rgba(240, 158, 125, 0.45);
+  color: #f8c6b2;
+}
+
+.lab-challenge-badge.is-solved {
+  background: rgba(155, 224, 181, 0.18);
+  border-color: rgba(155, 224, 181, 0.55);
+  color: #bdf0ce;
+}
+
+.lab-challenge-goal {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: #eef3f6;
+}
+
+.lab-challenge-feedback {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #c5d4dd;
+}
+
+.lab-challenge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lab-challenge-action,
+.lab-challenge-reset {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.lab-challenge-action {
+  background: #edbf77;
+  color: #101820;
+  border: 1px solid #edbf77;
+}
+
+.lab-challenge-reset {
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2ecef;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}

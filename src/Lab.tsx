@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
   Activity,
@@ -96,15 +96,34 @@ function Slider({
   )
 }
 
-function Routing({ active }: { active: boolean }) {
+function Routing({
+  active,
+  challengeMode = false,
+}: {
+  active: boolean
+  challengeMode?: boolean
+}) {
   const calm = useCalmMode()
   const [rate, setRate] = useState(80)
   const [zoneCap, setZoneCap] = useState(60)
   const [zones, setZones] = useState<[boolean, boolean]>([true, true])
+
+  const resetCloudChallenge = () => {
+    setRate(100)
+    setZoneCap(60)
+    setZones([true, false])
+  }
+
+  useEffect(() => {
+    if (challengeMode) resetCloudChallenge()
+  }, [challengeMode])
+
   const onlineCount = zones.filter(Boolean).length
   const totalCapacity = onlineCount * zoneCap
   const handled = Math.min(rate, totalCapacity)
   const unserved = rate - handled
+  const cloudChallengeSolved =
+    challengeMode && unserved === 0 && onlineCount > 0
   const first = zones[0] ? Math.ceil(handled / Math.max(1, onlineCount)) : 0
   const traffic = [first, handled - first]
   const utilPct =
@@ -186,6 +205,42 @@ function Routing({ active }: { active: boolean }) {
           Interactive capacity simulation modeling an Application Load Balancer
           distributing traffic across two Availability Zones.
         </p>
+
+        {challengeMode && (
+          <div className="lab-challenge-card" aria-live="polite">
+            <div className="lab-challenge-top">
+              <span className="lab-challenge-kicker">
+                CHALLENGE 03 · RESTORE THE CLOUD
+              </span>
+              <span
+                className={`lab-challenge-badge ${cloudChallengeSolved ? 'is-solved' : ''}`}
+              >
+                {cloudChallengeSolved
+                  ? 'Solved · 0 unserved/s'
+                  : `${unserved} req/s dropped`}
+              </span>
+            </div>
+            <p className="lab-challenge-goal">
+              Zone B is offline under 100 req/s ingress while Zone A holds 60
+              req/s. Recover Zone B or expand healthy AZ capacity until unserved
+              requests drop to 0 req/s.
+            </p>
+            <p className="lab-challenge-feedback">
+              {cloudChallengeSolved
+                ? `Verified: ${onlineCount} online AZ zone(s) provide ${totalCapacity} req/s capacity, serving all ${handled} req/s cleanly.`
+                : `Remaining gap: ${onlineCount} active AZ zone(s) provide ${totalCapacity} req/s vs ${rate} req/s ingress (${unserved} req/s unserved).`}
+            </p>
+            <div className="lab-challenge-actions">
+              <button
+                type="button"
+                className="lab-challenge-reset"
+                onClick={resetCloudChallenge}
+              >
+                Reset challenge
+              </button>
+            </div>
+          </div>
+        )}
 
         <div
           className="lab-hero-status"
@@ -324,7 +379,13 @@ function safetyTrace(initial: Resources, allocMatrix: Resources[]) {
   return { sequence, needMatrix }
 }
 
-function Banker({ active }: { active: boolean }) {
+function Banker({
+  active,
+  challengeMode = false,
+}: {
+  active: boolean
+  challengeMode?: boolean
+}) {
   const calm = useCalmMode()
   const [preset, setPreset] = useState(0)
   const [customAvailable, setCustomAvailable] = useState<Resources>([3, 3, 2])
@@ -335,6 +396,18 @@ function Banker({ active }: { active: boolean }) {
   const [guardMsg, setGuardMsg] = useState('')
   const [step, setStep] = useState(0)
 
+  const resetBankerChallenge = () => {
+    setIsCustom(true)
+    setCustomAvailable([2, 1, 0])
+    setAlloc(initialAllocation.map((r) => [...r] as Resources))
+    setGuardMsg('')
+    setStep(0)
+  }
+
+  useEffect(() => {
+    if (challengeMode) resetBankerChallenge()
+  }, [challengeMode])
+
   const activeAvailable = isCustom ? customAvailable : capacities[preset]
   const { sequence, needMatrix } = safetyTrace(activeAvailable, alloc)
   const done = sequence.slice(0, step)
@@ -344,6 +417,8 @@ function Banker({ active }: { active: boolean }) {
   const terminal = step === sequence.length
   const nextProc = !terminal ? sequence[step] : null
   const justReleasedProc = done.length ? done[done.length - 1] : null
+  const bankerChallengeSolved =
+    challengeMode && sequence.length === alloc.length && step === alloc.length
 
   const procStations: LabProcessStation[] = needMatrix.map((row, idx) => {
     const isDone = done.includes(idx)
@@ -607,6 +682,55 @@ function Banker({ active }: { active: boolean }) {
           available chambers, its allocated modules return in gold.
         </p>
 
+        {challengeMode && (
+          <div className="lab-challenge-card" aria-live="polite">
+            <div className="lab-challenge-top">
+              <span className="lab-challenge-kicker">
+                CHALLENGE 01 · PREVENT AN UNSAFE ALLOCATION
+              </span>
+              <span
+                className={`lab-challenge-badge ${bankerChallengeSolved ? 'is-solved' : ''}`}
+              >
+                {bankerChallengeSolved
+                  ? 'Solved · 5/5 safe'
+                  : sequence.length === alloc.length
+                    ? `Step ${step}/5 to verify`
+                    : 'Unsafe state'}
+              </span>
+            </div>
+            <p className="lab-challenge-goal">
+              Initial pool (2·1·0) leaves all 5 processes unable to guarantee a
+              safe sequence (an unsafe state without necessarily being deadlocked
+              yet). Adjust A/B/C chambers and complete all 5 safe steps.
+            </p>
+            <p className="lab-challenge-feedback">
+              {bankerChallengeSolved
+                ? `Safe sequence verified (${sequence.map((i) => 'P' + i).join(' -> ')}) — every remaining Need fits Work without entering an unsafe state.`
+                : sequence.length === alloc.length
+                  ? `Safe sequence exists for (${activeAvailable.join('·')}). Complete all steps (${step}/5 executed).`
+                  : `Unsafe: no waiting process fits Need <= (${work.join('·')}). Compare P3 Need (0·1·1) or raise B/C resources.`}
+            </p>
+            <div className="lab-challenge-actions">
+              {sequence.length === alloc.length && step < alloc.length && (
+                <button
+                  type="button"
+                  className="lab-challenge-action"
+                  onClick={() => setStep(alloc.length)}
+                >
+                  Run all 5 steps
+                </button>
+              )}
+              <button
+                type="button"
+                className="lab-challenge-reset"
+                onClick={resetBankerChallenge}
+              >
+                Reset challenge
+              </button>
+            </div>
+          </div>
+        )}
+
         <div
           className="lab-hero-status"
           data-tone={terminal && step < alloc.length ? 'warn' : 'amber'}
@@ -744,6 +868,7 @@ export default function Lab({
   explorationTag?: string
 }) {
   const calm = useCalmMode()
+  const [challengeMode, setChallengeMode] = useState(false)
   const selected = experiments.findIndex((item) => item.id === active)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const prefix = useId()
@@ -803,6 +928,34 @@ export default function Lab({
         )}
 
         <div className="glab-bench">
+          <div className="lab-challenge-bar">
+            <div
+              className="lab-mode-switcher"
+              role="group"
+              aria-label="Laboratory mode"
+            >
+              <button
+                type="button"
+                aria-pressed={!challengeMode}
+                onClick={() => setChallengeMode(false)}
+              >
+                Explore freely
+              </button>
+              <button
+                type="button"
+                aria-pressed={challengeMode}
+                onClick={() => setChallengeMode(true)}
+              >
+                Challenge mode (4 tasks)
+              </button>
+            </div>
+            <span className="lab-challenge-hint">
+              {challengeMode
+                ? 'Computation goals active — switch back to free mode anytime.'
+                : 'Optional hands-on verification tasks available per experiment.'}
+            </span>
+          </div>
+
           <div
             role="tablist"
             aria-label="Engineering experiments"
@@ -841,7 +994,7 @@ export default function Lab({
             id={`${prefix}-panel-banker`}
             aria-labelledby={`${prefix}-banker`}
           >
-            <Banker active={selected === 0} />
+            <Banker active={selected === 0} challengeMode={challengeMode} />
           </div>
           <div
             role="tabpanel"
@@ -850,7 +1003,10 @@ export default function Lab({
             id={`${prefix}-panel-classifier`}
             aria-labelledby={`${prefix}-classifier`}
           >
-            <ClassifierInstrument active={selected === 1} />
+            <ClassifierInstrument
+              active={selected === 1}
+              challengeMode={challengeMode}
+            />
           </div>
           <div
             role="tabpanel"
@@ -859,7 +1015,7 @@ export default function Lab({
             id={`${prefix}-panel-routing`}
             aria-labelledby={`${prefix}-routing`}
           >
-            <Routing active={selected === 2} />
+            <Routing active={selected === 2} challengeMode={challengeMode} />
           </div>
           <div
             role="tabpanel"
@@ -868,7 +1024,7 @@ export default function Lab({
             id={`${prefix}-panel-network`}
             aria-labelledby={`${prefix}-network`}
           >
-            <NeuralExperiment />
+            <NeuralExperiment challengeMode={challengeMode} />
           </div>
         </div>
       </div>

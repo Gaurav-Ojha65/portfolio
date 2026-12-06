@@ -162,8 +162,10 @@ function Slider({
 
 export default function ClassifierInstrument({
   active = true,
+  challengeMode = false,
 }: {
   active?: boolean
+  challengeMode?: boolean
 }) {
   const calm = useCalmMode()
   const [presetId, setPresetId] = useState<'default' | 'crescent' | 'pockets'>('default')
@@ -176,12 +178,29 @@ export default function ClassifierInstrument({
   const surfaceCanvasRef = useRef<HTMLCanvasElement>(null)
   const dragQuery = useRef(false)
 
+  const resetClassifierChallenge = () => {
+    setPresetId('default')
+    setSampleList(defaultSamples)
+    setPoint({ x: 51, y: 55 })
+    setK(3)
+    setClickMode('query')
+  }
+
+  useEffect(() => {
+    if (challengeMode) resetClassifierChallenge()
+  }, [challengeMode])
+
   const { nearest, fringe, aVotes, bVotes, isTie, winner } = knnPredict(
     point.x,
     point.y,
     sampleList,
     k,
   )
+  const knnChallengeSolved =
+    challengeMode &&
+    !isTie &&
+    winner === 'A' &&
+    Math.hypot(point.x - 51, point.y - 55) <= 15
   const winVotes = winner === 'A' ? aVotes : bVotes
   const voteSharePct = nearest.length
     ? Math.round((winVotes / nearest.length) * 100)
@@ -582,6 +601,46 @@ export default function ClassifierInstrument({
           Regression model). Drag or click the coordinate field, switch presets,
           or tune k.
         </p>
+
+        {challengeMode && (
+          <div className="lab-challenge-card" aria-live="polite">
+            <div className="lab-challenge-top">
+              <span className="lab-challenge-kicker">
+                CHALLENGE 02 · EXPLORE THE DECISION BOUNDARY
+              </span>
+              <span
+                className={`lab-challenge-badge ${knnChallengeSolved ? 'is-solved' : ''}`}
+              >
+                {knnChallengeSolved
+                  ? `Solved · Class A (${aVotes}A vs ${bVotes}B)`
+                  : isTie
+                    ? `Tie (${aVotes}A vs ${bVotes}B)`
+                    : `Class ${winner} (${aVotes}A vs ${bVotes}B)`}
+              </span>
+            </div>
+            <p className="lab-challenge-goal">
+              Query (51, 55) starts at K=3 classified as Class B (1A · 2B). Change
+              neighborhood size K (e.g. K=5 yields 3A · 2B) or add local samples so
+              Class A wins near the boundary.
+            </p>
+            <p className="lab-challenge-feedback">
+              {knnChallengeSolved
+                ? `Nearest-neighbor vote flipped to Class A (${aVotes} of ${nearest.length} neighbors) — vote share reflects local sample counts only, NOT calibrated probability confidence.`
+                : Math.hypot(point.x - 51, point.y - 55) > 15
+                  ? 'Keep the query within 15 units of boundary point (51, 55); reset or drag closer to inspect boundary voting.'
+                  : `Current K=${k} gives ${aVotes} Class A vs ${bVotes} Class B votes (neighbor fraction is NOT calibrated probability).`}
+            </p>
+            <div className="lab-challenge-actions">
+              <button
+                type="button"
+                className="lab-challenge-reset"
+                onClick={resetClassifierChallenge}
+              >
+                Reset challenge
+              </button>
+            </div>
+          </div>
+        )}
 
         <div
           className="lab-hero-status"

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Activity, GitCommitHorizontal, Zap } from 'lucide-react'
 import { useCalmMode } from './Navigation'
 
@@ -14,7 +14,11 @@ const outBias = -1.3
 const defaultOutputWeights = [1.6, -0.9, 0.8, 1.1]
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x))
 
-export default function NeuralExperiment() {
+export default function NeuralExperiment({
+  challengeMode = false,
+}: {
+  challengeMode?: boolean
+}) {
   const calm = useCalmMode()
   const [signals, setSignals] = useState<number[]>([1, 0, 1])
   const [outWeights, setOutWeights] = useState<number[]>(defaultOutputWeights)
@@ -22,6 +26,19 @@ export default function NeuralExperiment() {
   const [lastEvent, setLastEvent] = useState(
     'Baseline forward pass with Inputs 1 & 3 active.',
   )
+
+  const resetNeuralChallenge = () => {
+    setSignals([0, 1, 0])
+    setOutWeights(defaultOutputWeights)
+    setInspectHidden(0)
+    setLastEvent(
+      'Challenge 04 scenario loaded: Inputs [0, 1, 0] give baseline σ(z)=0.305.',
+    )
+  }
+
+  useEffect(() => {
+    if (challengeMode) resetNeuralChallenge()
+  }, [challengeMode])
 
   const hiddenPre = inputWeights.map(
     (row) => row.reduce((sum, w, i) => sum + signals[i] * w, hiddenBias),
@@ -517,6 +534,44 @@ export default function NeuralExperiment() {
           Toggle input signals or inspect hidden units to trace how weighted
           combinations pass through σ(z) to shift final output score.
         </p>
+
+        {challengeMode && (
+          <div className="lab-challenge-card" aria-live="polite">
+            <div className="lab-challenge-top">
+              <span className="lab-challenge-kicker">
+                CHALLENGE 04 · TUNE THE NEURAL NETWORK
+              </span>
+              <span
+                className={`lab-challenge-badge ${
+                  score >= 0.76 && score <= 0.9 ? 'is-solved' : ''
+                }`}
+              >
+                {score >= 0.76 && score <= 0.9
+                  ? `Solved · σ(z)=${score.toFixed(3)}`
+                  : `σ(z)=${score.toFixed(3)}`}
+              </span>
+            </div>
+            <p className="lab-challenge-goal">
+              {`Starting at Inputs [0, 1, 0] (σ=0.305), activate inputs and adjust hidden output weights (e.g. [1, 0, 1] with H1 weight 2.4 → 0.799) so σ(z) lands inside [0.760, 0.900].`}
+            </p>
+            <p className="lab-challenge-feedback">
+              {score >= 0.76 && score <= 0.9
+                ? `Target window hit: weighted sum z=${outPre.toFixed(2)} maps through σ(z)=${score.toFixed(3)} inside [0.760, 0.900].`
+                : score > 0.9
+                  ? `Activation overshot at σ(z)=${score.toFixed(3)} (> 0.900); lower a positive output weight slightly to enter [0.760, 0.900].`
+                  : `Current logit z=${outPre.toFixed(2)} yields σ(z)=${score.toFixed(3)}. Toggle Inputs 1 & 3 on and raise H1 output weight.`}
+            </p>
+            <div className="lab-challenge-actions">
+              <button
+                type="button"
+                className="lab-challenge-reset"
+                onClick={resetNeuralChallenge}
+              >
+                Reset challenge
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="lab-hero-status" data-tone="amber" role="status">
           <div className="lab-hero-copy">
