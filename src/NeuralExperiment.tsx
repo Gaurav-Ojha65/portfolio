@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Activity, GitCommitHorizontal, Zap } from 'lucide-react'
 import { useCalmMode } from './Navigation'
 
 const inputWeights = [
@@ -63,17 +64,31 @@ export default function NeuralExperiment() {
         >
           <defs>
             <radialGradient id="nn-out-glow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="rgba(237, 191, 119, 0.28)" />
+              <stop offset="0%" stopColor="rgba(237, 191, 119, 0.36)" />
+              <stop offset="55%" stopColor="rgba(124, 197, 224, 0.12)" />
               <stop offset="100%" stopColor="rgba(237, 191, 119, 0)" />
             </radialGradient>
+            <linearGradient id="nn-node-lit" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#ffe7ba" />
+              <stop offset="100%" stopColor="#df9f44" />
+            </linearGradient>
           </defs>
 
-          {/* Soft glow behind output neuron scaled subtly by output activation */}
+          {/* Soft glow + concentric reticle ring behind output neuron */}
           <circle
             cx="412"
             cy="115"
-            r={30 + score * 18}
+            r={34 + score * 20}
             fill="url(#nn-out-glow)"
+          />
+          <circle
+            cx="412"
+            cy="115"
+            r="35"
+            fill="none"
+            stroke="rgba(237, 191, 119, 0.24)"
+            strokeWidth="1"
+            strokeDasharray="3 4"
           />
 
           {/* Input -> Hidden edges + Hidden -> Output edges */}
@@ -134,8 +149,8 @@ export default function NeuralExperiment() {
                   cx="66"
                   cy={inputY[i]}
                   r="15"
-                  fill={on ? '#edbf77' : '#162430'}
-                  stroke={on ? '#fae0b0' : '#587182'}
+                  fill={on ? 'url(#nn-node-lit)' : '#14222e'}
+                  stroke={on ? '#ffebc4' : '#587182'}
                   strokeWidth="1.6"
                 />
                 <text x="36" y={inputY[i] + 4} textAnchor="end">
@@ -236,13 +251,35 @@ export default function NeuralExperiment() {
           activation flow in real time.
         </p>
 
+        <div className="lab-hero-status" data-tone="amber" role="status">
+          <div className="lab-hero-copy">
+            <span>Output activation (σ({outPre.toFixed(2)}))</span>
+            <strong>{score.toFixed(3)}</strong>
+          </div>
+          <span className="lab-status-pill is-safe">
+            <Zap size={13} aria-hidden="true" />
+            {confidencePct}% σ
+          </span>
+        </div>
+
         <div className="lab-companion-card">
-          <span className="lab-companion-label">What just happened</span>
-          <p className="lab-companion-text">{lastEvent}</p>
-          <div className="lab-companion-metrics">
-            <span>Output σ {confidencePct}%</span>
-            <span>Logit {outPre.toFixed(2)}</span>
-            <span>Active H{inspectHidden + 1}</span>
+          <div className="lab-kv-row">
+            <span className="lab-kv-key">
+              <Activity size={13} aria-hidden="true" />
+              Event
+            </span>
+            <span className="lab-kv-val">{lastEvent}</span>
+            <span className="lab-kv-badge">Active H{inspectHidden + 1}</span>
+          </div>
+          <div className="lab-kv-row">
+            <span className="lab-kv-key">
+              <GitCommitHorizontal size={13} aria-hidden="true" />
+              Next
+            </span>
+            <span className="lab-kv-val">
+              Toggle inputs or tune H{inspectHidden + 1} weight above 0 to push σ higher.
+            </span>
+            <span className="lab-kv-badge">Logit {outPre.toFixed(2)}</span>
           </div>
         </div>
 
@@ -314,14 +351,6 @@ export default function NeuralExperiment() {
               }}
             />
           </label>
-        </div>
-
-        <div className="glab-result" role="status">
-          <span>Output activation (σ({outPre.toFixed(2)}))</span>
-          <strong>{score.toFixed(3)}</strong>
-          <small className="lab-next-hint">
-            Next: toggle inputs or raise H{inspectHidden + 1} weight above 0 to push σ higher.
-          </small>
         </div>
       </div>
     </div>

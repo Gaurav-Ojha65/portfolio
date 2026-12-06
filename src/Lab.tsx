@@ -1,6 +1,20 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { Crosshair, Network, Server, ShieldCheck } from 'lucide-react'
+import {
+  Activity,
+  CheckCircle2,
+  Crosshair,
+  GitCommitHorizontal,
+  HelpCircle,
+  Layers,
+  Network,
+  Play,
+  RotateCcw,
+  Server,
+  ShieldAlert,
+  ShieldCheck,
+  Target,
+} from 'lucide-react'
 import SpatialFigure from './SpatialFigure'
 import NeuralExperiment from './NeuralExperiment'
 import { useCalmMode } from './Navigation'
@@ -14,12 +28,33 @@ type Resources = [number, number, number]
 const experiments: {
   id: ExperimentId
   label: string
+  subtitle: string
   icon: typeof ShieldCheck
 }[] = [
-  { id: 'banker', label: 'Resource safety', icon: ShieldCheck },
-  { id: 'classifier', label: 'ML classifier', icon: Crosshair },
-  { id: 'routing', label: 'Cloud routing', icon: Server },
-  { id: 'network', label: 'Neural network', icon: Network },
+  {
+    id: 'banker',
+    label: 'Resource safety',
+    subtitle: 'Banker’s algorithm',
+    icon: Layers,
+  },
+  {
+    id: 'classifier',
+    label: 'ML classifier',
+    subtitle: 'k-NN classification',
+    icon: Crosshair,
+  },
+  {
+    id: 'routing',
+    label: 'Cloud routing',
+    subtitle: 'Failover & load routing',
+    icon: Server,
+  },
+  {
+    id: 'network',
+    label: 'Neural network',
+    subtitle: 'Forward propagation',
+    icon: Network,
+  },
 ]
 
 const initialClassA: Point[] = [
@@ -318,15 +353,54 @@ function Classifier() {
           Regression model). Move the query, add sample points, or tune k.
         </p>
 
+        <div className="lab-hero-status" data-tone={winner === 'A' ? 'amber' : 'cyan'} role="status">
+          <div className="lab-hero-copy">
+            <span>Predicted class</span>
+            <strong>
+              Class {winner}
+              <small>
+                {winVotes} of {nearest.length} votes ({voteSharePct}% share)
+              </small>
+            </strong>
+          </div>
+          <span className="lab-status-pill is-safe">
+            <Target size={13} aria-hidden="true" />
+            {voteSharePct}% share
+          </span>
+        </div>
+
         <div className="lab-companion-card">
-          <span className="lab-companion-label">Classification reasoning</span>
-          <p className="lab-companion-text">
-            Query ({point.x}, {point.y}) polls the {k} closest points within radius d={maxNeighborDist.toFixed(1)}: Class A draws {aVotes}, Class B draws {bVotes}.
-          </p>
-          <div className="lab-companion-metrics">
-            <span>Share {voteSharePct}%</span>
-            <span>Radius {maxNeighborDist.toFixed(1)}</span>
-            <span>{Math.abs(aVotes - bVotes) === 1 ? 'Close border' : 'Clear cluster'}</span>
+          <div className="lab-kv-row">
+            <span className="lab-kv-key">
+              <HelpCircle size={13} aria-hidden="true" />
+              Why
+            </span>
+            <span className="lab-kv-val">
+              Query ({point.x}, {point.y}) polls {k} closest neighbors (Class A {aVotes} : Class B {bVotes})
+            </span>
+            <span className="lab-kv-badge">r = {maxNeighborDist.toFixed(1)}</span>
+          </div>
+          <div className="lab-kv-row">
+            <span className="lab-kv-key">
+              <Activity size={13} aria-hidden="true" />
+              Margin
+            </span>
+            <span className="lab-kv-val">
+              {Math.abs(aVotes - bVotes) === 1
+                ? 'Tight decision border — 1-vote swing flips prediction'
+                : 'Clear local neighborhood cluster around query'}
+            </span>
+            <span className="lab-kv-badge">
+              {Math.abs(aVotes - bVotes) === 1 ? 'Close border' : 'Clear cluster'}
+            </span>
+          </div>
+          <div className="lab-vote-trace">
+            <span>Nearest voters: </span>
+            {nearest.slice(0, 5).map((s, idx) => (
+              <span key={s.index} className="lab-vote-chip">
+                #{idx + 1} {s.kind} (d={s.distance.toFixed(1)})
+              </span>
+            ))}
           </div>
         </div>
 
@@ -391,23 +465,6 @@ function Classifier() {
           value={k}
           onChange={setK}
         />
-        <div className="glab-result" role="status">
-          <span>Predicted class</span>
-          <strong>
-            Class {winner}
-            <small>
-              {winVotes} of {nearest.length} votes ({voteSharePct}% share)
-            </small>
-          </strong>
-        </div>
-        <div className="lab-vote-trace">
-          <span>Nearest voters: </span>
-          {nearest.slice(0, 5).map((s, idx) => (
-            <span key={s.index} className="lab-vote-chip">
-              #{idx + 1} {s.kind} (d={s.distance.toFixed(1)})
-            </span>
-          ))}
-        </div>
       </div>
     </div>
   )
@@ -491,13 +548,46 @@ function Routing() {
           monitoring). Adjust traffic, zone limit or take a zone offline.
         </p>
 
+        <div
+          className="lab-hero-status"
+          data-tone={unserved > 0 ? 'warn' : 'amber'}
+          role="status"
+        >
+          <div className="lab-hero-copy">
+            <span>Requests served</span>
+            <strong>
+              {handled} req/s<small>{unserved} unserved / s</small>
+            </strong>
+          </div>
+          <span className={`lab-status-pill ${unserved > 0 ? 'is-warn' : 'is-safe'}`}>
+            {unserved > 0 ? (
+              <ShieldAlert size={13} aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={13} aria-hidden="true" />
+            )}
+            {unserved > 0 ? 'Shedding load' : `${active}/2 AZ healthy`}
+          </span>
+        </div>
+
         <div className="lab-companion-card">
-          <span className="lab-companion-label">Failover telemetry</span>
-          <p className="lab-companion-text">{companionMsg}</p>
-          <div className="lab-companion-metrics">
-            <span>{active}/2 AZ healthy</span>
-            <span>Cap {totalCapacity}/s</span>
-            <span>{unserved > 0 ? 'Shedding' : 'Healthy'}</span>
+          <div className="lab-kv-row">
+            <span className="lab-kv-key">
+              <Server size={13} aria-hidden="true" />
+              Routing
+            </span>
+            <span className="lab-kv-val">{companionMsg}</span>
+            <span className="lab-kv-badge">Cap {totalCapacity}/s</span>
+          </div>
+          <div className="lab-kv-row">
+            <span className="lab-kv-key">
+              <Activity size={13} aria-hidden="true" />
+              Next
+            </span>
+            <span className="lab-kv-val">
+              {unserved > 0
+                ? 'Bring the offline zone online or widen Zone capacity to absorb queue shed.'
+                : 'Take Zone A or B offline to test single-AZ saturation failover.'}
+            </span>
           </div>
         </div>
 
@@ -544,12 +634,6 @@ function Routing() {
             </button>
           </div>
         </fieldset>
-        <div className="glab-result" role="status">
-          <span>Requests served</span>
-          <strong>
-            {handled} req/s<small>{unserved} unserved / s</small>
-          </strong>
-        </div>
       </div>
     </div>
   )
@@ -696,6 +780,9 @@ function Banker() {
           units="resources"
           stepKey={step}
           calm={calm}
+          highlightProcs={alloc.length}
+          activeProcIdx={nextProc}
+          releasedProcIdx={justReleasedProc}
           columns={work.map((value, j) => ({
             label: ['A', 'B', 'C'][j],
             value,
@@ -708,6 +795,7 @@ function Banker() {
           {needMatrix.map((row, idx) => {
             const isDone = done.includes(idx)
             const isNext = nextProc === idx
+            const isJustReleased = justReleasedProc === idx
             const fitsNow = !isDone && row.every((n, j) => n <= work[j])
             const stateTag = isDone
               ? 'Finished'
@@ -721,7 +809,7 @@ function Banker() {
             return (
               <div
                 key={idx}
-                className={`banker-proc-chip ${isNext ? 'is-next' : ''} ${isDone ? 'is-done' : ''} ${!isDone && terminal ? 'is-deadlocked' : ''}`}
+                className={`banker-proc-chip ${isNext ? 'is-next' : ''} ${isDone ? 'is-done' : ''} ${isJustReleased ? 'is-just-released' : ''} ${!isDone && terminal ? 'is-deadlocked' : ''}`}
               >
                 <div className="banker-proc-head">
                   <strong>P{idx}</strong>
@@ -810,8 +898,19 @@ function Banker() {
 
         <div className="glab-sequence">
           <span>Safe sequence</span>
-          <strong>
-            {done.length ? done.map((i) => 'P' + i).join(' → ') : '—'}
+          <strong className="glab-sequence-pills">
+            {done.length
+              ? done.map((i, idx) => (
+                  <span key={i} className="glab-seq-node">
+                    {idx > 0 && (
+                      <span className="glab-seq-arrow" aria-hidden="true">
+                        {' → '}
+                      </span>
+                    )}
+                    <span className="glab-seq-pill">P{i}</span>
+                  </span>
+                ))
+              : '—'}
           </strong>
         </div>
       </div>
@@ -822,23 +921,71 @@ function Banker() {
           gold block represents a freed resource returning to the shared pool.
         </p>
 
-        {/* Structured Analytical Companion (Step / Why / Effect / Next) */}
+        {/* Highlighted Hero Step Status Box */}
+        <div
+          className="lab-hero-status"
+          data-tone={terminal && step < alloc.length ? 'warn' : 'amber'}
+          role="status"
+        >
+          <div className="lab-hero-copy">
+            <span>
+              Current step · {step}/{alloc.length} · Available · {work.join(' / ')}
+            </span>
+            <strong>{outcome}</strong>
+          </div>
+          <span
+            className={`lab-status-pill ${terminal && step < alloc.length ? 'is-warn' : 'is-safe'}`}
+          >
+            {terminal && step < alloc.length ? (
+              <ShieldAlert size={13} aria-hidden="true" />
+            ) : (
+              <ShieldCheck size={13} aria-hidden="true" />
+            )}
+            {nextProc !== null
+              ? 'Safe state'
+              : terminal && step === alloc.length
+                ? 'Verified safe'
+                : 'Unsafe'}
+          </span>
+        </div>
+
+        {/* Structured Analytical Companion (Why / Effect / Safe sequence / Next) */}
         <div className="lab-companion-card">
-          <div className="lab-companion-row">
-            <span className="lab-companion-label">Current step · {step} / {alloc.length}</span>
-            <span className="lab-companion-badge">
-              {nextProc !== null ? `Next: P${nextProc}` : terminal && step === alloc.length ? 'Verified Safe' : 'Unsafe'}
+          <div className="lab-kv-row">
+            <span className="lab-kv-key">
+              <HelpCircle size={13} aria-hidden="true" />
+              Why
+            </span>
+            <span className="lab-kv-val">{currentWhy}</span>
+            <span className="lab-kv-badge">
+              {nextProc !== null
+                ? `(${needMatrix[nextProc].join(',')}) ≤ (${work.join(',')})`
+                : terminal && step === alloc.length
+                  ? '5 / 5 done'
+                  : 'Blocked'}
             </span>
           </div>
-          <p className="lab-companion-text">
-            <strong>Why:</strong> {currentWhy}
-          </p>
-          <p className="lab-companion-text">
-            <strong>Effect:</strong> {prevStepEffect}
-          </p>
-          <p className="lab-companion-next">
-            <strong>Next state:</strong> {nextLookahead}
-          </p>
+          <div className="lab-kv-row">
+            <span className="lab-kv-key">
+              <Layers size={13} aria-hidden="true" />
+              Effect
+            </span>
+            <span className="lab-kv-val">{prevStepEffect}</span>
+            <span
+              className={`lab-kv-badge ${justReleasedProc !== null ? 'is-delta' : ''}`}
+            >
+              {justReleasedProc !== null
+                ? `+${alloc[justReleasedProc].join(' / ')}`
+                : 'Initial pool'}
+            </span>
+          </div>
+          <div className="lab-kv-row">
+            <span className="lab-kv-key">
+              <GitCommitHorizontal size={13} aria-hidden="true" />
+              Next
+            </span>
+            <span className="lab-kv-val">{nextLookahead}</span>
+          </div>
         </div>
 
         <fieldset className="glab-options">
@@ -879,6 +1026,7 @@ function Banker() {
             disabled={terminal}
             onClick={() => setStep((n) => Math.min(sequence.length, n + 1))}
           >
+            <Play size={13} fill="currentColor" aria-hidden="true" />
             Run next step
           </button>
           <button
@@ -893,13 +1041,9 @@ function Banker() {
             disabled={step === 0 && !isCustom && alloc === initialAllocation}
             onClick={() => resetAll(preset)}
           >
+            <RotateCcw size={13} aria-hidden="true" />
             Reset
           </button>
-        </div>
-
-        <div className="glab-result" role="status">
-          <span>Available · {work.join(' / ')}</span>
-          <strong>{outcome}</strong>
         </div>
       </div>
     </div>
@@ -971,7 +1115,7 @@ export default function Lab({
             aria-label="Engineering experiments"
             className="glab-tabs"
           >
-            {experiments.map(({ id, label, icon: Icon }, i) => (
+            {experiments.map(({ id, label, subtitle, icon: Icon }, i) => (
               <button
                 key={id}
                 type="button"
@@ -986,8 +1130,13 @@ export default function Lab({
                 onClick={() => onSelect(id)}
                 onKeyDown={(e) => onTabKey(e, i)}
               >
-                <Icon size={15} className="glab-tab-icon" aria-hidden="true" />
-                {label}
+                <span className="glab-tab-icon-wrap" aria-hidden="true">
+                  <Icon size={16} className="glab-tab-icon" />
+                </span>
+                <span className="glab-tab-copy">
+                  <strong>{label}</strong>
+                  <small>{subtitle}</small>
+                </span>
               </button>
             ))}
           </div>

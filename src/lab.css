@@ -17,82 +17,147 @@
   color: var(--signal);
 }
 .glab .glab-heading {
-  align-items: flex-end;
-  margin-bottom: clamp(21px, 2.6vw, 39px);
+  align-items: center;
+  margin-bottom: clamp(22px, 2.8vw, 38px);
 }
 .glab .display-title > span {
   color: var(--signal);
 }
 .glab .glab-heading > p {
-  max-width: 32ch;
-  text-align: right;
+  max-width: 34ch;
+  text-align: left;
   color: #c7d6de;
   margin: 0;
+  padding-left: clamp(16px, 2vw, 24px);
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
 }
 .glab-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 10px 12px;
   border-bottom: 1px solid rgba(196, 214, 226, 0.16);
-  padding-bottom: 12px;
+  padding-bottom: 14px;
   margin-bottom: 24px;
 }
 .glab-tabs button {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  font-size: 13.5px;
-  font-weight: 520;
+  gap: 11px;
+  min-height: 54px;
+  padding: 9px 16px;
+  border-radius: 14px;
   color: #cbd8df;
-  background: rgba(255, 255, 255, 0.035);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.045) 0%,
+    rgba(255, 255, 255, 0.015) 100%
+  );
   border: 1px solid rgba(255, 255, 255, 0.11);
   transition:
     color 0.2s var(--ease-out),
     background-color 0.2s var(--ease-out),
     border-color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
     transform 0.2s var(--ease-out);
 }
+.glab-tab-icon-wrap {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #c5d6df;
+  transition:
+    background-color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out);
+}
+.glab-tab-copy {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  line-height: 1.2;
+}
+.glab-tab-copy strong {
+  font-size: 13.5px;
+  font-weight: 590;
+  color: #eef3f5;
+}
+.glab-tab-copy small {
+  font-size: 11px;
+  font-weight: 440;
+  color: #9cb0bc;
+}
 .glab-tabs button:hover {
-  color: #f4f2ec;
-  border-color: rgba(237, 191, 119, 0.42);
-  background: rgba(237, 191, 119, 0.08);
+  border-color: rgba(237, 191, 119, 0.45);
+  background: linear-gradient(
+    180deg,
+    rgba(237, 191, 119, 0.1) 0%,
+    rgba(255, 255, 255, 0.025) 100%
+  );
+  transform: translateY(-1px);
 }
 .glab-tabs button[aria-selected='true'] {
-  color: #101820;
-  background: var(--signal);
-  border-color: var(--signal);
-  font-weight: 640;
-  box-shadow: 0 6px 20px rgba(237, 191, 119, 0.2);
+  background: linear-gradient(
+    155deg,
+    rgba(237, 191, 119, 0.16) 0%,
+    rgba(16, 26, 36, 0.96) 56%,
+    rgba(22, 34, 46, 0.98) 100%
+  );
+  border-color: rgba(237, 191, 119, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 180, 0.25),
+    0 10px 26px rgba(237, 191, 119, 0.16);
+}
+.glab-tabs button[aria-selected='true'] .glab-tab-icon-wrap {
+  background: rgba(237, 191, 119, 0.18);
+  border-color: rgba(237, 191, 119, 0.56);
+  color: #f8d697;
+}
+.glab-tabs button[aria-selected='true'] .glab-tab-copy strong {
+  color: #ffffff;
+}
+.glab-tabs button[aria-selected='true'] .glab-tab-copy small {
+  color: #ecd09a;
 }
 .glab-tabs button[aria-selected='true']::after {
-  display: none;
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #f4c675, transparent);
 }
 .glab-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.82fr);
-  align-items: start;
-  gap: clamp(24px, 4.2vw, 64px);
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
+  align-items: stretch;
+  gap: clamp(20px, 2.5vw, 34px);
 }
-.glab-display {
+.glab-display,
+.glab-controls {
   position: relative;
   min-width: 0;
   background: radial-gradient(
-    ellipse at 52% 14%,
-    #192836 0%,
+    ellipse at 50% 10%,
+    #192837 0%,
     #0e1721 56%,
-    #0a1118 100%
+    #091017 100%
   );
   color: #edf1ec;
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
     0 24px 52px rgba(4, 8, 12, 0.48);
   border-radius: 16px;
-  padding: clamp(18px, 2.2vw, 28px);
+  padding: clamp(18px, 2.1vw, 26px);
 }
 .glab-viz-header {
   display: flex;
@@ -206,14 +271,14 @@
   color: var(--signal);
 }
 .glab-controls {
-  padding-block: 4px;
+  display: flex;
+  flex-direction: column;
 }
 .glab-controls > p {
   max-width: 44ch;
-  font-size: clamp(15px, 1.25vw, 18px);
+  font-size: 14px;
   line-height: 1.5;
-  letter-spacing: -0.015em;
-  color: #d6e1e6;
+  color: #c9d7df;
   margin-bottom: 14px;
 }
 .glab-options {
@@ -257,11 +322,25 @@
   border-color: var(--signal);
   color: #101820;
 }
+.glab-step {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
 .glab-step button.glab-primary {
-  background: var(--signal);
-  border-color: var(--signal);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(180deg, #f3cd87 0%, #dfab57 100%);
+  border-color: #f3cd87;
   color: #101820;
-  font-weight: 620;
+  font-weight: 640;
+  box-shadow: 0 6px 18px rgba(237, 191, 119, 0.22);
+}
+.glab-step button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .glab-result {
   margin-top: 22px;
@@ -385,9 +464,11 @@
     flex-direction: column;
     gap: 10px;
   }
-  .glab-heading > p {
+  .glab .glab-heading > p {
     max-width: none;
     text-align: left;
+    padding-left: 0;
+    border-left: 0;
   }
   .glab-tabs {
     display: grid;
@@ -399,22 +480,30 @@
   .glab-tabs button {
     justify-content: flex-start;
     text-align: left;
+    min-height: 52px;
+    padding: 8px 11px;
+    gap: 8px;
+  }
+  .glab-tab-icon-wrap {
+    width: 28px;
+    height: 28px;
+  }
+  .glab-tab-copy strong {
     font-size: 12.5px;
-    min-height: 44px;
-    padding: 8px 12px;
+  }
+  .glab-tab-copy small {
+    font-size: 10px;
   }
   .glab-split {
     grid-template-columns: 1fr;
-    gap: 19px;
+    gap: 18px;
   }
-  .glab-display {
+  .glab-display,
+  .glab-controls {
     padding: 16px;
   }
   .glab-viz-header span {
     font-size: 11px;
-  }
-  .glab-controls {
-    padding: 0;
   }
   .glab-controls > p {
     margin-bottom: 12px;
