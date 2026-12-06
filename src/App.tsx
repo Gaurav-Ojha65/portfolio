@@ -1,8 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type SystemId } from './data/architecture'
 import { projectBySlug, projects, projectPath, type Project } from './data/projects'
-import Hero from './Hero'
-import Navigation, { goToSection, onSectionLink } from './Navigation'
+import Hero, { type VisitorPreset } from './Hero'
+import Navigation, { goToSection, onSectionLink, resumeUrl } from './Navigation'
 import { type ExperimentId } from './Lab'
 import {
   buildExplorationSearch,
@@ -43,12 +43,22 @@ function isBehindPath(pathname: string): boolean {
   return /^\/behind-the-engineering\/?$/.test(pathname)
 }
 
+function readVisitorModeFromSearch(search: string): VisitorPreset {
+  const mode = new URLSearchParams(search).get('mode')
+  return mode === 'recruiter' || mode === 'engineer' ? mode : 'explorer'
+}
+
 function isHomePath(pathname: string): boolean {
   return /^\/(?:index\.html)?$/.test(pathname)
 }
 
 export default function App() {
   const [filter, setFilter] = useState('')
+  const [visitorMode, setVisitorMode] = useState<VisitorPreset>(() =>
+    typeof window !== 'undefined'
+      ? readVisitorModeFromSearch(window.location.search)
+      : 'explorer',
+  )
   const initialExplore = useMemo(
     () =>
       typeof window !== 'undefined'
@@ -104,7 +114,8 @@ export default function App() {
     typeof window !== 'undefined'
       ? Boolean(window.location.hash) ||
         window.scrollY > 24 ||
-        Boolean(initialExplore)
+        Boolean(initialExplore) ||
+        readVisitorModeFromSearch(window.location.search) !== 'explorer'
       : true,
   )
   const mainRef = useRef<HTMLElement>(null)
@@ -209,6 +220,34 @@ export default function App() {
       ]
     : null
 
+  useEffect(() => {
+    document.documentElement.dataset.visitorMode = visitorMode
+  }, [visitorMode])
+
+  const changeVisitorMode = useCallback(
+    (nextMode: VisitorPreset) => {
+      setVisitorMode(nextMode)
+      if (!belowFoldReady) setBelowFoldReady(true)
+      if (typeof window !== 'undefined' && isHomePath(window.location.pathname)) {
+        const nextSearch = buildExplorationSearch(
+          activeExploration?.projectId ?? null,
+          activeExploration?.stepIndex ?? 0,
+          nextMode,
+        )
+        window.history.pushState(
+          {
+            explore: activeExploration?.projectId,
+            step: activeExploration?.stepIndex,
+            mode: nextMode,
+          },
+          '',
+          window.location.pathname + nextSearch + window.location.hash,
+        )
+      }
+    },
+    [activeExploration, belowFoldReady],
+  )
+
   const applyWalkthroughStep = useCallback(
     (projectId: string, stepIdx: number, pushHistory = true) => {
       const wt = getWalkthroughByProjectId(projectId)
@@ -224,7 +263,11 @@ export default function App() {
         setExperiment((step.experimentId ?? wt.defaultExperimentId)!)
       }
       if (pushHistory && typeof window !== 'undefined' && isHomePath(window.location.pathname)) {
-        const nextSearch = buildExplorationSearch(wt.projectId, clamped)
+        const nextSearch = buildExplorationSearch(
+        wt.projectId,
+        clamped,
+        visitorMode,
+      )
         const nextUrl = window.location.pathname + nextSearch + window.location.hash
         window.history.pushState(
           { explore: wt.projectId, step: clamped },
@@ -233,7 +276,7 @@ export default function App() {
         )
       }
     },
-    [],
+    [visitorMode],
   )
 
   const startExploration = useCallback(
@@ -246,14 +289,14 @@ export default function App() {
   const exitExploration = useCallback(() => {
     setActiveExploration(null)
     if (typeof window !== 'undefined' && isHomePath(window.location.pathname)) {
-      const nextSearch = buildExplorationSearch(null, 0)
+      const nextSearch = buildExplorationSearch(null, 0, visitorMode)
       window.history.pushState(
         null,
         '',
         window.location.pathname + nextSearch + window.location.hash,
       )
     }
-  }, [])
+  }, [visitorMode])
 
   const resetExploration = useCallback(() => {
     if (!activeExploration) return
@@ -358,6 +401,7 @@ export default function App() {
         returnStateRef.current = null
         restoreFocusTarget(saved)
       }
+      setVisitorMode(readVisitorModeFromSearch(window.location.search))
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
@@ -511,9 +555,71 @@ export default function App() {
       </a>
       <Navigation />
       <main id="main" ref={mainRef} tabIndex={-1}>
-        <Hero onSkill={showSkill} />
+        <Hero
+          onSkill={showSkill}
+          visitorMode={visitorMode}
+          onVisitorMode={changeVisitorMode}
+        />
         {belowFoldReady && (
           <Suspense fallback={null}>
+            {visitorMode !== 'explorer' && (
+              <aside
+                className="visitor-preset-banner"
+                aria-label={`${visitorMode === 'recruiter' ? 'Recruiter' : 'Engineer'} focus preset`}
+              >
+                <div className="wrap visitor-preset-inner">
+                  <div className="visitor-preset-copy">
+                    <span className="visitor-preset-kicker">
+                      {visitorMode === 'recruiter'
+                        ? 'RECRUITER LENS · FAST HIRING BRIEF'
+                        : 'ENGINEER LENS · ARCHITECTURE & SOURCE DEPTH'}
+                    </span>
+                    <p>
+                      {visitorMode === 'recruiter'
+                        ? 'Direct jumps to flagship outcomes, résumé PDF, verified Engineering DNA, academic standing, and contact channels.'
+                        : 'Direct jumps to C4 architecture boundaries, request traces, lab computation challenges, Evidence Vault receipts, and Behind the Engineering.'}
+                    </p>
+                  </div>
+                  <div className="visitor-preset-links">
+                    {visitorMode === 'recruiter' ? (
+                      <>
+                        <a href={resumeUrl} download>
+                          Résumé PDF
+                        </a>
+                        <a href="#projects">Flagship work</a>
+                        <a href="#skills">Engineering DNA</a>
+                        <a href="#achievements">Milestones</a>
+                        <a href="#certifications">Credentials</a>
+                        <a href="#contact">Contact</a>
+                      </>
+                    ) : (
+                      <>
+                        <a href="#stack-story">Computational Core</a>
+                        <a href="#architecture">C4 Architecture</a>
+                        <a href="#experiments">Challenges &amp; Labs</a>
+                        <a href="#evidence-vault">Evidence Vault</a>
+                        <a
+                          href="/behind-the-engineering"
+                          onClick={(e) => {
+                            e.preventDefault()
+                            openBehindEngineering(e.currentTarget)
+                          }}
+                        >
+                          Behind the Engineering
+                        </a>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      className="visitor-preset-reset"
+                      onClick={() => changeVisitorMode('explorer')}
+                    >
+                      Return to Explorer
+                    </button>
+                  </div>
+                </div>
+              </aside>
+            )}
             <StackStory
               onOpenSystem={showSystem}
               guidedProfile={guidedCoreProfile}

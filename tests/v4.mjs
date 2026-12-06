@@ -178,4 +178,31 @@ export async function verifyV4StageA({ page, phone, url, output, audit, checks }
   checks.push(
     'V4 Stage D: Progressive-disclosure Evidence Vault search/filters, metric-to-source links, and /behind-the-engineering route + evolution visual verification',
   )
+
+  // Stage E: Visitor Experience Presets (Explorer / Recruiter / Engineer) independent of Focus mode
+  await page.goto(url + '/', { waitUntil: 'networkidle' })
+  const presetGroup = page.getByRole('group', { name: 'Visitor experience preset' })
+  await presetGroup.getByRole('button', { name: 'Recruiter', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-visitor-mode', 'recruiter')
+  await expect(page).toHaveURL(/\?mode=recruiter/)
+  const banner = page.locator('.visitor-preset-banner')
+  await expect(banner).toContainText('RECRUITER LENS')
+  await expect(banner.getByRole('link', { name: 'Résumé PDF' })).toBeVisible()
+  await presetGroup.getByRole('button', { name: 'Engineer', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-visitor-mode', 'engineer')
+  await expect(banner).toContainText('ENGINEER LENS')
+  await expect(banner.getByRole('link', { name: 'Behind the Engineering' })).toBeVisible()
+  // Confirm Focus mode remains completely independent
+  await page.locator('.focus-toggle-btn').click()
+  await expect(page.locator('html')).toHaveAttribute('data-focus-mode', 'true')
+  await expect(page.locator('html')).toHaveAttribute('data-visitor-mode', 'engineer')
+  await page.locator('.focus-toggle-btn').click()
+  await audit(page, 'V4 Stage E — Visitor Experience Presets')
+  await banner.screenshot({ path: path.join(output, 'v4-stage-e-presets.png') })
+  await page.getByRole('button', { name: 'Return to Explorer', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-visitor-mode', 'explorer')
+
+  checks.push(
+    'V4 Stage E: Recruiter, Engineer & Explorer visitor presets with URL sync and full independence from accessibility Focus mode',
+  )
 }

@@ -15,10 +15,16 @@ import {
   type ReliefFrame,
 } from './portraitRelief'
 
+export type VisitorPreset = 'explorer' | 'recruiter' | 'engineer'
+
 export default function Hero({
   onSkill,
+  visitorMode = 'explorer',
+  onVisitorMode,
 }: {
   onSkill: (skill: string) => void
+  visitorMode?: VisitorPreset
+  onVisitorMode?: (mode: VisitorPreset) => void
 }) {
   const rear = useRef<OrbitHandle>(null)
   const front = useRef<OrbitHandle>(null)
@@ -237,6 +243,33 @@ export default function Hero({
                 <Mail size={16} /> Contact
               </a>
             </div>
+            {onVisitorMode && (
+              <div className="hero-visitor-presets">
+                <span className="hero-lens-label">View lens</span>
+                <div
+                  className="hero-lens-pills"
+                  role="group"
+                  aria-label="Visitor experience preset"
+                >
+                  {(
+                    [
+                      ['explorer', 'Explorer'],
+                      ['recruiter', 'Recruiter'],
+                      ['engineer', 'Engineer'],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={visitorMode === id}
+                      onClick={() => onVisitorMode(id)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           <figure
             className="portrait-stage"

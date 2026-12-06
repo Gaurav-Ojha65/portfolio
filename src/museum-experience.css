@@ -3129,3 +3129,110 @@ html[data-focus-mode='true'] .tagline-word {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==========================================================================
+   V4 STAGE E: VISITOR EXPERIENCE PRESETS (Recruiter / Engineer / Explorer)
+   ========================================================================== */
+
+.hero-visitor-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 12px;
+  pointer-events: auto;
+}
+
+.hero-lens-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a9bac4;
+}
+
+.hero-lens-pills {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.hero-lens-pills button {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #cdd9e0;
+}
+
+.hero-lens-pills button[aria-pressed='true'] {
+  background: rgba(237, 191, 119, 0.22);
+  color: #fae1b6;
+  font-weight: 600;
+}
+
+.visitor-preset-banner {
+  background: #0d1620;
+  border-top: 1px solid rgba(237, 191, 119, 0.34);
+  border-bottom: 1px solid rgba(237, 191, 119, 0.24);
+  padding: 14px 0;
+  color: #eef3f6;
+}
+
+.visitor-preset-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.visitor-preset-kicker {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: #f3ca86;
+}
+
+.visitor-preset-copy p {
+  margin: 3px 0 0;
+  font-size: 0.84rem;
+  color: #cbd8e0;
+}
+
+.visitor-preset-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.visitor-preset-links a {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #eef3f6;
+  text-decoration: none;
+}
+
+.visitor-preset-links a:hover {
+  border-color: var(--signal);
+  color: #fff2d8;
+}
+
+.visitor-preset-reset {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(237, 191, 119, 0.16);
+  border: 1px solid rgba(237, 191, 119, 0.5);
+  color: #f8e2ba;
+}
