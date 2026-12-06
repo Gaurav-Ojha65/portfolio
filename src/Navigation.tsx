@@ -44,6 +44,7 @@ export function useCalmMode(): boolean {
 
 export function scrollToPosition(top: number) {
   if (smooth && !isCalmMode()) {
+    smooth.resize()
     if (Math.abs(smooth.scroll - window.scrollY) > 12) {
       smooth.scrollTo(window.scrollY, { immediate: true, force: true })
     }
@@ -63,8 +64,11 @@ export function goToSection(id: string) {
   }
   const jump = () => {
     if (window.location.hash !== '#' + id) history.pushState(null, '', '#' + id)
-    if (smooth && !isCalmMode()) smooth.scrollTo(target, { immediate: true, force: true })
-    else target.scrollIntoView({ behavior: 'instant', block: 'start' })
+    target.scrollIntoView({ behavior: 'instant', block: 'start' })
+    if (smooth && !isCalmMode()) {
+      smooth.resize()
+      smooth.scrollTo(window.scrollY, { immediate: true, force: true })
+    }
     target.focus({ preventScroll: true })
   }
   if (document.startViewTransition && !isCalmMode()) {
@@ -73,6 +77,8 @@ export function goToSection(id: string) {
     void transition.ready.catch(() => {})
   } else jump()
 }
+
+let pendingSectionTimer: number | null = null
 
 export function onSectionLink(event: MouseEvent<HTMLDivElement>) {
   if (
@@ -87,9 +93,31 @@ export function onSectionLink(event: MouseEvent<HTMLDivElement>) {
   const link = (event.target as Element).closest<HTMLAnchorElement>(
     'a[href^="#"]',
   )
-  if (!link || !document.getElementById(link.hash.slice(1))) return
+  if (!link) return
+  const id = link.hash.slice(1)
+  if (!id) return
   event.preventDefault()
-  goToSection(link.hash.slice(1))
+  if (document.getElementById(id)) {
+    goToSection(id)
+    return
+  }
+  if (window.location.hash !== '#' + id) history.pushState(null, '', '#' + id)
+  if (pendingSectionTimer !== null) {
+    window.clearTimeout(pendingSectionTimer)
+    pendingSectionTimer = null
+  }
+  const deadline = performance.now() + 2500
+  const waitMount = () => {
+    if (document.getElementById(id)) {
+      pendingSectionTimer = null
+      goToSection(id)
+      return
+    }
+    if (performance.now() < deadline) {
+      pendingSectionTimer = window.setTimeout(waitMount, 40)
+    }
+  }
+  pendingSectionTimer = window.setTimeout(waitMount, 40)
 }
 
 export function Brand() {
@@ -124,15 +152,19 @@ export default function Navigation() {
       smooth?.destroy()
       smooth = undefined
       if (!enabled.matches || focusMode) return
-      const { default: LenisCtor } = await import('lenis')
-      if (cancelled || !enabled.matches || focusMode) return
-      smooth = new LenisCtor({
-        autoRaf: true,
-        lerp: 0.14,
-        smoothWheel: true,
-        syncTouch: false,
-        prevent: (node) => Boolean(node.closest('dialog,.work-list')),
-      })
+      try {
+        const { default: LenisCtor } = await import('lenis')
+        if (cancelled || !enabled.matches || focusMode) return
+        smooth = new LenisCtor({
+          autoRaf: true,
+          lerp: 0.14,
+          smoothWheel: true,
+          syncTouch: false,
+          prevent: (node) => Boolean(node.closest('dialog,.work-list')),
+        })
+      } catch {
+        // Native browser scroll remains active if dynamic import is aborted during navigation.
+      }
     }
     if (enabled.matches && !focusMode) {
       timer = window.setTimeout(() => void sync(), 500)

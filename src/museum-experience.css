@@ -3028,6 +3028,15 @@ html[data-focus-mode='true'] .tagline-word {
   color: #0e161d;
 }
 
+.behind-page .case-content-grid > * {
+  min-width: 0;
+}
+
+.behind-page .case-hero-copy h1,
+.behind-page .case-block h2 {
+  overflow-wrap: anywhere;
+}
+
 .behind-page .case-block code {
   padding: 1px 6px;
   border-radius: 5px;
@@ -3035,6 +3044,7 @@ html[data-focus-mode='true'] .tagline-word {
   color: #101820;
   font-family: var(--mono);
   font-size: 0.86em;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 860px) {

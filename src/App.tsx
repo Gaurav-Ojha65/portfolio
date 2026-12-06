@@ -141,22 +141,31 @@ export default function App() {
   useEffect(() => {
     if (belowFoldReady || routeProject || unknownRoute) return
     let mounted = false
+    let timer: number | undefined
     const unlock = () => {
       if (mounted) return
       mounted = true
       setBelowFoldReady(true)
     }
     const raf = window.requestAnimationFrame(() => {
-      window.setTimeout(unlock, 24)
+      // Wait past first paint and portrait decode under CPU throttling before loading below-the-fold modules.
+      timer = window.setTimeout(unlock, 650)
     })
     window.addEventListener('hashchange', unlock, { once: true })
     window.addEventListener('scroll', unlock, { passive: true, once: true })
     window.addEventListener('pointerdown', unlock, { passive: true, once: true })
+    window.addEventListener('touchstart', unlock, { passive: true, once: true })
+    window.addEventListener('wheel', unlock, { passive: true, once: true })
+    window.addEventListener('keydown', unlock, { once: true })
     return () => {
       window.cancelAnimationFrame(raf)
+      if (timer !== undefined) window.clearTimeout(timer)
       window.removeEventListener('hashchange', unlock)
       window.removeEventListener('scroll', unlock)
       window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('touchstart', unlock)
+      window.removeEventListener('wheel', unlock)
+      window.removeEventListener('keydown', unlock)
     }
   }, [belowFoldReady, routeProject, unknownRoute])
   const returnStateRef = useRef<{
@@ -164,19 +173,38 @@ export default function App() {
     projectId: string
     openerLabel?: string
   } | null>(null)
+  const navTimerRef = useRef<number | null>(null)
 
-  const navigateHomeSection = useCallback((id: string) => {
-    setRouteProject(null)
-    setRouteBehind(false)
-    setUnknownRoute(false)
-    returnStateRef.current = null
-    if (window.location.pathname !== '/') {
-      window.history.pushState(null, '', '/#' + id)
-    }
-    window.setTimeout(() => {
-      if (document.getElementById(id)) goToSection(id)
-    }, 60)
-  }, [])
+  const navigateHomeSection = useCallback(
+    (id: string) => {
+      setRouteProject(null)
+      setRouteBehind(false)
+      setUnknownRoute(false)
+      if (!belowFoldReady) setBelowFoldReady(true)
+      returnStateRef.current = null
+      const targetHash = '#' + id
+      if (window.location.pathname !== '/' || window.location.hash !== targetHash) {
+        window.history.pushState(null, '', '/' + targetHash)
+      }
+      if (navTimerRef.current !== null) {
+        window.clearTimeout(navTimerRef.current)
+        navTimerRef.current = null
+      }
+      const deadline = performance.now() + 2500
+      const tryJump = () => {
+        if (document.getElementById(id)) {
+          navTimerRef.current = null
+          goToSection(id)
+          return
+        }
+        if (performance.now() < deadline) {
+          navTimerRef.current = window.setTimeout(tryJump, 40)
+        }
+      }
+      navTimerRef.current = window.setTimeout(tryJump, 20)
+    },
+    [belowFoldReady],
+  )
 
   const showSystem = useCallback(
     (id: SystemId) => {

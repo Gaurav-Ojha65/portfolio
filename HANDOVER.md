@@ -2,7 +2,50 @@
 
 This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent workspace separated from `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT`.
 
-## Current handoff · Portfolio V3: The Living Engineering Museum (Codex Handover Ready)
+## Current handoff · Portfolio V4: The Living Intelligence System (`design/living-intelligence`)
+
+Developed strictly on `design/living-intelligence`, branched cleanly from verified baseline `design/cinematic-laboratory` (`a2d0e62bfb16ce3df420ca4cff1c5945b2865d02`). All upstream reference branches (`design/cinematic-laboratory`, `design/cinematic-core` at `485857a70ea0f152a5a8ce1a13745bf544adb9af`, `design/engineering-museum` at `792b7518a3b7f1d3eabfbf49966b5044132bbdab`, `design/cinematic-hero` at `919de329851f64f6bd65c5f01f4a1c56b5b294a7`, `main` at `04593a4`, and `recovery/computational-core-a0cb264` at `a0cb26482ccdf6665cd074571382c3d419086e84`) remain completely untouched.
+
+Run `git rev-parse HEAD` in `C:\Users\gaura\OneDrive\Desktop\Portfolio` for the exact latest commit on `design/living-intelligence`.
+
+### Portfolio V4 Stages (A–G) Implemented & Verified
+
+- **Design Audit (`docs/V4_DESIGN_REVIEW.md`, `docs/preview/v4-baseline/01..10.png`):** Documented V3 strengths, section disconnection gaps, and visual defects (`Credentials` pinned z-index ghosting, overlapping `Java`/`Python` orbital nodes, Hero/Visitor preset layering, Contact atmospheric closure).
+- **Stage A — Connected Project Intelligence & Extended C4 Architecture (`src/intelligence/projectIntelligence.ts`, `src/IntelligenceDock.tsx`, `src/Architecture.tsx`, `src/data/architecture.ts`, `src/StackStory.tsx`, `src/ProjectIndex.tsx`, `src/Lab.tsx`):** Added project-grounded "Follow the intelligence" multi-step walkthroughs (`explore=<project>&step=<n>`) synchronized across Projects, Computational Core, Architecture, and Experiments; extended C4 view with `Decisions & Deploy` abstraction level, zoom controls, inputs/outputs/dependencies/boundary/failure fields, and mobile architecture rail.
+- **Stage B — Engineering DNA Knowledge Graph (`src/intelligence/knowledgeGraph.ts`, `src/SkillsOrbit.tsx`, `src/Profile.tsx`):** Upgraded the Skills experience into a typed knowledge graph linking skills, projects, systems, and verifiable proof edges (`built-with`, `deployed-on`, `grounded-in`, `verified-by`), resolved node collision (`Java` vs `Python`), added keyboard/textual edge navigation and relationship inspection cards, with zero unverified percentage ratings.
+- **Stage C — Optional Engineering Challenges (`src/Lab.tsx`, `src/ClassifierInstrument.tsx`, `src/NeuralExperiment.tsx`):** Added toggleable `Explore freely` / `Challenge mode (4 tasks)` across all four interactive instruments (Banker unsafe-avoidance/recovery, k-NN neighborhood flipping, Multi-AZ failover saturation recovery, and Neural target activation tuning) while keeping free experimentation completely intact.
+- **Stage D — Searchable Evidence Vault & `/behind-the-engineering` (`src/intelligence/evidenceVault.ts`, `src/EvidenceVault.tsx`, `src/BehindEngineeringPage.tsx`, `src/data/site.ts`, `vite.config.ts`, `public/_redirects`, `public/evolution/*.png`, `tests/seo.mjs`):** Added progressive-disclosure searchable metric-to-source Evidence Vault and dedicated `/behind-the-engineering` evolution showcase route with SEO prerendering, sitemap (`8` URLs), Open Graph metadata, and `public/_redirects` SPA routing.
+- **Stage E — Visitor Experience Presets (`src/Hero.tsx`, `src/App.tsx`, `src/museum-experience.css`):** Added `Explorer`, `Recruiter`, and `Engineer` Hero experience lenses (`mode=<preset>`) with contextual jump banners and full mutual independence from accessibility `Focus mode`.
+- **Stage F — Credentials Fix, Contact Motif & Lazy Graph Split (`src/Credentials.tsx`, `src/Profile.tsx`, `src/App.tsx`, `docs/ASSET_PROVENANCE.md`, `docs/PHOTO_REQUEST.md`):** Fixed stacked credentials card translucency/ghosting via solid matte backgrounds and progressive z-index/translate separation, linked credential skill chips to Projects/DNA, added topographic elevation contour SVG motif above Contact, and split `projectIntelligence` into a lazy async chunk (`19.02 kB` / `6.48 kB` gzip).
+- **Stage G — Final Performance, Cross-Browser & Navigation Polish (`src/App.tsx`, `src/Navigation.tsx`, `src/museum-experience.css`):**
+  - Deferred initial below-the-fold mount in `src/App.tsx` (`650 ms` idle timeout + instant `scroll`/`pointerdown`/`touchstart`/`wheel`/`keydown`/`hashchange` unlock) so initial load stays off `three.module` (`threeFetchedAtY0: false`) with `7` initial requests (`269,192` bytes).
+  - Hardened `navigateHomeSection` (`src/App.tsx`) and `onSectionLink` / `goToSection` / `scrollToPosition` (`src/Navigation.tsx`) to update hashes immediately and retry section jump until lazy Suspense sections mount, call `smooth.resize()` before `smooth.scrollTo` so Lenis bounds never clamp newly mounted sections to `y = 0`, and wrap dynamic `import('lenis')` in `try/catch` to avoid aborted navigation module rejections in Firefox.
+  - Added `min-width: 0` and `overflow-wrap: anywhere` inside `/behind-the-engineering` (`src/museum-experience.css`) eliminating WebKit/mobile horizontal overflow down to `320 px`.
+
+### Verified Stage G Benchmarks (Run After Final Code Edit)
+
+- **Build (`npm run build`):** Passed cleanly (`tsc --noEmit && vite build`, `0` errors; `index-*.js` `274.64 kB` / `88.74 kB` gzip, `index-*.css` `139.58 kB` / `28.86 kB` gzip, `three.module-*.js` `565.26 kB` / `142.42 kB` gzip lazy-loaded).
+- **Full Regression (`npm run test:browser` — `tests/portfolio.mjs` + `hero.mjs` + `v4.mjs` + `content.mjs` + `seo.mjs`):** **`43/43` checks passed**, **`axeIssues: []`**, **`runtimeErrors: []`**, **`cls: 0`**, **`requestCount: 7`**, **`transferBytes: 269,192`**, Canvas 2D WebGL-disabled fallback verified.
+- **3-Run Throttled Mobile LCP (`390×844`, `4×` CPU, `200,000 B/s` / `100 ms` RTT):** `[2944, 2464, 2416] ms` (**median `2,464 ms`**, `maxCls: 0`, `threeFetchedAtY0: [false, false, false]`). *(Note: V4's expanded monolithic `index.css` `139.58 kB` pushes initial `4×`-throttled CPU/network LCP closer to ~`2.1–2.5 s` than V3's `1.64 s`; splitting `/behind-the-engineering` and below-the-fold styles out of `index.css` is the highest-leverage next optimization.)*
+- **Cross-Browser Matrix:** **Firefox** and **WebKit** verified across `[320, 390, 1440, 1920]` px on both `/` and `/behind-the-engineering` with `0` horizontal overflow and `errors: []`.
+- **Walkthrough Capture & Screenshots:** Interactive desktop walkthrough video saved at [`docs/preview/v4-living-intelligence.webm`](docs/preview/v4-living-intelligence.webm) alongside stage captures in `docs/preview/v4-*/`.
+
+### Known Limitations & Transparency Notes
+
+- **CSS Bundle Split Opportunity:** `src/styles.css`, `src/museum-experience.css`, and `src/projects-showcase.css` compile into a single `139.58 kB` (`28.86 kB` gzip) `index-*.css` bundle; separating `/behind-the-engineering`, Vault, and Case Study rules into route/lazy chunks would recover additional mobile LCP headroom (`< 2.0 s`).
+- **Automated vs Manual Accessibility Scope:** Automated `axe-core` scans reported `0` violations across desktop, mobile, 404, case-study, vault, and `/behind-the-engineering` views alongside Playwright keyboard/focus tests; manual screen-reader (NVDA/VoiceOver) walkthroughs and physical-device touch audits were not performed in this automated environment.
+- **Honest Provenance:** All architectural descriptions, source links, and AI-assisted development notes in `/behind-the-engineering` and [`docs/ASSET_PROVENANCE.md`](docs/ASSET_PROVENANCE.md) reflect verified local/repository artifacts rather than fabricated production telemetry.
+
+### Independent Codex Audit Checklist
+
+1. Run `git diff a2d0e62bfb16ce3df420ca4cff1c5945b2865d02..HEAD --stat` and verify `design/cinematic-laboratory`, `design/cinematic-core`, `main`, and `GrievanceGPT` remain unmodified.
+2. Run `npm run build` and `npm run test:browser` (ensuring any HTTP proxy env vars are unset for local Playwright preview connections) and verify all `43` checks, `axeIssues: []`, and `runtimeErrors: []`.
+3. Inspect [`docs/V4_DESIGN_REVIEW.md`](docs/V4_DESIGN_REVIEW.md), [`tests/v4.mjs`](tests/v4.mjs), [`tests/seo.mjs`](tests/seo.mjs), [`docs/ASSET_PROVENANCE.md`](docs/ASSET_PROVENANCE.md), and [`docs/preview/v4-living-intelligence.webm`](docs/preview/v4-living-intelligence.webm).
+4. Spot-check `/behind-the-engineering`, `?explore=civicresolve&step=2`, and `?mode=recruiter` directly on built preview (`npm run preview`) plus confirm HTTP 200 prerendered SEO metadata (`dist/behind-the-engineering/index.html`, `dist/sitemap.xml` with `8` URLs).
+
+---
+
+## Previous handoff · Portfolio V3: The Living Engineering Museum (Preserved on `design/cinematic-laboratory`)
 
 Continue on `design/cinematic-laboratory` (latest Experimental V2 Laboratory), inspect `design/cinematic-core` (`485857a70ea0f152a5a8ce1a13745bf544adb9af`), or return to `design/engineering-museum` (`792b7518a3b7f1d3eabfbf49966b5044132bbdab`). Preceding baselines (`919de329851f64f6bd65c5f01f4a1c56b5b294a7` on `design/cinematic-hero`, `04593a4` on `main`, and `a0cb26482ccdf6665cd074571382c3d419086e84` on `recovery/computational-core-a0cb264`) remain intact.
 
