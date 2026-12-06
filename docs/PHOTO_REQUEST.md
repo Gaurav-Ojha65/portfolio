@@ -1,6 +1,6 @@
 # Owner Photography & Visual Evidence Request
 
-While inspecting public media (`https://www.lpu.in/LPUMedia/` carries explicit *"Copyrights © 2026 All Rights Reserved by Lovely Professional University"* notices) and local archives, no higher-resolution personal, campus, event, or study photographs beyond the verified `463 × 317` portrait (`public/gaurav-portrait.webp`) were found with reuse rights.
+While inspecting public media (`https://www.lpu.in/LPUMedia/` carries explicit *"Copyrights © 2026 All Rights Reserved by Lovely Professional University"* notices) and local archives during V3 and V4 (`design/living-intelligence`), no higher-resolution personal, campus, event, or study photographs beyond the verified `463 × 317` portrait (`public/gaurav-portrait.webp`) were found with reuse rights.
 
 Per strict authenticity rules, **no synthetic, stock, or unlicensed external photographs were added** to the public website. Supplying any of the photographs below allows drop-in integration into dedicated existing documentary slots cleanly without breaking layout shifts (`CLS = 0`).
 

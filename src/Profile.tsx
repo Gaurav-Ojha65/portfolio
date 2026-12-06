@@ -386,6 +386,35 @@ export function Contact({
               </p>
             </div>
             <div className="contact-signature-card">
+              <svg
+                className="contact-motif-svg"
+                viewBox="0 0 120 120"
+                width="74"
+                height="74"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  fill="none"
+                  stroke="rgba(237,191,119,0.28)"
+                  strokeWidth="1"
+                  strokeDasharray="4 4"
+                />
+                <path
+                  d="M 16 64 C 34 38, 86 38, 104 64"
+                  fill="none"
+                  stroke="rgba(237,191,119,0.58)"
+                  strokeWidth="1.2"
+                />
+                <path
+                  d="M 22 76 C 42 52, 78 52, 98 76"
+                  fill="none"
+                  stroke="rgba(124,197,224,0.42)"
+                  strokeWidth="1"
+                />
+              </svg>
               <img
                 src="/gaurav-portrait.webp"
                 alt="Gaurav Ojha"
@@ -397,7 +426,7 @@ export function Contact({
               <div>
                 <strong>Gaurav Ojha</strong>
                 <span>Varanasi · LPU Punjab</span>
-                <small>G/O · Engineering Dossier</small>
+                <small>G/O · Living Intelligence</small>
               </div>
             </div>
           </div>

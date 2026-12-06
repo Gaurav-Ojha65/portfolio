@@ -205,4 +205,17 @@ export async function verifyV4StageA({ page, phone, url, output, audit, checks }
   checks.push(
     'V4 Stage E: Recruiter, Engineer & Explorer visitor presets with URL sync and full independence from accessibility Focus mode',
   )
+
+  // Stage F: Credentials skill pills + pinned zIndex polish & Contact motif
+  await page.goto(url + '/#certifications', { waitUntil: 'networkidle' })
+  const creds = page.locator('#certifications')
+  await expect(creds.locator('.cert-skill-chip').first()).toBeVisible()
+  await page.locator('#contact').scrollIntoViewIfNeeded()
+  await expect(page.locator('#contact .contact-motif-svg')).toBeVisible()
+  await page.locator('#contact').screenshot({ path: path.join(output, 'v4-stage-f-contact.png') })
+  await audit(page, 'V4 Stage F — Credentials & Contact Motif')
+
+  checks.push(
+    'V4 Stage F: Credentials connected skill chips, opaque matte cards, pinned stack z-index fix, and Contact contour motif',
+  )
 }

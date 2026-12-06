@@ -8,6 +8,7 @@ const certificates = [
     issuer: 'Oracle University',
     date: '13 September 2026',
     file: 'oracle-agentic-ai.pdf',
+    relatedSkills: ['Python', 'FastAPI', 'NLP'],
   },
   {
     name: 'DevOps to Cloud Engineer',
@@ -16,6 +17,7 @@ const certificates = [
     file: 'cipher-devops.pdf',
     verify:
       'https://cipherschools.com/certificate/preview?id=6a79e5d6b520d6e01cee2d21',
+    relatedSkills: ['AWS', 'Terraform', 'Ansible', 'Docker', 'Linux'],
   },
   {
     name: 'Database Management System · Part 1',
@@ -23,6 +25,7 @@ const certificates = [
     date: '20 July 2026',
     file: 'dbms-infosys.pdf',
     portal: 'https://verify.onwingspan.com/',
+    relatedSkills: ['PostgreSQL', 'MySQL', 'SQL', 'Flyway'],
   },
   {
     name: 'Programming in Java',
@@ -31,12 +34,14 @@ const certificates = [
     file: 'java-neocolab.pdf',
     verify:
       'https://lpucolab438.examly.io/certificate/U2FsdGVkX188cpJ4lLFD5s7AsqbyaRRQIJL7DrVuEOA%3D',
+    relatedSkills: ['Java', 'Spring Boot', 'Spring Security'],
   },
   {
     name: 'Gen AI NASSCOM',
     issuer: 'SFJ Skill Development Program',
     date: '27 February 2026',
     file: 'genai-nasscom.png',
+    relatedSkills: ['NLP', 'Logistic Regression'],
   },
   {
     name: 'Programming Using C++',
@@ -44,24 +49,28 @@ const certificates = [
     date: '22 August 2025',
     file: 'cpp-infosys.pdf',
     portal: 'https://verify.onwingspan.com/',
+    relatedSkills: ['Algorithms'],
   },
   {
     name: 'Cloud Fundamentals',
     issuer: 'Coding Tantra',
     date: '20 March 2025',
     file: 'cloud-fundamentals.png',
+    relatedSkills: ['AWS', 'Computer Networks'],
   },
   {
     name: 'C Programming',
     issuer: 'Coding Tantra',
     date: '24 January 2025',
     file: 'c-programming.png',
+    relatedSkills: ['Operating Systems', 'Algorithms'],
   },
   {
     name: 'Interview Skills',
     issuer: 'Coding Tantra',
     date: '17 October 2024',
     file: 'interview-skills.png',
+    relatedSkills: ['Algorithms'],
   },
 ]
 
@@ -155,7 +164,11 @@ function Viewer({ doc, close }: { doc: Credential; close: () => void }) {
   )
 }
 
-export default function Credentials() {
+export default function Credentials({
+  onSkill,
+}: {
+  onSkill?: (skill: string) => void
+} = {}) {
   const sectionRef = useRef<HTMLElement>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
   const fillRef = useRef<HTMLDivElement>(null)
@@ -260,17 +273,17 @@ export default function Credentials() {
 
         if (delta < 0) {
           const out = Math.min(1.05, -delta)
-          const tx = -out * 255
+          const tx = -out * 380
           const ty = out * 10
           const rx = out * 1.2
           const ry = -out * 6.5
-          const sc = 1 - out * 0.055
-          const brightness = Math.max(0.76, 1 - out * 0.24)
-          const op = out < 0.64 ? 1 : Math.max(0, 1 - (out - 0.64) * 2.8)
+          const sc = 1 - out * 0.06
+          const brightness = Math.max(0.72, 1 - out * 0.28)
+          const op = out < 0.35 ? 1 : Math.max(0, 1 - (out - 0.35) * 2.2)
           card.style.transform = `perspective(1600px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0px) scale(${sc.toFixed(3)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`
           card.style.filter = brightness >= 0.995 ? 'none' : `brightness(${brightness.toFixed(3)})`
           card.style.opacity = op.toFixed(3)
-          card.style.zIndex = String(40 - i)
+          card.style.zIndex = String(Math.round(48 - out * 24))
           card.style.pointerEvents = out < 0.35 ? 'auto' : 'none'
         } else {
           const depth = Math.min(3.5, delta)
@@ -284,7 +297,7 @@ export default function Credentials() {
           card.style.transform = `perspective(1600px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0px) scale(${sc.toFixed(3)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`
           card.style.filter = brightness >= 0.995 ? 'none' : `brightness(${brightness.toFixed(3)})`
           card.style.opacity = op.toFixed(3)
-          card.style.zIndex = String(Math.round(30 - depth * 8))
+          card.style.zIndex = String(Math.round(50 - depth * 10))
           card.style.pointerEvents = delta < 0.45 ? 'auto' : 'none'
         }
       })
@@ -549,6 +562,30 @@ export default function Credentials() {
                   <p className="cert-issuer">
                     {selected.issuer} · {selected.date}
                   </p>
+                  {selected.relatedSkills.length > 0 && (
+                    <div
+                      className="cert-skills-row"
+                      role="group"
+                      aria-label={`Skills connected to ${selected.name}`}
+                    >
+                      {selected.relatedSkills.map((sk) =>
+                        onSkill ? (
+                          <button
+                            key={sk}
+                            type="button"
+                            className="cert-skill-chip"
+                            onClick={() => onSkill(sk)}
+                          >
+                            {sk}
+                          </button>
+                        ) : (
+                          <span key={sk} className="cert-skill-chip">
+                            {sk}
+                          </span>
+                        ),
+                      )}
+                    </div>
+                  )}
                   <div className="cert-plaque-actions">
                     <button
                       type="button"
@@ -638,6 +675,26 @@ export default function Credentials() {
                   <p>
                     {c.issuer} · {c.date}
                   </p>
+                  {c.relatedSkills.length > 0 && (
+                    <div className="cert-skills-row is-compact">
+                      {c.relatedSkills.map((sk) =>
+                        onSkill ? (
+                          <button
+                            key={sk}
+                            type="button"
+                            className="cert-skill-chip"
+                            onClick={() => onSkill(sk)}
+                          >
+                            {sk}
+                          </button>
+                        ) : (
+                          <span key={sk} className="cert-skill-chip">
+                            {sk}
+                          </span>
+                        ),
+                      )}
+                    </div>
+                  )}
                   <DocumentLinks doc={c} />
                 </div>
               </article>

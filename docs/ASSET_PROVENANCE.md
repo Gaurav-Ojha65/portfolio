@@ -1,6 +1,6 @@
 # Asset Provenance & Privacy Inventory
 
-Updated for **Portfolio V3: The Living Engineering Museum** (`design/engineering-museum`). Every public visual and downloadable artifact in `public/` is inventory-tracked below. Zero stock photos or generated human images are included.
+Updated for **Portfolio V4: The Living Intelligence System** (`design/living-intelligence`, preceded by `design/cinematic-laboratory`). Every public visual and downloadable artifact in `public/` is inventory-tracked below. Zero stock photos or generated human images are included.
 
 | Asset Path | Dimensions / Format | Source & Ownership | Permission / Licence | Redactions & Privacy Check | Purpose & Verified `alt` Text |
 | --- | --- | --- | --- | --- | --- |

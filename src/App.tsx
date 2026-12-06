@@ -1,15 +1,10 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { type SystemId } from './data/architecture'
 import { projectBySlug, projects, projectPath, type Project } from './data/projects'
 import Hero, { type VisitorPreset } from './Hero'
 import Navigation, { goToSection, onSectionLink, resumeUrl } from './Navigation'
 import { type ExperimentId } from './Lab'
-import {
-  buildExplorationSearch,
-  getWalkthroughByProjectId,
-  resolveExplorationFromSearch,
-  type ExplorationStep,
-} from './intelligence/projectIntelligence'
+import type { ExplorationStep, ProjectWalkthrough } from './intelligence/projectIntelligence'
 
 const IntelligenceDock = lazy(() =>
   import('./IntelligenceDock').then((m) => ({ default: m.IntelligenceDock })),
@@ -48,6 +43,48 @@ function readVisitorModeFromSearch(search: string): VisitorPreset {
   return mode === 'recruiter' || mode === 'engineer' ? mode : 'explorer'
 }
 
+function readRawExplorationFromSearch(search: string): {
+  projectId: string
+  stepIndex: number
+} | null {
+  if (!search) return null
+  const params = new URLSearchParams(search)
+  const raw = params.get('explore')
+  if (!raw) return null
+  const match = projects.find((p) => p.id === raw || p.slug === raw)
+  if (!match) return null
+  const rawStep = Number(params.get('step') || '1')
+  const zeroIdx = Number.isFinite(rawStep) ? Math.max(0, Math.round(rawStep) - 1) : 0
+  return { projectId: match.id, stepIndex: zeroIdx }
+}
+
+function buildSearchQuery(
+  projectId: string | null,
+  stepIndex: number,
+  extraMode?: string | null,
+): string {
+  const params = new URLSearchParams(
+    typeof window !== 'undefined' ? window.location.search : '',
+  )
+  if (extraMode && extraMode !== 'explorer') {
+    params.set('mode', extraMode)
+  } else if (extraMode === 'explorer') {
+    params.delete('mode')
+  }
+  if (!projectId) {
+    params.delete('explore')
+    params.delete('step')
+  } else {
+    const match = projects.find((p) => p.id === projectId || p.slug === projectId)
+    if (match) {
+      params.set('explore', match.slug)
+      params.set('step', String(stepIndex + 1))
+    }
+  }
+  const str = params.toString()
+  return str ? '?' + str : ''
+}
+
 function isHomePath(pathname: string): boolean {
   return /^\/(?:index\.html)?$/.test(pathname)
 }
@@ -59,40 +96,21 @@ export default function App() {
       ? readVisitorModeFromSearch(window.location.search)
       : 'explorer',
   )
-  const initialExplore = useMemo(
-    () =>
-      typeof window !== 'undefined'
-        ? resolveExplorationFromSearch(window.location.search)
-        : null,
-    [],
-  )
   const [activeExploration, setActiveExploration] = useState<{
     projectId: string
     stepIndex: number
-  } | null>(initialExplore)
+  } | null>(() =>
+    typeof window !== 'undefined'
+      ? readRawExplorationFromSearch(window.location.search)
+      : null,
+  )
+  const [activeWalkthrough, setActiveWalkthrough] =
+    useState<ProjectWalkthrough | null>(null)
   const [selectedProjectId, setSelectedProjectId] = useState(
-    () => initialExplore?.projectId ?? projects[0].id,
+    () => activeExploration?.projectId ?? projects[0].id,
   )
-  const [experiment, setExperiment] = useState<ExperimentId>(
-    () =>
-      (initialExplore &&
-        getWalkthroughByProjectId(initialExplore.projectId)?.steps[
-          initialExplore.stepIndex
-        ]?.experimentId) ||
-      (initialExplore &&
-        getWalkthroughByProjectId(initialExplore.projectId)?.defaultExperimentId) ||
-      'banker',
-  )
-  const [system, setSystem] = useState<SystemId>(
-    () =>
-      (initialExplore &&
-        getWalkthroughByProjectId(initialExplore.projectId)?.steps[
-          initialExplore.stepIndex
-        ]?.systemId) ||
-      (initialExplore &&
-        getWalkthroughByProjectId(initialExplore.projectId)?.defaultSystemId) ||
-      'civic',
-  )
+  const [experiment, setExperiment] = useState<ExperimentId>('banker')
+  const [system, setSystem] = useState<SystemId>('civic')
   const [routeProject, setRouteProject] = useState<Project | null>(() =>
     typeof window !== 'undefined'
       ? readSlugFromPath(window.location.pathname)
@@ -114,7 +132,7 @@ export default function App() {
     typeof window !== 'undefined'
       ? Boolean(window.location.hash) ||
         window.scrollY > 24 ||
-        Boolean(initialExplore) ||
+        Boolean(readRawExplorationFromSearch(window.location.search)) ||
         readVisitorModeFromSearch(window.location.search) !== 'explorer'
       : true,
   )
@@ -201,13 +219,35 @@ export default function App() {
     requestAnimationFrame(() => attempt(6))
   }
 
-  const activeWalkthrough = useMemo(
-    () =>
-      activeExploration
-        ? getWalkthroughByProjectId(activeExploration.projectId) ?? null
-        : null,
-    [activeExploration],
-  )
+  useEffect(() => {
+    if (!activeExploration) {
+      setActiveWalkthrough(null)
+      return
+    }
+    let cancelled = false
+    import('./intelligence/projectIntelligence').then((m) => {
+      if (cancelled) return
+      const wt = m.getWalkthroughByProjectId(activeExploration.projectId) ?? null
+      setActiveWalkthrough(wt)
+      if (!wt) return
+      const clamped = Math.max(
+        0,
+        Math.min(wt.steps.length - 1, activeExploration.stepIndex),
+      )
+      const step = wt.steps[clamped]
+      setSelectedProjectId(wt.projectId)
+      if (step.systemId ?? wt.defaultSystemId) {
+        setSystem((step.systemId ?? wt.defaultSystemId)!)
+      }
+      if (step.experimentId ?? wt.defaultExperimentId) {
+        setExperiment((step.experimentId ?? wt.defaultExperimentId)!)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [activeExploration])
+
   const activeStep = activeWalkthrough
     ? activeWalkthrough.steps[
         Math.max(
@@ -229,7 +269,7 @@ export default function App() {
       setVisitorMode(nextMode)
       if (!belowFoldReady) setBelowFoldReady(true)
       if (typeof window !== 'undefined' && isHomePath(window.location.pathname)) {
-        const nextSearch = buildExplorationSearch(
+        const nextSearch = buildSearchQuery(
           activeExploration?.projectId ?? null,
           activeExploration?.stepIndex ?? 0,
           nextMode,
@@ -250,27 +290,20 @@ export default function App() {
 
   const applyWalkthroughStep = useCallback(
     (projectId: string, stepIdx: number, pushHistory = true) => {
-      const wt = getWalkthroughByProjectId(projectId)
-      if (!wt) return
-      const clamped = Math.max(0, Math.min(wt.steps.length - 1, stepIdx))
-      const step = wt.steps[clamped]
-      setActiveExploration({ projectId: wt.projectId, stepIndex: clamped })
-      setSelectedProjectId(wt.projectId)
-      if (step.systemId ?? wt.defaultSystemId) {
-        setSystem((step.systemId ?? wt.defaultSystemId)!)
-      }
-      if (step.experimentId ?? wt.defaultExperimentId) {
-        setExperiment((step.experimentId ?? wt.defaultExperimentId)!)
-      }
+      const match = projects.find((p) => p.id === projectId || p.slug === projectId)
+      const resolvedId = match?.id ?? projectId
+      const clamped = Math.max(0, stepIdx)
+      setActiveExploration({ projectId: resolvedId, stepIndex: clamped })
+      setSelectedProjectId(resolvedId)
       if (pushHistory && typeof window !== 'undefined' && isHomePath(window.location.pathname)) {
-        const nextSearch = buildExplorationSearch(
-        wt.projectId,
-        clamped,
-        visitorMode,
-      )
+        const nextSearch = buildSearchQuery(
+          resolvedId,
+          clamped,
+          visitorMode,
+        )
         const nextUrl = window.location.pathname + nextSearch + window.location.hash
         window.history.pushState(
-          { explore: wt.projectId, step: clamped },
+          { explore: resolvedId, step: clamped },
           '',
           nextUrl,
         )
@@ -289,7 +322,7 @@ export default function App() {
   const exitExploration = useCallback(() => {
     setActiveExploration(null)
     if (typeof window !== 'undefined' && isHomePath(window.location.pathname)) {
-      const nextSearch = buildExplorationSearch(null, 0, visitorMode)
+      const nextSearch = buildSearchQuery(null, 0, visitorMode)
       window.history.pushState(
         null,
         '',
@@ -391,11 +424,8 @@ export default function App() {
         !target && !behind && !isHomePath(window.location.pathname),
       )
       if (target) setSelectedProjectId(target.id)
-      const parsedExplore = resolveExplorationFromSearch(window.location.search)
+      const parsedExplore = readRawExplorationFromSearch(window.location.search)
       setActiveExploration(parsedExplore)
-      if (parsedExplore) {
-        applyWalkthroughStep(parsedExplore.projectId, parsedExplore.stepIndex, false)
-      }
       if (!target && !behind && returnStateRef.current) {
         const saved = returnStateRef.current
         returnStateRef.current = null
@@ -663,7 +693,7 @@ export default function App() {
               onOpenStudy={openCaseStudy}
               onOpenBehindEngineering={openBehindEngineering}
             />
-            <Credentials />
+            <Credentials onSkill={showSkill} />
             <Contact onOpenBehindEngineering={openBehindEngineering} />
           </Suspense>
         )}

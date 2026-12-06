@@ -3236,3 +3236,66 @@ html[data-focus-mode='true'] .tagline-word {
   border: 1px solid rgba(237, 191, 119, 0.5);
   color: #f8e2ba;
 }
+
+
+/* ==========================================================================
+   V4 STAGE F: CREDENTIALS DEPTH & SKILL CHIPS + CONTACT MOTIF
+   ========================================================================== */
+
+.cert-deck-frame,
+.document-mat {
+  background: radial-gradient(
+      circle at 50% 35%,
+      rgba(255, 255, 255, 0.045),
+      transparent 72%
+    ),
+    #101720 !important;
+  border: 1px solid rgba(237, 191, 119, 0.24) !important;
+}
+
+.cert-deck-card.is-active .cert-deck-frame {
+  border-color: rgba(237, 191, 119, 0.52) !important;
+  box-shadow: 0 26px 60px rgba(8, 13, 19, 0.34);
+}
+
+.cert-skills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.cert-skills-row.is-compact {
+  margin: 6px 0 8px;
+}
+
+.cert-skill-chip {
+  padding: 4px 10px;
+  min-height: 28px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  background: #e9e4d9;
+  border: 1px solid rgba(16, 24, 32, 0.22);
+  color: #16222c;
+}
+
+.cert-skill-chip:hover {
+  background: #101820;
+  border-color: #101820;
+  color: #f4f2ec;
+}
+
+.contact-signature-card {
+  position: relative;
+}
+
+.contact-motif-svg {
+  position: absolute;
+  left: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0.85;
+}
