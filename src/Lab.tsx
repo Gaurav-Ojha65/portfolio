@@ -1,5 +1,5 @@
-import { useId, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent, PointerEvent } from 'react'
+import { useId, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import {
   Activity,
   CheckCircle2,
@@ -13,16 +13,15 @@ import {
   Server,
   ShieldAlert,
   ShieldCheck,
-  Target,
 } from 'lucide-react'
 import SpatialFigure from './SpatialFigure'
+import ClassifierInstrument from './ClassifierInstrument'
 import NeuralExperiment from './NeuralExperiment'
 import { useCalmMode } from './Navigation'
+import type { LabProcessStation } from './lab/labSceneFallback2D'
 import './lab.css'
 
 export type ExperimentId = 'classifier' | 'routing' | 'banker' | 'network'
-type Point = { x: number; y: number }
-type Sample = Point & { kind: 'A' | 'B' }
 type Resources = [number, number, number]
 
 const experiments: {
@@ -56,40 +55,6 @@ const experiments: {
     icon: Network,
   },
 ]
-
-const initialClassA: Point[] = [
-  { x: 11, y: 26 },
-  { x: 17, y: 42 },
-  { x: 23, y: 22 },
-  { x: 25, y: 51 },
-  { x: 29, y: 35 },
-  { x: 36, y: 61 },
-  { x: 39, y: 43 },
-  { x: 44, y: 22 },
-  { x: 49, y: 53 },
-  { x: 57, y: 31 },
-]
-const initialClassB: Point[] = [
-  { x: 37, y: 78 },
-  { x: 49, y: 69 },
-  { x: 55, y: 56 },
-  { x: 61, y: 85 },
-  { x: 68, y: 63 },
-  { x: 70, y: 44 },
-  { x: 77, y: 75 },
-  { x: 81, y: 54 },
-  { x: 86, y: 84 },
-  { x: 91, y: 64 },
-]
-const defaultSamples: Sample[] = [
-  ...initialClassA.map((p) => ({ ...p, kind: 'A' as const })),
-  ...initialClassB.map((p) => ({ ...p, kind: 'B' as const })),
-]
-const plot = { x: 36, y: 18, width: 422, height: 206 }
-const toX = (x: number) => plot.x + (x / 100) * plot.width
-const toY = (y: number) => plot.y + (1 - y / 100) * plot.height
-const toPercent = (fraction: number) =>
-  Math.min(100, Math.max(0, Math.round(100 * fraction)))
 
 function Slider({
   label,
@@ -131,357 +96,21 @@ function Slider({
   )
 }
 
-function knnPredict(x: number, y: number, list: readonly Sample[], k: number) {
-  const ranked = list
-    .map((s, index) => ({
-      ...s,
-      index,
-      distance: Math.hypot(s.x - x, s.y - y),
-    }))
-    .sort((a, b) => a.distance - b.distance || a.index - b.index)
-  const nearest = ranked.slice(0, Math.min(k, ranked.length))
-  const aVotes = nearest.filter((s) => s.kind === 'A').length
-  const winner: 'A' | 'B' = aVotes > nearest.length / 2 ? 'A' : 'B'
-  return { nearest, aVotes, winner }
-}
-
-function Classifier() {
-  const [sampleList, setSampleList] = useState<Sample[]>(defaultSamples)
-  const [point, setPoint] = useState<Point>({ x: 52, y: 49 })
-  const [k, setK] = useState(3)
-  const [clickMode, setClickMode] = useState<'query' | 'addA' | 'addB'>('query')
-
-  const { nearest, aVotes, winner } = knnPredict(
-    point.x,
-    point.y,
-    sampleList,
-    k,
-  )
-  const bVotes = nearest.length - aVotes
-  const winVotes = Math.max(aVotes, bVotes)
-  const voteSharePct = nearest.length
-    ? Math.round((winVotes / nearest.length) * 100)
-    : 0
-  const maxNeighborDist = nearest.length ? nearest[nearest.length - 1].distance : 0
-  const ringRadiusX = (maxNeighborDist / 100) * plot.width
-  const ringRadiusY = (maxNeighborDist / 100) * plot.height
-
-  const boundaryCells = useMemo(() => {
-    const cols = 22
-    const rows = 11
-    const cells: {
-      x: number
-      y: number
-      w: number
-      h: number
-      kind: 'A' | 'B'
-    }[] = []
-    for (let cx = 0; cx < cols; cx++) {
-      for (let cy = 0; cy < rows; cy++) {
-        const px = ((cx + 0.5) / cols) * 100
-        const py = ((cy + 0.5) / rows) * 100
-        const { winner: cellWinner } = knnPredict(px, py, sampleList, k)
-        cells.push({
-          x: plot.x + (cx / cols) * plot.width,
-          y: toY(((cy + 1) / rows) * 100),
-          w: plot.width / cols,
-          h: plot.height / rows,
-          kind: cellWinner,
-        })
-      }
-    }
-    return cells
-  }, [sampleList, k])
-
-  function handleCanvasClick(event: PointerEvent<SVGSVGElement>) {
-    const svg = event.currentTarget
-    const matrix = svg.getScreenCTM()
-    if (!matrix) return
-    const cursor = svg.createSVGPoint()
-    cursor.x = event.clientX
-    cursor.y = event.clientY
-    const p = cursor.matrixTransform(matrix.inverse())
-    const nx = toPercent((p.x - plot.x) / plot.width)
-    const ny = toPercent(1 - (p.y - plot.y) / plot.height)
-    if (clickMode === 'query') {
-      setPoint({ x: nx, y: ny })
-    } else if (sampleList.length < 36) {
-      const kind = clickMode === 'addA' ? 'A' : 'B'
-      setSampleList((prev) => [...prev, { x: nx, y: ny, kind }])
-    }
-  }
-
-  return (
-    <div className="glab-split">
-      <div className="glab-display">
-        <div className="glab-viz-header">
-          <div>
-            <span className="lab-exhibit-tag">EXHIBIT 02 // DECISION BOUNDARY</span>
-            <h3>K-nearest neighbors</h3>
-          </div>
-          <span>{sampleList.length} samples · educational lab</span>
-        </div>
-        <svg
-          className="glab-plot"
-          viewBox="0 0 480 252"
-          role="img"
-          aria-label={`Classifier scatter plot. Point at ${point.x}, ${point.y}. Prediction is class ${winner}.`}
-          onPointerDown={(e) => {
-            if (e.button === 0) handleCanvasClick(e)
-          }}
-        >
-          {boundaryCells.map((c, idx) => (
-            <rect
-              key={idx}
-              x={c.x}
-              y={c.y}
-              width={c.w + 0.5}
-              height={c.h + 0.5}
-              fill={
-                c.kind === 'A'
-                  ? 'rgba(237, 191, 119, 0.1)'
-                  : 'rgba(124, 197, 224, 0.1)'
-              }
-            />
-          ))}
-          {[0, 25, 50, 75, 100].map((n) => (
-            <g key={n}>
-              <path
-                d={`M${toX(n)} ${plot.y}V${toY(0)} M${plot.x} ${toY(n)}H${toX(100)}`}
-                className="glab-grid-line"
-              />
-              <text
-                x={toX(n)}
-                y={242}
-                textAnchor="middle"
-                className="glab-axis"
-              >
-                {n}
-              </text>
-              <text
-                x={25}
-                y={toY(n) + 4}
-                textAnchor="end"
-                className="glab-axis"
-              >
-                {n}
-              </text>
-            </g>
-          ))}
-          {/* K-th neighbor search radius envelope */}
-          {maxNeighborDist > 0 && (
-            <ellipse
-              cx={toX(point.x)}
-              cy={toY(point.y)}
-              rx={ringRadiusX}
-              ry={ringRadiusY}
-              className="knn-radius-ring"
-            />
-          )}
-          {nearest.map((s) => (
-            <line
-              key={s.index}
-              x1={toX(s.x)}
-              y1={toY(s.y)}
-              x2={toX(point.x)}
-              y2={toY(point.y)}
-              className={`glab-connector ${s.kind === 'A' ? 'vote-a' : 'vote-b'}`}
-            />
-          ))}
-          {sampleList.map((s, i) =>
-            s.kind === 'A' ? (
-              <circle
-                key={i}
-                cx={toX(s.x)}
-                cy={toY(s.y)}
-                r="4.3"
-                className="glab-sample-a"
-              />
-            ) : (
-              <path
-                key={i}
-                transform={`translate(${toX(s.x)} ${toY(s.y)})`}
-                d="M0 -5.2L5.2 0 0 5.2 -5.2 0Z"
-                className="glab-sample-b"
-              />
-            ),
-          )}
-          <g
-            transform={`translate(${toX(point.x)} ${toY(point.y)})`}
-            className="glab-query"
-          >
-            <circle r="8" />
-            <path d="M-12 0h6m12 0h6M0 -12v6m0 12v6" />
-          </g>
-        </svg>
-
-        {/* Live local vote breakdown bar */}
-        <div className="knn-vote-meter" aria-hidden="true">
-          <div className="knn-meter-head">
-            <span>Class A ({aVotes})</span>
-            <span>Local k={k} Vote Split · {voteSharePct}% majority</span>
-            <span>Class B ({bVotes})</span>
-          </div>
-          <div className="knn-meter-track">
-            <i
-              style={{
-                width: `${nearest.length ? (aVotes / nearest.length) * 100 : 50}%`,
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="glab-legend">
-          <span>
-            <i className="glab-key-a" />
-            Class A
-          </span>
-          <span>
-            <i className="glab-key-b" />
-            Class B
-          </span>
-          <span>
-            <i className="glab-key-q" />
-            Query + k-neighborhood ring
-          </span>
-        </div>
-      </div>
-
-      <div className="glab-controls">
-        <p>
-          Educational k-NN surface (separate from CivicResolve’s TF-IDF Logistic
-          Regression model). Move the query, add sample points, or tune k.
-        </p>
-
-        <div className="lab-hero-status" data-tone={winner === 'A' ? 'amber' : 'cyan'} role="status">
-          <div className="lab-hero-copy">
-            <span>Predicted class</span>
-            <strong>
-              Class {winner}
-              <small>
-                {winVotes} of {nearest.length} votes ({voteSharePct}% share)
-              </small>
-            </strong>
-          </div>
-          <span className="lab-status-pill is-safe">
-            <Target size={13} aria-hidden="true" />
-            {voteSharePct}% share
-          </span>
-        </div>
-
-        <div className="lab-companion-card">
-          <div className="lab-kv-row">
-            <span className="lab-kv-key">
-              <HelpCircle size={13} aria-hidden="true" />
-              Why
-            </span>
-            <span className="lab-kv-val">
-              Query ({point.x}, {point.y}) polls {k} closest neighbors (Class A {aVotes} : Class B {bVotes})
-            </span>
-            <span className="lab-kv-badge">r = {maxNeighborDist.toFixed(1)}</span>
-          </div>
-          <div className="lab-kv-row">
-            <span className="lab-kv-key">
-              <Activity size={13} aria-hidden="true" />
-              Margin
-            </span>
-            <span className="lab-kv-val">
-              {Math.abs(aVotes - bVotes) === 1
-                ? 'Tight decision border — 1-vote swing flips prediction'
-                : 'Clear local neighborhood cluster around query'}
-            </span>
-            <span className="lab-kv-badge">
-              {Math.abs(aVotes - bVotes) === 1 ? 'Close border' : 'Clear cluster'}
-            </span>
-          </div>
-          <div className="lab-vote-trace">
-            <span>Nearest voters: </span>
-            {nearest.slice(0, 5).map((s, idx) => (
-              <span key={s.index} className="lab-vote-chip">
-                #{idx + 1} {s.kind} (d={s.distance.toFixed(1)})
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div
-          className="lab-mode-row"
-          role="group"
-          aria-label="Canvas click action"
-        >
-          <button
-            type="button"
-            className="lab-mini-btn"
-            aria-pressed={clickMode === 'query'}
-            onClick={() => setClickMode('query')}
-          >
-            Move query
-          </button>
-          <button
-            type="button"
-            className="lab-mini-btn"
-            aria-pressed={clickMode === 'addA'}
-            onClick={() => setClickMode('addA')}
-          >
-            + Add Class A
-          </button>
-          <button
-            type="button"
-            className="lab-mini-btn"
-            aria-pressed={clickMode === 'addB'}
-            onClick={() => setClickMode('addB')}
-          >
-            + Add Class B
-          </button>
-          <button
-            type="button"
-            className="lab-mini-btn"
-            onClick={() => {
-              setSampleList(defaultSamples)
-              setPoint({ x: 52, y: 49 })
-              setK(3)
-              setClickMode('query')
-            }}
-          >
-            Reset samples
-          </button>
-        </div>
-
-        <Slider
-          label="Feature X"
-          value={point.x}
-          onChange={(x) => setPoint((p) => ({ ...p, x }))}
-        />
-        <Slider
-          label="Feature Y"
-          value={point.y}
-          onChange={(y) => setPoint((p) => ({ ...p, y }))}
-        />
-        <Slider
-          label="Neighbors (k)"
-          min={1}
-          max={9}
-          step={2}
-          value={k}
-          onChange={setK}
-        />
-      </div>
-    </div>
-  )
-}
-
-function Routing() {
+function Routing({ active }: { active: boolean }) {
   const calm = useCalmMode()
   const [rate, setRate] = useState(80)
   const [zoneCap, setZoneCap] = useState(60)
   const [zones, setZones] = useState<[boolean, boolean]>([true, true])
-  const active = zones.filter(Boolean).length
-  const totalCapacity = active * zoneCap
+  const onlineCount = zones.filter(Boolean).length
+  const totalCapacity = onlineCount * zoneCap
   const handled = Math.min(rate, totalCapacity)
   const unserved = rate - handled
-  const first = zones[0] ? Math.ceil(handled / Math.max(1, active)) : 0
+  const first = zones[0] ? Math.ceil(handled / Math.max(1, onlineCount)) : 0
   const traffic = [first, handled - first]
-  const utilPct = totalCapacity > 0 ? Math.min(100, Math.round((handled / totalCapacity) * 100)) : 100
+  const utilPct =
+    totalCapacity > 0
+      ? Math.min(100, Math.round((handled / totalCapacity) * 100))
+      : 100
 
   function toggleZone(i: number) {
     setZones((current) =>
@@ -490,24 +119,28 @@ function Routing() {
   }
 
   const companionMsg =
-    active === 0
-      ? `Both AZ targets are offline — all ${rate} req/s are dropped with 0 active capacity.`
-      : active === 1
-        ? `Failover active: Zone ${zones[0] ? 'A' : 'B'} absorbs ${handled} req/s alone${unserved > 0 ? ` while ${unserved} req/s shed above its ${zoneCap} req/s limit` : ' within zone headroom'}.`
-        : `Active-active load split distributes ${traffic[0]} req/s to Zone A and ${traffic[1]} req/s to Zone B (${totalCapacity} req/s ceiling).`
+    onlineCount === 0
+      ? `Service unavailable: both AZ islands are offline with 0/s active capacity — all ${rate} req/s go unserved.`
+      : onlineCount === 1
+        ? `Single-AZ failover active: Zone ${zones[0] ? 'A' : 'B'} serves ${handled} req/s alone${unserved > 0 ? ` while ${unserved} req/s exceed its ${zoneCap} req/s ceiling` : ' within zone capacity'}.`
+        : `Active-active load balancing routes ${traffic[0]} req/s to Zone A and ${traffic[1]} req/s to Zone B (${totalCapacity} req/s total pool).`
 
   return (
     <div className="glab-split">
       <div className="glab-display">
         <div className="glab-viz-header">
           <div>
-            <span className="lab-exhibit-tag">EXHIBIT 03 // MULTI-AZ FAILOVER</span>
+            <span className="lab-exhibit-tag">
+              EXHIBIT 03 // MINIATURE CLOUD DATA CENTRE
+            </span>
             <h3>Multi-zone routing</h3>
           </div>
-          <span>Simulation (illustrative model)</span>
+          <span>Simplified capacity simulation</span>
         </div>
+
         <SpatialFigure
           units="requests"
+          active={active}
           calm={calm}
           routingRate={rate}
           routingCap={zoneCap}
@@ -518,12 +151,13 @@ function Routing() {
             online,
           }))}
         />
+
         <div className="routing-util-wrap" aria-hidden="true">
           <div className="routing-util-meta">
             <span>Pool utilization · {utilPct}%</span>
             <span>
               {unserved > 0
-                ? `${unserved} req/s shed (saturated)`
+                ? `${unserved} req/s unserved (saturated)`
                 : `${Math.max(0, totalCapacity - handled)} req/s headroom remaining`}
             </span>
           </div>
@@ -531,21 +165,26 @@ function Routing() {
             <i
               style={{
                 width: `${utilPct}%`,
-                background: unserved > 0 ? '#f09474' : '#7cc5e0',
+                background:
+                  unserved > 0
+                    ? '#f09474'
+                    : utilPct > 85
+                      ? '#edbf77'
+                      : '#7cc5e0',
               }}
             />
           </div>
         </div>
         <div className="lab-sim-note">
-          Simulated {zoneCap} req/s max per zone · {totalCapacity} req/s total
-          capacity
+          Simplified capacity simulation (not live AWS monitoring) · {zoneCap}{' '}
+          req/s max per AZ · {totalCapacity} req/s cluster total
         </div>
       </div>
 
       <div className="glab-controls">
         <p>
-          Illustrative availability-zone capacity simulation (not live cloud
-          monitoring). Adjust traffic, zone limit or take a zone offline.
+          Interactive capacity simulation modeling an Application Load Balancer
+          distributing traffic across two Availability Zones.
         </p>
 
         <div
@@ -559,13 +198,19 @@ function Routing() {
               {handled} req/s<small>{unserved} unserved / s</small>
             </strong>
           </div>
-          <span className={`lab-status-pill ${unserved > 0 ? 'is-warn' : 'is-safe'}`}>
+          <span
+            className={`lab-status-pill ${unserved > 0 ? 'is-warn' : 'is-safe'}`}
+          >
             {unserved > 0 ? (
               <ShieldAlert size={13} aria-hidden="true" />
             ) : (
               <CheckCircle2 size={13} aria-hidden="true" />
             )}
-            {unserved > 0 ? 'Shedding load' : `${active}/2 AZ healthy`}
+            {onlineCount === 0
+              ? 'Complete outage'
+              : unserved > 0
+                ? 'Shedding load'
+                : `${onlineCount}/2 AZ healthy`}
           </span>
         </div>
 
@@ -584,9 +229,11 @@ function Routing() {
               Next
             </span>
             <span className="lab-kv-val">
-              {unserved > 0
-                ? 'Bring the offline zone online or widen Zone capacity to absorb queue shed.'
-                : 'Take Zone A or B offline to test single-AZ saturation failover.'}
+              {onlineCount === 0
+                ? 'Restore Zone A or Zone B to resume routing through healthy server racks.'
+                : unserved > 0
+                  ? 'Restore the offline AZ or raise Zone capacity to eliminate unserved queue load.'
+                  : 'Take Zone A or B offline or raise Incoming traffic to inspect failover & saturation.'}
             </span>
           </div>
         </div>
@@ -677,7 +324,7 @@ function safetyTrace(initial: Resources, allocMatrix: Resources[]) {
   return { sequence, needMatrix }
 }
 
-function Banker() {
+function Banker({ active }: { active: boolean }) {
   const calm = useCalmMode()
   const [preset, setPreset] = useState(0)
   const [customAvailable, setCustomAvailable] = useState<Resources>([3, 3, 2])
@@ -698,6 +345,26 @@ function Banker() {
   const nextProc = !terminal ? sequence[step] : null
   const justReleasedProc = done.length ? done[done.length - 1] : null
 
+  const procStations: LabProcessStation[] = needMatrix.map((row, idx) => {
+    const isDone = done.includes(idx)
+    const isNext = nextProc === idx
+    const fitsNow = !isDone && row.every((n, j) => n <= work[j])
+    const state = isDone
+      ? 'Finished'
+      : isNext
+        ? 'Next'
+        : fitsNow
+          ? 'Ready'
+          : terminal
+            ? 'Blocked'
+            : 'Waiting'
+    return {
+      need: [row[0], row[1], row[2]],
+      alloc: [alloc[idx][0], alloc[idx][1], alloc[idx][2]],
+      state,
+    }
+  })
+
   const outcome = terminal
     ? step === alloc.length
       ? 'Safe sequence found'
@@ -706,24 +373,20 @@ function Banker() {
 
   const prevStepEffect =
     justReleasedProc !== null
-      ? `P${justReleasedProc} completed Need (${needMatrix[justReleasedProc].join('·')}) and returned Allocated (${alloc[justReleasedProc].join('·')}) into the pool → Available is now ${work.join(' / ')}.`
-      : 'No resources returned yet. System holds initial Free Pool (' +
-        activeAvailable.join(' / ') +
-        ').'
+      ? `P${justReleasedProc} completed Need (${needMatrix[justReleasedProc].join('·')}) and returned Allocated (${alloc[justReleasedProc].join('·')}) → pool now ${work.join('/')}.`
+      : `Initial pool holds (${activeAvailable.join(' / ')}) with no releases executed yet.`
 
   const currentWhy =
     nextProc !== null
       ? `P${nextProc} remaining Need (${needMatrix[nextProc].join('·')}) fits inside Available Work (${work.join('·')}).`
       : step === alloc.length
-        ? 'All 5 processes completed cleanly without circular deadlock.'
-        : 'Every waiting process needs more units than Work (' +
-          work.join('·') +
-          ') currently holds.'
+        ? 'All 5 processes completed cleanly via an ordering free of circular deadlock.'
+        : `Unsafe state: no remaining waiting process can satisfy its Need using Work (${work.join('·')}). Note: unsafe indicates safety cannot be guaranteed, not that deadlock has already occurred.`
 
   const nextLookahead =
     nextProc !== null
-      ? `Running step will claim & release P${nextProc}’s Allocated (${alloc[nextProc].join('·')}), expanding Work to ${work.map((w, j) => w + alloc[nextProc][j]).join(' / ')}.`
-      : 'Reset or edit Initial availability to test a different allocation schedule.'
+      ? `Running step releases P${nextProc}’s Allocated (${alloc[nextProc].join('·')}), expanding chambers to ${work.map((w, j) => w + alloc[nextProc][j]).join(' / ')}.`
+      : 'Use Reset or adjust Initial availability (A, B, C) to test another resource schedule.'
 
   function updateAvail(idx: number, val: number) {
     const clamped = Math.max(0, Math.min(9, Math.round(val || 0)))
@@ -770,17 +433,20 @@ function Banker() {
       <div className="glab-display">
         <div className="glab-viz-header">
           <div>
-            <span className="lab-exhibit-tag">EXHIBIT 01 // DEADLOCK SAFETY</span>
+            <span className="lab-exhibit-tag">
+              EXHIBIT 01 // RESOURCE ORCHESTRATION MACHINE
+            </span>
             <h3>Banker’s algorithm</h3>
           </div>
-          <span>3 resource types · Step {step}/{alloc.length}</span>
+          <span>3 resource chambers · Step {step}/{alloc.length}</span>
         </div>
 
         <SpatialFigure
           units="resources"
+          active={active}
           stepKey={step}
           calm={calm}
-          highlightProcs={alloc.length}
+          processes={procStations}
           activeProcIdx={nextProc}
           releasedProcIdx={justReleasedProc}
           columns={work.map((value, j) => ({
@@ -790,40 +456,27 @@ function Banker() {
           }))}
         />
 
-        {/* Visual 5-process readiness & Need <= Work comparison strip */}
-        <div className="banker-process-strip" aria-label="Process readiness overview">
-          {needMatrix.map((row, idx) => {
-            const isDone = done.includes(idx)
-            const isNext = nextProc === idx
-            const isJustReleased = justReleasedProc === idx
-            const fitsNow = !isDone && row.every((n, j) => n <= work[j])
-            const stateTag = isDone
-              ? 'Finished'
-              : isNext
-                ? 'Next'
-                : fitsNow
-                  ? 'Ready'
-                  : terminal
-                    ? 'Blocked'
-                    : 'Waiting'
-            return (
-              <div
-                key={idx}
-                className={`banker-proc-chip ${isNext ? 'is-next' : ''} ${isDone ? 'is-done' : ''} ${isJustReleased ? 'is-just-released' : ''} ${!isDone && terminal ? 'is-deadlocked' : ''}`}
-              >
-                <div className="banker-proc-head">
-                  <strong>P{idx}</strong>
-                  <span>{stateTag}</span>
-                </div>
-                <small>Need {row.join('·')}</small>
-                <small>Alloc {alloc[idx].join('·')}</small>
+        {/* Connected 5-Process Controller Stations P0..P4 */}
+        <div
+          className="banker-process-strip"
+          aria-label="Process readiness overview"
+        >
+          {procStations.map((st, idx) => (
+            <div
+              key={idx}
+              className={`banker-proc-chip ${st.state === 'Next' ? 'is-next' : ''} ${st.state === 'Finished' ? 'is-done' : ''} ${st.state === 'Blocked' ? 'is-deadlocked' : ''}`}
+            >
+              <div className="banker-proc-head">
+                <strong>P{idx}</strong>
+                <span>{st.state}</span>
               </div>
-            )
-          })}
+              <small>Need {st.need.join('·')}</small>
+              <small>Alloc {st.alloc.join('·')}</small>
+            </div>
+          ))}
         </div>
 
-        {/* Visual Need vs Available check for active candidate */}
-        {nextProc !== null && (
+        {nextProc !== null ? (
           <div className="banker-fit-bar">
             <span>Check P{nextProc}:</span>
             {['A', 'B', 'C'].map((resLbl, j) => (
@@ -835,6 +488,39 @@ function Banker() {
               + returns ({alloc[nextProc].join('·')})
             </span>
           </div>
+        ) : (
+          terminal &&
+          step < alloc.length &&
+          (() => {
+            const unfinished = needMatrix
+              .map((row, idx) => ({
+                idx,
+                row,
+                deficit: row.reduce(
+                  (sum, n, j) => sum + Math.max(0, n - work[j]),
+                  0,
+                ),
+              }))
+              .filter((item) => !done.includes(item.idx))
+              .sort((a, b) => a.deficit - b.deficit)[0]
+            if (!unfinished) return null
+            return (
+              <div className="banker-fit-bar is-shortage">
+                <span>Shortage check (P{unfinished.idx}):</span>
+                {['A', 'B', 'C'].map((resLbl, j) => {
+                  const needVal = unfinished.row[j]
+                  const availVal = work[j]
+                  const shortBy = Math.max(0, needVal - availVal)
+                  return (
+                    <span key={resLbl} className="banker-fit-cell">
+                      {resLbl}: {needVal}{' '}
+                      {shortBy > 0 ? `> ${availVal} (−${shortBy}) ✕` : `≤ ${availVal} ✓`}
+                    </span>
+                  )
+                })}
+              </div>
+            )
+          })()
         )}
 
         <details className="allocation-details">
@@ -917,11 +603,10 @@ function Banker() {
 
       <div className="glab-controls">
         <p>
-          Finish any process whose remaining needs fit available units. Each
-          gold block represents a freed resource returning to the shared pool.
+          Step through Banker’s safety test: when a process’s remaining need fits
+          available chambers, its allocated modules return in gold.
         </p>
 
-        {/* Highlighted Hero Step Status Box */}
         <div
           className="lab-hero-status"
           data-tone={terminal && step < alloc.length ? 'warn' : 'amber'}
@@ -945,11 +630,10 @@ function Banker() {
               ? 'Safe state'
               : terminal && step === alloc.length
                 ? 'Verified safe'
-                : 'Unsafe'}
+                : 'Unsafe state'}
           </span>
         </div>
 
-        {/* Structured Analytical Companion (Why / Effect / Safe sequence / Next) */}
         <div className="lab-companion-card">
           <div className="lab-kv-row">
             <span className="lab-kv-key">
@@ -1061,7 +745,6 @@ export default function Lab({
   const selected = experiments.findIndex((item) => item.id === active)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const prefix = useId()
-  const items = [Banker, Classifier, Routing, NeuralExperiment]
 
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>, i: number) {
     let next: number
@@ -1104,8 +787,9 @@ export default function Lab({
             </h2>
           </div>
           <p>
-            Interactive systems laboratory: step-by-step deadlock avoidance,
-            local decision boundaries, zone failover, and neural forward passes.
+            Four precision interactive instruments: resource safety, k-NN
+            decision surfaces, multi-zone cloud failover, and forward neural
+            propagation.
           </p>
         </div>
 
@@ -1140,18 +824,43 @@ export default function Lab({
               </button>
             ))}
           </div>
-          {items.map((Panel, i) => (
-            <div
-              key={experiments[i].id}
-              role="tabpanel"
-              className="glab-panel-wrap"
-              hidden={selected !== i}
-              id={`${prefix}-panel-${experiments[i].id}`}
-              aria-labelledby={`${prefix}-${experiments[i].id}`}
-            >
-              <Panel />
-            </div>
-          ))}
+
+          <div
+            role="tabpanel"
+            className="glab-panel-wrap"
+            hidden={selected !== 0}
+            id={`${prefix}-panel-banker`}
+            aria-labelledby={`${prefix}-banker`}
+          >
+            <Banker active={selected === 0} />
+          </div>
+          <div
+            role="tabpanel"
+            className="glab-panel-wrap"
+            hidden={selected !== 1}
+            id={`${prefix}-panel-classifier`}
+            aria-labelledby={`${prefix}-classifier`}
+          >
+            <ClassifierInstrument active={selected === 1} />
+          </div>
+          <div
+            role="tabpanel"
+            className="glab-panel-wrap"
+            hidden={selected !== 2}
+            id={`${prefix}-panel-routing`}
+            aria-labelledby={`${prefix}-routing`}
+          >
+            <Routing active={selected === 2} />
+          </div>
+          <div
+            role="tabpanel"
+            className="glab-panel-wrap"
+            hidden={selected !== 3}
+            id={`${prefix}-panel-network`}
+            aria-labelledby={`${prefix}-network`}
+          >
+            <NeuralExperiment />
+          </div>
         </div>
       </div>
     </section>

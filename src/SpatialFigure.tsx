@@ -1,146 +1,209 @@
-import { useId, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
+import {
+  createLabFallback2D,
+  type LabColumnState,
+  type LabHudAnchors,
+  type LabProcessStation,
+  type LabSceneController,
+  type LabSceneState,
+} from './lab/labSceneFallback2D'
 
-type Column = {
-  label: string
-  value: number
-  returned?: number
-  online?: boolean
+function hasWebGLSupport(): boolean {
+  try {
+    const probe = document.createElement('canvas')
+    return Boolean(
+      probe.getContext('webgl2', { alpha: true }) ||
+      probe.getContext('webgl', { alpha: true }),
+    )
+  } catch {
+    return false
+  }
 }
-type Vertex = [number, number, number]
-type Material = readonly [string, string, string, string]
 
 export default function SpatialFigure({
   columns,
   units,
+  active = true,
   stepKey = 0,
   calm = false,
   routingRate = 0,
   routingCap = 60,
   unservedRate = 0,
+  processes,
+  activeProcIdx,
+  releasedProcIdx,
 }: {
-  columns: Column[]
+  columns: LabColumnState[]
   units: 'resources' | 'requests'
+  active?: boolean
   stepKey?: number
   calm?: boolean
   routingRate?: number
   routingCap?: number
   unservedRate?: number
+  processes?: LabProcessStation[]
   highlightProcs?: number
   activeProcIdx?: number | null
   releasedProcIdx?: number | null
 }) {
   const uid = useId().replace(/:/g, '')
-  const shadowId = `${uid}-shadow`
-  const gridId = `${uid}-grid`
-  const glowId = `${uid}-gold-glow`
   const [angle, setAngle] = useState(-22)
+  const [rendererMode, setRendererMode] = useState<'webgl' | 'canvas'>('webgl')
+  const [inView, setInView] = useState(false)
+  const [hasActivated, setHasActivated] = useState(active)
+  const [hudAnchors, setHudAnchors] = useState<LabHudAnchors | null>(null)
+  const lastHudRef = useRef<LabHudAnchors | null>(null)
+  const hostRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const ctrlRef = useRef<LabSceneController | null>(null)
   const drag = useRef<{ x: number; angle: number } | null>(null)
-  const yaw = (angle * Math.PI) / 180
-  const cos = Math.cos(yaw)
-  const sin = Math.sin(yaw)
 
-  // Material tuples: [topFill, frontFill, sideFill, specularRim]
-  const stoneMat: Material = [
-    `url(#${uid}-stone-top)`,
-    `url(#${uid}-stone-front)`,
-    '#344d5b',
-    'rgba(218, 236, 246, 0.44)',
-  ]
-  const clayMat: Material = [
-    `url(#${uid}-gold-top)`,
-    `url(#${uid}-gold-front)`,
-    '#9a6116',
-    'rgba(255, 232, 174, 0.88)',
-  ]
-  const coolMat: Material = [
-    `url(#${uid}-cool-top)`,
-    `url(#${uid}-cool-front)`,
-    '#274b61',
-    'rgba(182, 232, 250, 0.54)',
-  ]
-  const deckMat: Material = [
-    '#2a3b48',
-    '#16222c',
-    '#0d161d',
-    'rgba(237, 191, 119, 0.28)',
-  ]
-
-  const baseYOrigin = units === 'resources' ? 156 : 168
-
-  function project([x, y, z]: Vertex): [number, number] {
-    const depth = x * sin + z * cos
-    return [250 + x * cos - z * sin, baseYOrigin + depth * 0.36 - y * 0.88]
+  const sceneState: LabSceneState = {
+    mode: units,
+    yawDeg: angle,
+    calm,
+    stepKey,
+    columns,
+    processes,
+    nextProcIdx: activeProcIdx,
+    releasedProcIdx,
+    routingRate,
+    routingCap,
+    unservedRate,
   }
+  const latestStateRef = useRef(sceneState)
+  latestStateRef.current = sceneState
+  const activeInViewRef = useRef(active && inView)
+  activeInViewRef.current = active && inView
 
-  function prism(
-    key: string,
-    x: number,
-    base: number,
-    height: number,
-    radius: number,
-    material: Material,
-    returned = false,
-    dropOrder = 0,
-  ) {
-    const side = sin >= 0 ? x + radius : x - radius
-    const front = radius
-    const back = -radius
-    const top = base + height
-    const poly = (vertices: Vertex[]) =>
-      vertices.map((v) => project(v).join(',')).join(' ')
-    const sidePts = poly([
-      [side, base, front],
-      [side, base, back],
-      [side, top, back],
-      [side, top, front],
-    ])
-    const frontPts = poly([
-      [x - radius, base, front],
-      [x + radius, base, front],
-      [x + radius, top, front],
-      [x - radius, top, front],
-    ])
-    const topPts = poly([
-      [x - radius, top, back],
-      [x + radius, top, back],
-      [x + radius, top, front],
-      [x - radius, top, front],
-    ])
-    return (
-      <g
-        key={key}
-        className={returned && !calm ? 'spatial-unit-fresh' : 'spatial-unit'}
-        data-released={returned || undefined}
-        filter={returned ? `url(#${glowId})` : undefined}
-        style={
-          returned && !calm
-            ? { animationDelay: `${Math.min(dropOrder, 4) * 55}ms` }
-            : undefined
-        }
-      >
-        <polygon
-          fill={material[2]}
-          points={sidePts}
-          stroke="rgba(6, 11, 16, 0.68)"
-          strokeWidth="0.65"
-        />
-        <polygon
-          fill={material[1]}
-          points={frontPts}
-          stroke="rgba(255, 255, 255, 0.14)"
-          strokeWidth="0.65"
-        />
-        <polygon
-          fill={material[0]}
-          points={topPts}
-          stroke={material[3]}
-          strokeWidth="0.95"
-        />
-      </g>
+  useEffect(() => {
+    if (active) setHasActivated(true)
+  }, [active])
+
+  // Boot 3D WebGL or Canvas 2D fallback only when active and entering viewport
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+
+    const near = () => {
+      const box = host.getBoundingClientRect()
+      return box.width > 0 && box.top < window.innerHeight + 480
+    }
+    if (
+      active &&
+      (window.location.hash.includes('experiments') ||
+        window.location.hash.includes('lab') ||
+        near())
+    ) {
+      setInView(true)
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const vis = entries.some((e) => e.isIntersecting)
+        if (vis) setInView(true)
+        ctrlRef.current?.setVisible(vis && active)
+      },
+      { threshold: 0.01, rootMargin: '480px 0px' },
     )
-  }
+    io.observe(host)
+    return () => io.disconnect()
+  }, [active])
 
-  function move(event: PointerEvent<SVGSVGElement>) {
+  useEffect(() => {
+    const host = hostRef.current
+    const canvas = canvasRef.current
+    if (!host || !canvas || !hasActivated || !inView) return
+
+    let disposed = false
+    let contextLost = false
+
+    const rect = host.getBoundingClientRect()
+    const initW = Math.max(260, Math.round(rect.width || 560))
+    const initH = Math.max(220, Math.round(rect.height || 340))
+
+    const pushHud = (next: LabHudAnchors) => {
+      const prev = lastHudRef.current
+      if (
+        prev &&
+        prev.items.length === next.items.length &&
+        Math.abs(prev.deckPoly[0][0] - next.deckPoly[0][0]) < 0.4 &&
+        Math.abs(prev.deckPoly[0][1] - next.deckPoly[0][1]) < 0.4 &&
+        prev.items.every(
+          (it, idx) =>
+            Math.abs(it.top[0] - next.items[idx].top[0]) < 0.4 &&
+            Math.abs(it.bottom[0] - next.items[idx].bottom[0]) < 0.4,
+        )
+      ) {
+        return
+      }
+      lastHudRef.current = next
+      setHudAnchors(next)
+    }
+
+    const activateFallback = () => {
+      if (disposed || ctrlRef.current) return
+      setRendererMode('canvas')
+      const fb = createLabFallback2D(canvas, pushHud)
+      ctrlRef.current = fb
+      fb.resize(initW, initH)
+      fb.update(latestStateRef.current)
+    }
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault()
+      contextLost = true
+      ctrlRef.current?.dispose()
+      ctrlRef.current = null
+      activateFallback()
+    }
+    canvas.addEventListener('webglcontextlost', onContextLost)
+
+    if (!hasWebGLSupport()) {
+      activateFallback()
+    } else {
+      import('./lab/labSceneWebGL')
+        .then(({ createLabSceneWebGL }) => {
+          if (disposed || contextLost) return
+          const rNow = host.getBoundingClientRect()
+          const rw = Math.max(260, Math.round(rNow.width || initW))
+          const rh = Math.max(220, Math.round(rNow.height || initH))
+          setRendererMode('webgl')
+          const gl = createLabSceneWebGL(canvas, units, pushHud)
+          ctrlRef.current = gl
+          gl.resize(rw, rh)
+          gl.update(latestStateRef.current)
+          gl.setVisible(activeInViewRef.current)
+        })
+        .catch(() => {
+          activateFallback()
+        })
+    }
+
+    const ro = new ResizeObserver(() => {
+      const r = host.getBoundingClientRect()
+      if (r.width > 10 && r.height > 10) {
+        ctrlRef.current?.resize(r.width, r.height)
+      }
+    })
+    ro.observe(host)
+
+    return () => {
+      disposed = true
+      ro.disconnect()
+      canvas.removeEventListener('webglcontextlost', onContextLost)
+      ctrlRef.current?.dispose()
+      ctrlRef.current = null
+    }
+  }, [hasActivated, inView, units])
+
+  // Sync live simulation parameters & angle to active renderer
+  useEffect(() => {
+    ctrlRef.current?.setVisible(active && inView)
+    ctrlRef.current?.update(sceneState)
+  })
+
+  function move(event: PointerEvent<HTMLDivElement>) {
     if (
       drag.current &&
       event.currentTarget.hasPointerCapture(event.pointerId)
@@ -159,9 +222,28 @@ export default function SpatialFigure({
     }
   }
 
-  const placed = columns.map((c, i) => ({
+  // Synchronized 2D projection helper for crisp HUD overlays + deck polygon tracking
+  const yaw = (angle * Math.PI) / 180
+  const cos = Math.cos(yaw)
+  const sin = Math.sin(yaw)
+  const hudProj = (x: number, y: number, z: number): [number, number] => {
+    const depth = x * sin + z * cos
+    const yOrigin = units === 'resources' ? 236 : 206
+    return [280 + x * cos - z * sin, yOrigin + depth * 0.34 - y]
+  }
+  // Compute deck outline synchronously from angle so orientation checks update in 0ms
+  const deckPolygonPts = [
+    hudProj(-186, 0, -76),
+    hudProj(186, 0, -76),
+    hudProj(186, 0, 76),
+    hudProj(-186, 0, 76),
+  ]
+    .map((p) => p.map((n) => n.toFixed(1)).join(','))
+    .join(' ')
+
+  const placedHud = columns.map((c, i) => ({
     ...c,
-    x: (i - (columns.length - 1) / 2) * (units === 'resources' ? 124 : 176),
+    x: (i - (columns.length - 1) / 2) * (units === 'resources' ? 124 : 184),
   }))
 
   const description = columns
@@ -170,67 +252,19 @@ export default function SpatialFigure({
     )
     .join(', ')
 
-  const casingW = Math.min(88, (units === 'resources' ? 104 : 136) * Math.max(0.7, Math.abs(cos)))
-
-  // Shared 3D base deck platform prism projected with the same yaw as towers
-  function basePlatform() {
-    const rx = units === 'resources' ? 190 : 172
-    const rz = 56
-    const b = -11
-    const t = -5
-    const poly = (vertices: Vertex[]) =>
-      vertices.map((v) => project(v).join(',')).join(' ')
-    const frontPts = poly([
-      [-rx, b, rz],
-      [rx, b, rz],
-      [rx, t, rz],
-      [-rx, t, rz],
-    ])
-    const sidePts = poly([
-      [sin >= 0 ? rx : -rx, b, rz],
-      [sin >= 0 ? rx : -rx, b, -rz],
-      [sin >= 0 ? rx : -rx, t, -rz],
-      [sin >= 0 ? rx : -rx, t, rz],
-    ])
-    const topPts = poly([
-      [-rx, t, -rz],
-      [rx, t, -rz],
-      [rx, t, rz],
-      [-rx, t, rz],
-    ])
-    const [r0x, r0y] = project([-124, b, rz])
-    const [r1x, r1y] = project([124, b, rz])
-    return (
-      <g className="vault-plinth-layer">
-        <polygon fill="#0b1219" points={sidePts} stroke="rgba(237, 191, 119, 0.16)" strokeWidth="0.8" />
-        <polygon fill="#15202b" points={frontPts} stroke="rgba(237, 191, 119, 0.34)" strokeWidth="0.9" />
-        <polygon fill={`url(#${uid}-plinth)`} points={topPts} stroke="rgba(210, 228, 240, 0.18)" strokeWidth="0.9" />
-        {units === 'resources' && (
-          <line
-            x1={r0x}
-            y1={r0y}
-            x2={r1x}
-            y2={r1y}
-            stroke="rgba(237, 191, 119, 0.65)"
-            strokeWidth="1.6"
-            strokeDasharray={!calm ? '6 5' : undefined}
-            className={!calm ? 'vault-bus-pulse' : undefined}
-          />
-        )}
-      </g>
-    )
-  }
+  const activeZonesCount = columns.filter((c) => c.online !== false).length
 
   return (
     <figure className="spatial-figure" data-units={units}>
-      <svg
-        className="spatial-canvas"
-        viewBox="0 0 500 248"
+      <div
+        ref={hostRef}
+        className="lab-3d-viewport"
+        data-renderer={rendererMode}
         role="img"
         aria-label={'Rotatable model. ' + description}
         onPointerDown={(e) => {
           if (e.button !== 0) return
-          e.currentTarget.setPointerCapture(eventTargetId(e))
+          e.currentTarget.setPointerCapture(e.pointerId)
           drag.current = { x: e.clientX, angle }
         }}
         onPointerMove={move}
@@ -241,260 +275,212 @@ export default function SpatialFigure({
           drag.current = null
         }}
       >
-        <defs>
-          <filter id={shadowId} x="-50%" y="-75%" width="200%" height="250%">
-            <feGaussianBlur stdDeviation="4.5" />
-          </filter>
-          <filter id={glowId} x="-35%" y="-35%" width="170%" height="170%">
-            <feDropShadow
-              dx="0"
-              dy="0"
-              stdDeviation="2.6"
-              floodColor="#f3b755"
-              floodOpacity="0.48"
-            />
-          </filter>
-          <pattern id={gridId} width="24" height="24" patternUnits="userSpaceOnUse">
-            <path
-              d="M 24 0 L 0 0 0 24"
-              fill="none"
-              stroke="rgba(196, 218, 232, 0.05)"
-              strokeWidth="0.75"
-            />
-          </pattern>
-          <linearGradient id={`${uid}-stone-top`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#d3e4ec" />
-            <stop offset="100%" stopColor="#7f9fae" />
-          </linearGradient>
-          <linearGradient id={`${uid}-stone-front`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#7596a6" />
-            <stop offset="100%" stopColor="#486372" />
-          </linearGradient>
-          <linearGradient id={`${uid}-gold-top`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#ffe8bc" />
-            <stop offset="100%" stopColor="#e8a748" />
-          </linearGradient>
-          <linearGradient id={`${uid}-gold-front`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#e8a647" />
-            <stop offset="100%" stopColor="#9c6117" />
-          </linearGradient>
-          <linearGradient id={`${uid}-cool-top`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#b9e6f6" />
-            <stop offset="100%" stopColor="#6eb1cc" />
-          </linearGradient>
-          <linearGradient id={`${uid}-cool-front`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#5da0bd" />
-            <stop offset="100%" stopColor="#35637b" />
-          </linearGradient>
-          <linearGradient id={`${uid}-glass-wall`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="rgba(220, 236, 246, 0.11)" />
-            <stop offset="45%" stopColor="rgba(160, 198, 218, 0.03)" />
-            <stop offset="100%" stopColor="rgba(237, 191, 119, 0.07)" />
-          </linearGradient>
-          <linearGradient id={`${uid}-plinth`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1e2d39" />
-            <stop offset="100%" stopColor="#0f1821" />
-          </linearGradient>
-          <radialGradient id={`${uid}-stage-aura`} cx="50%" cy="54%" r="55%">
-            <stop offset="0%" stopColor="rgba(237, 191, 119, 0.14)" />
-            <stop offset="55%" stopColor="rgba(96, 152, 184, 0.06)" />
-            <stop offset="100%" stopColor="rgba(10, 18, 26, 0)" />
-          </radialGradient>
-        </defs>
-
-        <rect width="500" height="248" fill={`url(#${gridId})`} rx="8" />
-        <ellipse
-          cx="250"
-          cy="144"
-          rx="224"
-          ry="78"
-          fill={`url(#${uid}-stage-aura)`}
+        <canvas
+          ref={canvasRef}
+          className="lab-3d-canvas"
+          aria-hidden="true"
         />
 
-        {/* Shared 3D projected titanium base plinth rotating seamlessly with towers */}
-        {basePlatform()}
+        {/* Crisp Vector HUD Overlay synced to live 3D camera yaw & algorithm state */}
+        <svg
+          className="lab-hud-svg"
+          viewBox="0 0 560 320"
+          aria-hidden="true"
+        >
+          {/* First rotated 3D footprint polygon tracks view angle directly */}
+          <polygon
+            points={deckPolygonPts}
+            fill="none"
+            stroke="rgba(237, 191, 119, 0.14)"
+            strokeWidth="0.9"
+          />
 
-        {/* Cloud routing ALB chassis header & load conduits */}
-        {units === 'requests' && (
-          <g className="routing-flow-layer">
-            <rect
-              x="162"
-              y="8"
-              width="176"
-              height="26"
-              rx="13"
-              fill="#111d28"
-              stroke={
-                unservedRate > 0
-                  ? 'rgba(240, 146, 120, 0.72)'
-                  : 'rgba(237, 191, 119, 0.56)'
-              }
-              strokeWidth="1.1"
-            />
-            <circle
-              cx="177"
-              cy="21"
-              r="3.2"
-              fill={unservedRate > 0 ? '#f09474' : '#7cc5e0'}
-            />
-            <text x="256" y="25" textAnchor="middle" className="routing-hub-label">
-              ALB Ingress · {routingRate} req/s
-            </text>
-            {placed.map((c) => {
-              const topY =
-                c.online !== false
-                  ? Math.max(42, 146 - Math.ceil(c.value / 10) * 18)
-                  : 144
-              const [tx] = project([c.x, 0, 0])
-              const healthy = c.online !== false && c.value > 0
+          {/* Subtle precision viewport corner reticles */}
+          <path
+            d="M14 26V14H26 M534 14H546V26 M14 294V306H26 M534 306H546V294"
+            fill="none"
+            stroke="rgba(182, 212, 228, 0.25)"
+            strokeWidth="1.2"
+          />
+
+          {units === 'resources' &&
+            placedHud.map((c, idx) => {
+              const projected = hudAnchors?.items[idx]
+              const [topX, topY] = projected
+                ? projected.top
+                : hudProj(c.x, 188, -22)
+              const [botX, botY] = projected
+                ? projected.bottom
+                : hudProj(c.x, 0, 74)
+              const freed = c.returned ?? 0
               return (
-                <g key={`flow-${c.label}`}>
-                  <path
-                    d={`M 250 34 C 250 54, ${tx.toFixed(1)} 48, ${tx.toFixed(1)} ${topY}`}
-                    fill="none"
-                    stroke={
-                      c.online === false
-                        ? 'rgba(240, 134, 112, 0.45)'
-                        : healthy
-                          ? '#7cc5e0'
-                          : 'rgba(155, 180, 194, 0.25)'
-                    }
-                    strokeWidth={
-                      healthy ? 1.6 + Math.min(2.2, c.value / 42) : 1.2
-                    }
-                    strokeDasharray={
-                      healthy && !calm
-                        ? '6 5'
-                        : c.online === false
-                          ? '3 4'
-                          : undefined
-                    }
-                    className={
-                      healthy && !calm ? 'routing-stream-path' : undefined
-                    }
-                  />
-                  {c.online === false && (
+                <g key={`${uid}-res-${c.label}`}>
+                  <g
+                    transform={`translate(${topX.toFixed(1)}, ${Math.max(24, topY).toFixed(1)})`}
+                  >
+                    <rect
+                      x="-18"
+                      y="-13"
+                      width="36"
+                      height="20"
+                      rx="6"
+                      fill="#0f1821"
+                      fillOpacity="0.9"
+                      stroke={
+                        freed > 0 ? '#f3be63' : 'rgba(182, 214, 232, 0.34)'
+                      }
+                      strokeWidth="1"
+                    />
                     <text
-                      x={tx}
-                      y={topY - 12}
+                      x="0"
+                      y="1"
                       textAnchor="middle"
-                      className="routing-offline-tag"
+                      className={`hud-chamber-tag ${freed > 0 ? 'is-freed' : ''}`}
                     >
-                      OFFLINE · FAILOVER →
+                      {c.label}
                     </text>
-                  )}
+                  </g>
+
+                  {Array.from({ length: freed }, (_, uIdx) => (
+                    <circle
+                      key={`rel-${idx}-${uIdx}`}
+                      cx={topX + (uIdx - (freed - 1) / 2) * 11}
+                      cy={Math.max(44, topY + 16)}
+                      r="3.2"
+                      fill="#f5c062"
+                      stroke="#fff0c8"
+                      strokeWidth="0.9"
+                      data-released="true"
+                    />
+                  ))}
+
+                  <g
+                    transform={`translate(${botX.toFixed(1)}, ${Math.min(300, botY).toFixed(1)})`}
+                  >
+                    <rect
+                      x="-44"
+                      y="-11"
+                      width="88"
+                      height="20"
+                      rx="6"
+                      fill="#0c141c"
+                      fillOpacity="0.9"
+                      stroke={
+                        freed > 0
+                          ? 'rgba(243, 190, 99, 0.56)'
+                          : 'rgba(170, 200, 218, 0.28)'
+                      }
+                    />
+                    <text x="0" y="3" textAnchor="middle" className="hud-avail-text">
+                      {c.label} · {c.value} avail{freed > 0 ? ` (+${freed})` : ''}
+                    </text>
+                  </g>
                 </g>
               )
             })}
-          </g>
-        )}
 
-        {/* Grounded directional soft shadows */}
-        {placed.map((c) => {
-          const [x, y] = project([c.x, 0, 0])
-          return (
-            <ellipse
-              key={c.label}
-              cx={x + 6}
-              cy={y + 8}
-              rx={units === 'resources' ? 46 : 52}
-              ry="13"
-              fill="#03070b"
-              opacity=".62"
-              filter={'url(#' + shadowId + ')'}
-            />
-          )
-        })}
-
-        {/* Sorted 3D resource / zone towers (back to front) — FIRST polygon element MUST remain rotated geometry for orientation assertion */}
-        {placed
-          .slice()
-          .sort((a, b) => a.x * sin - b.x * sin)
-          .map((c) => {
-            const [cx] = project([c.x, 0, 0])
-            const [tx, ty] = project([c.x, 0, 62])
-            const amount =
-              units === 'resources' ? c.value : Math.ceil(c.value / 10)
-            const freshStart = c.value - (c.returned ?? 0)
-            const hasFresh = units === 'resources' && (c.returned ?? 0) > 0
-            return (
-              <g key={`${c.label}-${stepKey}`}>
-                {/* Real rotated 3D base deck first so first <polygon> reflects view angle */}
-                {prism('base', c.x, -5, 5, 38, deckMat)}
-
-                {/* Glass vault frame surrounding each resource bay / healthy zone rack */}
-                <rect
-                  x={cx - casingW / 2}
-                  y={units === 'resources' ? 16 : 36}
-                  width={casingW}
-                  height={units === 'resources' ? 150 : 134}
-                  rx="10"
-                  fill={`url(#${uid}-glass-wall)`}
-                  stroke={
-                    hasFresh
-                      ? 'rgba(237, 191, 119, 0.54)'
-                      : c.online === false
-                        ? 'rgba(240, 146, 120, 0.34)'
-                        : 'rgba(182, 214, 232, 0.18)'
-                  }
-                  strokeWidth={hasFresh ? '1.2' : '0.85'}
-                  className="vault-glass-casing"
-                />
-
-                {/* Glass top label plate for Resource Vaults */}
-                {units === 'resources' && (
-                  <text
-                    x={cx}
-                    y="32"
-                    textAnchor="middle"
-                    className={`vault-header-letter ${hasFresh ? 'is-lit' : ''}`}
+          {units === 'requests' && (
+            <g>
+              {(() => {
+                const [ax, ay] = hudAnchors?.alb ?? hudProj(0, 88, -68)
+                const isOutage = activeZonesCount === 0 && routingRate > 0
+                return (
+                  <g
+                    transform={`translate(${ax.toFixed(1)}, ${Math.max(26, ay - 6).toFixed(1)})`}
                   >
-                    {c.label}
-                  </text>
-                )}
+                    <rect
+                      x="-86"
+                      y="-13"
+                      width="172"
+                      height="24"
+                      rx="12"
+                      fill="#0e1720"
+                      fillOpacity="0.94"
+                      stroke={
+                        isOutage || unservedRate > 0
+                          ? 'rgba(240, 146, 120, 0.78)'
+                          : 'rgba(237, 191, 119, 0.56)'
+                      }
+                      strokeWidth="1.1"
+                    />
+                    <text x="0" y="3" textAnchor="middle" className="hud-alb-label">
+                      {isOutage
+                        ? `OUTAGE · 0/${routingRate} req/s served`
+                        : `ALB Ingress · ${routingRate} req/s`}
+                    </text>
+                  </g>
+                )
+              })()}
 
-                {Array.from({ length: amount }, (_, i) => {
-                  const fresh = units === 'resources' && i >= freshStart
-                  const height =
-                    units === 'resources'
-                      ? 11
-                      : Math.min(10, c.value - i * 10) * 1.7
-                  return prism(
-                    'unit-' + i,
-                    c.x,
-                    i * (units === 'resources' ? 12 : 18),
-                    height,
-                    30,
-                    fresh ? clayMat : units === 'requests' ? coolMat : stoneMat,
-                    fresh,
-                    fresh ? i - freshStart : 0,
-                  )
-                })}
+              {placedHud.map((c, idx) => {
+                const projected = hudAnchors?.items[idx]
+                const [zx, zy] = projected
+                  ? projected.bottom
+                  : hudProj(c.x * 0.9, -12, 86)
+                const [failX, failY] = projected
+                  ? projected.warn
+                  : hudProj(c.x * 0.85, 62, 18)
+                const on = c.online !== false
+                const otherOn = columns[idx === 0 ? 1 : 0]?.online !== false
+                return (
+                  <g key={`${uid}-az-${c.label}`}>
+                    <g
+                      transform={`translate(${zx.toFixed(1)}, ${Math.min(300, zy).toFixed(1)})`}
+                    >
+                      <rect
+                        x="-62"
+                        y="-12"
+                        width="124"
+                        height="22"
+                        rx="7"
+                        fill="#0c141c"
+                        fillOpacity="0.92"
+                        stroke={
+                          !on
+                            ? 'rgba(240, 146, 120, 0.58)'
+                            : unservedRate > 0 && c.value >= routingCap
+                              ? 'rgba(243, 190, 99, 0.65)'
+                              : 'rgba(124, 197, 224, 0.36)'
+                        }
+                      />
+                      <text
+                        x="0"
+                        y="3"
+                        textAnchor="middle"
+                        className={`hud-zone-text ${!on ? 'is-off' : ''}`}
+                      >
+                        {c.label} ·{' '}
+                        {on ? `${c.value}/${routingCap} req/s` : 'OFFLINE · 0 req/s'}
+                      </text>
+                    </g>
+                    {!on && (
+                      <g
+                        transform={`translate(${failX.toFixed(1)}, ${failY.toFixed(1)})`}
+                      >
+                        <rect
+                          x="-66"
+                          y="-11"
+                          width="132"
+                          height="20"
+                          rx="6"
+                          fill="#1c1114"
+                          fillOpacity="0.9"
+                          stroke="rgba(240, 146, 120, 0.68)"
+                          strokeWidth="1"
+                        />
+                        <text x="0" y="3" textAnchor="middle" className="routing-offline-tag">
+                          {otherOn ? 'OFFLINE · FAILOVER →' : 'AZ OFFLINE'}
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                )
+              })}
+            </g>
+          )}
+        </svg>
+      </div>
 
-                <text
-                  x={tx}
-                  y={ty + 7}
-                  textAnchor="middle"
-                  className="spatial-col-label"
-                >
-                  {c.label} · {c.value}
-                  {c.online === false ? ' (off)' : units === 'resources' ? ' avail' : ''}
-                </text>
-                {units === 'requests' && c.online !== false && (
-                  <text
-                    x={tx}
-                    y={ty + 21}
-                    textAnchor="middle"
-                    className="routing-cap-label"
-                  >
-                    cap {routingCap}
-                  </text>
-                )}
-              </g>
-            )
-          })}
-
-      </svg>
       <figcaption className="orbit-controls">
         <label>
           View angle
@@ -509,14 +495,12 @@ export default function SpatialFigure({
         </label>
         <span>
           {units === 'resources' && stepKey > 0
-            ? 'Gold units = newly freed · Drag to rotate'
-            : 'Drag to rotate 3D view'}
+            ? 'Gold modules = newly freed · Drag to rotate'
+            : units === 'requests'
+              ? 'Drag to inspect campus · Packet pulses illustrative'
+              : 'Drag to rotate 3D chamber bench'}
         </span>
       </figcaption>
     </figure>
   )
-}
-
-function eventTargetId(e: PointerEvent<SVGSVGElement>) {
-  return e.pointerId
 }

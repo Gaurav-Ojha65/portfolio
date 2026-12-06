@@ -395,6 +395,7 @@ try {
   await page.getByRole('button', { name: 'Reset', exact: true }).click()
   await page.getByRole('button', { name: '0 · 1 · 0' }).click()
   await expect(result).toContainText('No safe sequence')
+  await expect(page.getByRole('tabpanel').locator('.banker-fit-bar.is-shortage')).toContainText('Shortage check')
   await page.getByRole('tab', { name: 'ML classifier' }).click()
   await page.getByRole('slider', { name: /Feature X/ }).press('Home')
   await page.getByRole('slider', { name: /Feature Y/ }).press('Home')
@@ -406,6 +407,12 @@ try {
   await expect(result).toContainText('of 9 votes')
   await expect(page.locator('.lab-vote-chip').first()).toBeVisible()
   await expect(page.getByRole('tabpanel').locator('.knn-radius-ring')).toBeVisible()
+  await expect(page.getByRole('tabpanel').locator('.knn-ranked-list li')).toHaveCount(5)
+  await page.getByRole('button', { name: 'Boundary field' }).click()
+  await page.getByRole('button', { name: 'Boundary field' }).click()
+  await page.getByRole('button', { name: 'Nonlinear crescent' }).click()
+  await expect(page.getByRole('tabpanel').locator('.knn-ranked-list li')).toHaveCount(5)
+  await page.getByRole('button', { name: 'Overlapping clusters' }).click()
   await audit(page, 'Classifier')
   await page.getByRole('tab', { name: 'ML classifier' }).press('ArrowRight')
   await expect(page.getByRole('tab', { name: 'Cloud routing' })).toBeFocused()
@@ -432,6 +439,7 @@ try {
   await page.getByRole('slider', { name: 'H2 output weight' }).fill('1.5')
   await page.locator('#experiments').screenshot({ path: path.join(output, 'lab-neural.png') })
   await expect(page.getByRole('tabpanel').locator('.neural-contrib-item')).toHaveCount(4)
+  await expect(page.getByRole('tabpanel').locator('.nn-sigmoid-plot')).toBeVisible()
   await page.getByRole('button', { name: 'Reset network', exact: true }).click()
   await audit(page, 'Neural network')
   checks.push(
@@ -694,6 +702,11 @@ try {
   )
   await two.locator('#stack-story').scrollIntoViewIfNeeded()
   await expect(two.locator('#stack-story .stack-canvas-host')).toHaveAttribute(
+    'data-renderer',
+    'canvas',
+  )
+  await two.locator('#experiments').scrollIntoViewIfNeeded()
+  await expect(two.getByRole('tabpanel').locator('.lab-3d-viewport')).toHaveAttribute(
     'data-renderer',
     'canvas',
   )

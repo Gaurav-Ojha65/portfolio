@@ -905,60 +905,212 @@
   font-weight: 600;
 }
 
-/* SpatialFigure SVG animations & styling */
-.spatial-unit-fresh {
-  animation: spatial-unit-drop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+.banker-fit-bar.is-shortage {
+  background: rgba(240, 146, 120, 0.1);
+  border-color: rgba(240, 146, 120, 0.45);
+  color: #ffcabd;
 }
 
-@keyframes spatial-unit-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Lazy WebGL & 2D Fallback Stage Viewport + Vector HUD Overlay */
+.lab-3d-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 560 / 320;
+  min-height: 256px;
+  max-height: 328px;
+  margin: 6px auto 4px;
+  border-radius: 12px;
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    rgba(28, 46, 62, 0.36) 0%,
+    rgba(8, 14, 20, 0.78) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
 }
 
-.routing-stream-path {
-  animation: routing-flow 1.1s linear infinite;
+.lab-3d-viewport:active {
+  cursor: grabbing;
 }
 
-@keyframes routing-flow {
-  from {
-    stroke-dashoffset: 22;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
+.lab-3d-canvas,
+.lab-hud-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
-.routing-hub-label {
+.lab-hud-svg {
+  pointer-events: none;
+}
+
+.hud-chamber-tag {
+  font: 700 12px var(--mono);
+  fill: #d7e3ea;
+}
+
+.hud-chamber-tag.is-freed {
+  fill: #fae0a5;
+}
+
+.hud-avail-text {
+  font: 600 10.5px var(--mono);
+  fill: #e8f0f4;
+}
+
+.hud-alb-label {
   font: 600 11px var(--mono);
-  fill: #f3e6cd;
+  fill: #f6e6c4;
 }
 
-.routing-cap-label {
-  font: 500 10px var(--mono);
-  fill: #9bb4c0;
+.hud-zone-text {
+  font: 600 10.5px var(--mono);
+  fill: #d8eef7;
+}
+
+.hud-zone-text.is-off {
+  fill: #ffcabd;
 }
 
 .routing-offline-tag {
-  font: 700 10px var(--mono);
+  font: 700 10.5px var(--mono);
   fill: #ffb8a8;
 }
 
-.spatial-col-label {
-  font-weight: 600;
+/* ML Classifier 1:1 Scientific Instrument + Ordered Inspector Rail */
+.knn-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.44fr) minmax(172px, 0.72fr);
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
 }
 
-/* Classifier Neighborhood & Vote Meter */
+.knn-instrument-frame {
+  display: grid;
+  place-items: center;
+}
+
+.knn-plot-shell {
+  position: relative;
+  width: min(100%, 416px);
+  aspect-ratio: 420 / 400;
+  margin: 0 auto;
+}
+
+.knn-boundary-canvas {
+  position: absolute;
+  left: 10.95%;
+  top: 4.5%;
+  width: 81.9%;
+  height: 86%;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.knn-vector-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.knn-axis-title {
+  font: 600 10.5px var(--mono);
+  fill: #9cb2be;
+  letter-spacing: 0.06em;
+}
+
+.knn-side-inspector {
+  display: grid;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.028);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.knn-side-block {
+  display: grid;
+  gap: 5px;
+}
+
+.knn-side-kicker {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: #a9bac4;
+}
+
+.knn-side-block .lab-mini-btn {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+.knn-ranked-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.knn-ranked-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: rgba(10, 17, 24, 0.65);
+  border-left: 2.5px solid #edbf77;
+  color: #e2ecf0;
+}
+
+.knn-ranked-list li.is-b {
+  border-left-color: #7cc5e0;
+}
+
+.knn-ranked-list li em {
+  font-style: normal;
+  color: #afc1cb;
+}
+
+@media (max-width: 720px) {
+  .knn-stage-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .knn-side-inspector {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .knn-side-block:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .knn-radius-ring {
-  fill: rgba(244, 242, 236, 0.03);
-  stroke: rgba(237, 191, 119, 0.45);
-  stroke-width: 1;
+  fill: rgba(244, 242, 236, 0.035);
+  stroke: rgba(237, 191, 119, 0.56);
+  stroke-width: 1.25;
   stroke-dasharray: 4 3;
+}
+
+.glab-query.is-animated circle:first-child {
+  transition: transform 0.2s var(--ease-museum);
 }
 
 .glab-connector.vote-a {
@@ -1055,17 +1207,85 @@
   border-color: rgba(237, 191, 119, 0.55);
 }
 
-.neural-contrib-item i {
+.neural-contrib-item i.nn-diverging-track {
+  position: relative;
   display: block;
-  height: 4px;
+  height: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
   overflow: hidden;
 }
 
-.neural-contrib-item i b {
-  display: block;
-  height: 100%;
+.neural-contrib-item i.nn-diverging-track .nn-zero-tick {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.4);
+  z-index: 2;
+}
+
+.neural-contrib-item i.nn-diverging-track b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+
+.nn-col-label {
+  font: 600 9.5px var(--mono) !important;
+  fill: #9cb2be !important;
+  letter-spacing: 0.09em;
+}
+
+.nn-in-tag,
+.nn-hidden-id {
+  font: 600 10.5px var(--mono) !important;
+  fill: #c6d6df !important;
+}
+
+.nn-in-val {
+  font: 700 12px var(--mono) !important;
+  fill: #cbd8df !important;
+}
+
+.nn-in-val.is-on {
+  fill: #101820 !important;
+}
+
+.nn-weight-chip {
+  font: 600 10px var(--mono) !important;
+}
+
+.nn-weight-chip.is-pos {
+  fill: #d8f2fc !important;
+}
+
+.nn-weight-chip.is-neg {
+  fill: #ffcab8 !important;
+}
+
+.nn-out-logit,
+.nn-sig-axis {
+  font: 500 10px var(--mono) !important;
+  fill: #a5bac6 !important;
+}
+
+.nn-sig-readout {
+  font: 600 10.5px var(--mono) !important;
+  fill: #f6dcb0 !important;
+}
+
+@media (max-width: 650px) {
+  .lab-3d-viewport {
+    aspect-ratio: 4 / 3;
+    min-height: 235px;
+  }
+
+  .knn-toolbar {
+    justify-content: flex-start;
+  }
 }
 
 .glab[data-calm='true'] .glab-panel-wrap,

@@ -4,9 +4,34 @@ This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent 
 
 ## Current handoff · Portfolio V3: The Living Engineering Museum (Codex Handover Ready)
 
-Continue on `design/engineering-museum` (verified `792b7518a3b7f1d3eabfbf49966b5044132bbdab`) or review the experimental cinematic pass on `design/cinematic-core`. Preceding baselines (`919de329851f64f6bd65c5f01f4a1c56b5b294a7` on `design/cinematic-hero`, `04593a4` on `main`, and `a0cb26482ccdf6665cd074571382c3d419086e84` on `recovery/computational-core-a0cb264`) remain intact.
+Continue on `design/cinematic-laboratory` (latest Experimental V2 Laboratory), inspect `design/cinematic-core` (`485857a70ea0f152a5a8ce1a13745bf544adb9af`), or return to `design/engineering-museum` (`792b7518a3b7f1d3eabfbf49966b5044132bbdab`). Preceding baselines (`919de329851f64f6bd65c5f01f4a1c56b5b294a7` on `design/cinematic-hero`, `04593a4` on `main`, and `a0cb26482ccdf6665cd074571382c3d419086e84` on `recovery/computational-core-a0cb264`) remain intact.
 
 Run `git rev-parse HEAD` in `C:\Users\gaura\OneDrive\Desktop\Portfolio` for the exact latest commit on the active branch.
+
+### Cinematic Engineering Laboratory V2 — Four Interactive Scientific Instruments (`design/cinematic-laboratory`)
+
+Transformed `#experiments` into **Four Instruments of Computation** while keeping the approved two-line tab bar, twin obsidian panels, live analytical companions, Focus mode (`#experiments[data-calm="true"]`), reduced motion, accessibility (`axeIssues: []`), and initial hero LCP performance completely intact:
+
+1. **Shared Lazy-Loaded 3D Instrument Engine & Fallback ([`src/lab/labSceneWebGL.ts`](src/lab/labSceneWebGL.ts), [`src/lab/labSceneFallback2D.ts`](src/lab/labSceneFallback2D.ts), [`src/SpatialFigure.tsx`](src/SpatialFigure.tsx)):**
+   - Reuses the code-split `three` runtime (`three.module` shared async vendor chunk `565.26 kB` / `142.42 kB` gzip; isolated `labSceneWebGL` `16.11 kB` / `6.57 kB` gzip), gated behind `IntersectionObserver` + active tab state so **zero Three.js bytes load at initial `y = 0` hero paint (`threeFetchedAtY0: false`)**.
+   - Renders on demand, persists cached scene contexts across tab switches with RAF suspended (`setVisible(false)`) when hidden or offscreen, caps DPR adaptively, disposes all GPU buffers/textures on unmount, and falls back to `createLabFallback2D` (`data-renderer="canvas"`) when WebGL is disabled or lost.
+   - Projects exact 3D camera coordinates (`THREE.Vector3.project(camera)`) to the responsive vector HUD overlay (`lab-hud-svg`) and snaps yaw synchronously (`-50°..+50°`).
+2. **Experiment 01 — Resource Orchestration Machine (`Banker's algorithm` — [`src/Lab.tsx`](src/Lab.tsx), [`src/lab/labSceneWebGL.ts`](src/lab/labSceneWebGL.ts)):**
+   - Replaced stacked flat blocks with three transparent glass containment chambers mounted on spun brushed-titanium pedestals atop a chamfered foundation plinth, holding separated beveled disc compute modules (`Resource A` amber-gold, `B` steel-cyan, `C` titanium-ivory) and 5 front-mounted controller stations (`P0`–`P4`) wired to copper manifold conduits.
+   - Running steps highlights the next process, animates released resource modules arcing smoothly back into their glass chambers (`data-released`), updates counters and gold `Safe sequence` pills, and on unsafe initial state (`0·1·0`) displays `Shortage check (P3)` showing exact deficit (`C: 1 > 0 (−1) ✕`) without confusing unsafe states with realized deadlock.
+3. **Experiment 02 — Machine Learning Decision Instrument ([`src/ClassifierInstrument.tsx`](src/ClassifierInstrument.tsx)):**
+   - Replaced the undersized rectangular plot with a true **1:1 equal-scale scientific coordinate bench** paired beside an ordered Nearest-Neighbor Inspector rail (fill ~85% of stage width cleanly).
+   - Evaluates a crisp `96×96` contoured k-NN vote-margin field + boundary isoline onto a pixel-aligned HiDPI `<canvas>`, overlaid with SVG grid axes, Class A circle / Class B diamond markers, draggable query crosshair, exact Euclidean circular neighborhood ring, toggleable `Boundary field` & `Neighbor links`, three datasets (`Overlapping clusters`, `Nonlinear crescent`, `Diagonal pockets`), and an explicit non-calibrated local vote-share disclaimer.
+4. **Experiment 03 — Miniature Cloud Data Centre (`Routing` — [`src/Lab.tsx`](src/Lab.tsx), [`src/lab/labSceneWebGL.ts`](src/lab/labSceneWebGL.ts)):**
+   - Built a dedicated 3D miniature cloud infrastructure campus featuring an elevated brushed-titanium **Application Load Balancer (`ALB`)** pavilion, **two physically separated Availability Zone islands (`Zone A` & `Zone B`)** each holding 6 server racks with 30 instanced blade LEDs reflecting per-zone utilization + cooling fan rotors, and curved fiber conduits carrying illustrative request pulse beads.
+   - Taking a zone offline dims its racks, displays `OFFLINE · FAILOVER →`, concentrates requests on the surviving zone, highlights `Shedding load` / overflow ring on saturation, and halts packet flow across complete (`0/2 AZ`) outage.
+5. **Experiment 04 — Living Neural Computation Machine ([`src/NeuralExperiment.tsx`](src/NeuralExperiment.tsx)):**
+   - Upgraded the `3 -> 4 -> 1` architecture into a widened silicon signal bench featuring clickable `X1..X3` transmitters, dimensional `H1..H4` cores with outer `σ(z)` activation gauge arcs, cubic Bezier positive/negative weighted filaments with weight badges on the focused neuron, an output activation core, and an embedded **live `σ(z)` sigmoid operating-point curve (`z ∈ [-4, +4]`)**, paired with 7-field equation inspection and bidirectional zero-centered contribution bars.
+6. **Verified Benchmarks & Visual Deliverables ([`docs/preview/lab-v2/`](docs/preview/lab-v2/), [`tests/portfolio.mjs`](tests/portfolio.mjs)):**
+   - Fixed `#experiments` top spacing & section height so fixed header navigation never covers `Experiments.` on desktop (`1440×900`) or mobile (`390×844`).
+   - **Full Regression (`npm run test:browser`):** **`29/29` checks passed**, **`axeIssues: []`**, **`runtimeErrors: []`**, single-run LCP **`1,644 ms`**, **`cls: 0`**, zero horizontal overflow `320–1920 px`, Canvas 2D fallback (`data-renderer="canvas"`) verified.
+   - **3-Run Repeated Throttled Mobile LCP (`390×844`, `4×` CPU, `1.6 Mbps` / `100 ms` RTT):** `[1,636, 1,664, 1,628] ms` (**median `1,636 ms`**, `cls: 0`, `threeFetchedAtY0: false` across all runs); rapid 4-tab cycling completed in `1,256 ms` with active `webgl` stages; **Firefox** & **WebKit** verified clean (`errs: []`).
+   - Captures across initial, mid-step, safe-terminal, unsafe, classifier presets/K values, cloud healthy/failover/outage, neural states, mobile (`390×844`), and [`laboratory-walkthrough.webm`](docs/preview/lab-v2/laboratory-walkthrough.webm) stored in [`docs/preview/lab-v2/`](docs/preview/lab-v2/).
 
 ### Interactive Lab (`#experiments`) — Museum Exhibit & Simulation Stage Refinement (`design/cinematic-core`)
 

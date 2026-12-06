@@ -1,6 +1,7 @@
 .glab {
   position: relative;
-  padding-block: clamp(64px, 7.2vw, 108px);
+  padding-top: clamp(94px, 7vw, 108px);
+  padding-bottom: clamp(40px, 4.2vw, 58px);
   background: #101b24;
   color: #edf1ec;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -18,7 +19,7 @@
 }
 .glab .glab-heading {
   align-items: center;
-  margin-bottom: clamp(22px, 2.8vw, 38px);
+  margin-bottom: clamp(16px, 2vw, 24px);
 }
 .glab .display-title > span {
   color: var(--signal);
@@ -36,8 +37,8 @@
   flex-wrap: wrap;
   gap: 10px 12px;
   border-bottom: 1px solid rgba(196, 214, 226, 0.16);
-  padding-bottom: 14px;
-  margin-bottom: 24px;
+  padding-bottom: 11px;
+  margin-bottom: 18px;
 }
 .glab-tabs button {
   position: relative;
@@ -137,9 +138,9 @@
 }
 .glab-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.84fr);
   align-items: stretch;
-  gap: clamp(20px, 2.5vw, 34px);
+  gap: clamp(20px, 2.4vw, 32px);
 }
 .glab-display,
 .glab-controls {
@@ -157,7 +158,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.13),
     0 24px 52px rgba(4, 8, 12, 0.48);
   border-radius: 16px;
-  padding: clamp(18px, 2.1vw, 26px);
+  padding: clamp(16px, 1.9vw, 22px);
 }
 .glab-viz-header {
   display: flex;
@@ -381,10 +382,10 @@
 }
 .glab-plot {
   cursor: crosshair;
-  max-height: 240px;
+  max-height: 360px;
 }
 .network-plot {
-  max-height: 240px;
+  max-height: 315px;
 }
 .glab-grid-line {
   stroke: rgba(204, 220, 232, 0.14);
@@ -457,7 +458,8 @@
 }
 @media (max-width: 650px) {
   .glab {
-    padding-block: 48px;
+    padding-top: 86px;
+    padding-bottom: 52px;
   }
   .glab .glab-heading {
     align-items: start;
