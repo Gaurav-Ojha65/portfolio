@@ -26,15 +26,21 @@ const Skills = lazy(() =>
 )
 const EngineeringJourney = lazy(() => import('./EngineeringJourney'))
 const Achievements = lazy(() => import('./Achievements'))
+const EvidenceVault = lazy(() => import('./EvidenceVault'))
 const Credentials = lazy(() => import('./Credentials'))
 const Contact = lazy(() =>
   import('./Profile').then((m) => ({ default: m.Contact })),
 )
 const CaseStudyPage = lazy(() => import('./CaseStudyPage'))
+const BehindEngineeringPage = lazy(() => import('./BehindEngineeringPage'))
 
 function readSlugFromPath(pathname: string): Project | null {
   const match = pathname.match(/^\/projects\/([a-z0-9-]+)\/?$/)
   return match ? projectBySlug(match[1]) ?? null : null
+}
+
+function isBehindPath(pathname: string): boolean {
+  return /^\/behind-the-engineering\/?$/.test(pathname)
 }
 
 function isHomePath(pathname: string): boolean {
@@ -82,9 +88,15 @@ export default function App() {
       ? readSlugFromPath(window.location.pathname)
       : null,
   )
+  const [routeBehind, setRouteBehind] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? isBehindPath(window.location.pathname)
+      : false,
+  )
   const [unknownRoute, setUnknownRoute] = useState<boolean>(() =>
     typeof window !== 'undefined'
       ? !readSlugFromPath(window.location.pathname) &&
+        !isBehindPath(window.location.pathname) &&
         !isHomePath(window.location.pathname)
       : false,
   )
@@ -126,6 +138,7 @@ export default function App() {
 
   const navigateHomeSection = useCallback((id: string) => {
     setRouteProject(null)
+    setRouteBehind(false)
     setUnknownRoute(false)
     returnStateRef.current = null
     if (window.location.pathname !== '/') {
@@ -266,17 +279,42 @@ export default function App() {
       if (window.location.pathname !== nextUrl) {
         window.history.pushState({ project: slug }, '', nextUrl)
       }
+      setRouteBehind(false)
       setUnknownRoute(false)
       setRouteProject(target)
     },
     [routeProject],
   )
 
+  const openBehindEngineering = useCallback(
+    (opener?: HTMLElement | null) => {
+      if (!routeProject && !routeBehind) {
+        returnStateRef.current = {
+          scrollY: window.scrollY,
+          projectId: selectedProjectId,
+          openerLabel: opener?.getAttribute('aria-label') ?? undefined,
+        }
+      }
+      if (!isBehindPath(window.location.pathname)) {
+        window.history.pushState({ behind: true }, '', '/behind-the-engineering')
+      }
+      setRouteProject(null)
+      setUnknownRoute(false)
+      setRouteBehind(true)
+    },
+    [routeProject, routeBehind, selectedProjectId],
+  )
+
   const returnToPortfolio = useCallback(() => {
     const saved = returnStateRef.current
     if (window.location.pathname !== '/') {
-      window.history.pushState(null, '', saved ? '/#projects' : '/')
+      window.history.pushState(
+        null,
+        '',
+        routeBehind ? '/#evidence-vault' : saved ? '/#projects' : '/',
+      )
     }
+    setRouteBehind(false)
     setUnknownRoute(false)
     setRouteProject(null)
     if (saved) {
@@ -287,7 +325,7 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: 'instant' })
       })
     }
-  }, [])
+  }, [routeBehind])
 
   const navigateExplorationStep = useCallback(
     (step: ExplorationStep) => {
@@ -303,15 +341,19 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       const target = readSlugFromPath(window.location.pathname)
+      const behind = isBehindPath(window.location.pathname)
       setRouteProject(target)
-      setUnknownRoute(!target && !isHomePath(window.location.pathname))
+      setRouteBehind(behind)
+      setUnknownRoute(
+        !target && !behind && !isHomePath(window.location.pathname),
+      )
       if (target) setSelectedProjectId(target.id)
       const parsedExplore = resolveExplorationFromSearch(window.location.search)
       setActiveExploration(parsedExplore)
       if (parsedExplore) {
         applyWalkthroughStep(parsedExplore.projectId, parsedExplore.stepIndex, false)
       }
-      if (!target && returnStateRef.current) {
+      if (!target && !behind && returnStateRef.current) {
         const saved = returnStateRef.current
         returnStateRef.current = null
         restoreFocusTarget(saved)
@@ -321,7 +363,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [applyWalkthroughStep])
 
-  const isCaseRoute = routeProject !== null || unknownRoute
+  const isCaseRoute = routeProject !== null || routeBehind || unknownRoute
 
   useEffect(() => {
     if (!unknownRoute) return
@@ -422,6 +464,17 @@ export default function App() {
     )
   }
 
+  if (routeBehind) {
+    return (
+      <Suspense fallback={null}>
+        <BehindEngineeringPage
+          onReturn={returnToPortfolio}
+          onNavigateVault={() => navigateHomeSection('evidence-vault')}
+        />
+      </Suspense>
+    )
+  }
+
   if (routeProject) {
     return (
       <Suspense fallback={null}>
@@ -500,8 +553,12 @@ export default function App() {
             />
             <EngineeringJourney onOpenStudy={openCaseStudy} />
             <Achievements />
+            <EvidenceVault
+              onOpenStudy={openCaseStudy}
+              onOpenBehindEngineering={openBehindEngineering}
+            />
             <Credentials />
-            <Contact />
+            <Contact onOpenBehindEngineering={openBehindEngineering} />
           </Suspense>
         )}
       </main>

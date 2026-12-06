@@ -341,7 +341,11 @@ export function Skills({
   )
 }
 
-export function Contact() {
+export function Contact({
+  onOpenBehindEngineering,
+}: {
+  onOpenBehindEngineering?: (opener?: HTMLElement | null) => void
+}) {
   const [status, setStatus] = useState('')
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
@@ -487,7 +491,21 @@ export function Contact() {
           <footer className="footer">
             <Brand />
             <span>© {new Date().getFullYear()} Gaurav Ojha</span>
-            <a href="#home">Back to top</a>
+            <div className="footer-nav-links">
+              <a href="#evidence-vault">Evidence Vault</a>
+              {onOpenBehindEngineering && (
+                <a
+                  href="/behind-the-engineering"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    onOpenBehindEngineering(e.currentTarget)
+                  }}
+                >
+                  Behind the Engineering
+                </a>
+              )}
+              <a href="#home">Back to top</a>
+            </div>
           </footer>
         </div>
       </div>

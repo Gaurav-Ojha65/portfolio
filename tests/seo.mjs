@@ -147,13 +147,20 @@ export async function verifySeoAndProduction({ browser, url, audit, checks }) {
   const locMatches = [...sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g)].map(
     (m) => m[1],
   )
-  assert.equal(locMatches.length, 7)
+  assert.equal(locMatches.length, 8)
   assert.ok(locMatches.includes(`${PRODUCTION_ORIGIN}/`))
+  assert.ok(locMatches.includes(`${PRODUCTION_ORIGIN}/behind-the-engineering`))
   for (const slug of SLUGS) {
     assert.ok(locMatches.includes(`${PRODUCTION_ORIGIN}/projects/${slug}`))
   }
 
+  const beRes = await fetch(`${url}/behind-the-engineering`)
+  assert.equal(beRes.status, 200)
+  const beHtml = await beRes.text()
+  assert.match(beHtml, /Behind the Engineering/)
+
   const redirects = await readFile('dist/_redirects', 'utf8')
+  assert.ok(redirects.includes('/behind-the-engineering/index.html'))
   for (const slug of SLUGS) {
     assert.ok(redirects.includes(`/projects/${slug}/index.html`))
   }

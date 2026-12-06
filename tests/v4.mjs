@@ -140,4 +140,42 @@ export async function verifyV4StageA({ page, phone, url, output, audit, checks }
   checks.push(
     'V4 Stage C: Optional Challenge mode across Banker, k-NN boundary, Cloud AZ recovery, and Neural tuning with exact math conditions & free-mode preservation',
   )
+
+  // Stage D: Searchable Evidence Vault & /behind-the-engineering technical case study
+  await page.goto(url + '/#evidence-vault', { waitUntil: 'networkidle' })
+  const vault = page.locator('#evidence-vault')
+  await expect(vault.locator('.vault-item-card')).toHaveCount(6)
+  await vault
+    .getByRole('group', { name: 'Filter evidence by category' })
+    .getByRole('button', { name: 'Model evaluations', exact: true })
+    .click()
+  await expect(vault.locator('.vault-item-card')).toHaveCount(3)
+  await vault.getByLabel('Search Evidence Vault').fill('XGBoost')
+  await expect(vault.locator('.vault-item-card')).toHaveCount(1)
+  await vault.getByLabel('Search Evidence Vault').fill('')
+  await vault
+    .getByRole('group', { name: 'Filter evidence by category' })
+    .getByRole('button', { name: 'All', exact: true })
+    .click()
+  await vault.getByRole('button', { name: /Show all .* verified receipts/ }).click()
+  const totalReceipts = await vault.locator('.vault-item-card').count()
+  assert.ok(totalReceipts > 6, 'Expected expanded Evidence Vault list')
+  await audit(page, 'V4 Stage D — Evidence Vault')
+  await vault.screenshot({ path: path.join(output, 'v4-stage-d-vault.png') })
+
+  await vault.getByRole('link', { name: /Read Behind the Engineering/ }).click()
+  await expect(page).toHaveURL(/\/behind-the-engineering$/)
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Behind the Engineering.' }),
+  ).toBeVisible()
+  await page.locator('.behind-evolution-grid img').first().evaluate((img) => img.decode())
+  await expect(page).toHaveTitle(/Behind the Engineering/)
+  await audit(page, 'V4 Stage D — Behind the Engineering')
+  await page.screenshot({ path: path.join(output, 'v4-stage-d-behind.png') })
+  await page.getByRole('button', { name: 'Return to portfolio' }).click()
+  await expect(page).not.toHaveURL(/\/behind-the-engineering/)
+
+  checks.push(
+    'V4 Stage D: Progressive-disclosure Evidence Vault search/filters, metric-to-source links, and /behind-the-engineering route + evolution visual verification',
+  )
 }

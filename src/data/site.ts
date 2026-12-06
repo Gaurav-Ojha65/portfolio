@@ -191,6 +191,70 @@ export function buildHomeJsonLd(
   }
 }
 
+export const BEHIND_ENGINEERING_PATH = '/behind-the-engineering'
+
+export function behindEngineeringMeta(origin: string): PageSeoMeta {
+  const base = normalizeOrigin(origin)
+  return {
+    title: 'Behind the Engineering — Portfolio Architecture & Benchmarks | Gaurav Ojha',
+    description:
+      'Technical case study of Portfolio V4: React 19, TypeScript, WebGL2 relief shaders, procedural Three.js PBR hardware, lazy loading, visual evolution diffs, automated tests, and honest AI-assisted workflow transparency.',
+    canonicalUrl: base + BEHIND_ENGINEERING_PATH,
+    ogType: 'article',
+    ogImageUrl: base + MAIN_OG_PATH,
+    ogImageAlt: 'Behind the Engineering — Gaurav Ojha Portfolio Architecture & Benchmarks',
+  }
+}
+
+export function buildBehindEngineeringJsonLd(
+  origin: string,
+): Record<string, unknown> {
+  const base = normalizeOrigin(origin)
+  const pageUrl = base + BEHIND_ENGINEERING_PATH
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'TechArticle',
+        '@id': pageUrl + '#article',
+        headline: 'Behind the Engineering — Portfolio Architecture & Benchmarks',
+        description:
+          'Application architecture, rendering pipeline, performance gating, solved defects, dated browser checks, and development transparency for Portfolio V4.',
+        url: pageUrl,
+        mainEntityOfPage: pageUrl,
+        author: {
+          '@type': 'Person',
+          '@id': base + '/#person',
+          name: PERSON_NAME,
+          url: base + '/',
+        },
+        isPartOf: {
+          '@type': 'WebSite',
+          url: base + '/',
+          name: SITE_NAME,
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Portfolio',
+            item: base + '/',
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Behind the Engineering',
+            item: pageUrl,
+          },
+        ],
+      },
+    ],
+  }
+}
+
 export function buildProjectJsonLd(
   project: Project,
   origin: string,

@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import { projects } from './src/data/projects'
 import {
+  BEHIND_ENGINEERING_PATH,
+  behindEngineeringMeta,
+  buildBehindEngineeringJsonLd,
   buildHomeJsonLd,
   buildProjectJsonLd,
   homePageMeta,
@@ -116,6 +119,19 @@ function productionSeoPlugin(): Plugin {
     configurePreviewServer(server) {
       server.middlewares.use((req, res, next) => {
         const pathname = (req.url || '/').split('?')[0]
+        if (/^\/behind-the-engineering\/?$/.test(pathname)) {
+          const beHtml = path.join(
+            outDir,
+            'behind-the-engineering',
+            'index.html',
+          )
+          if (fs.existsSync(beHtml)) {
+            res.statusCode = 200
+            res.setHeader('Content-Type', 'text/html; charset=utf-8')
+            res.end(fs.readFileSync(beHtml, 'utf8'))
+            return
+          }
+        }
         const match = pathname.match(/^\/projects\/([a-z0-9-]+)\/?$/)
         if (match) {
           const candidate = path.join(outDir, 'projects', match[1], 'index.html')
@@ -162,6 +178,18 @@ function productionSeoPlugin(): Plugin {
         fs.writeFileSync(path.join(routeDir, 'index.html'), routeHtml)
       }
 
+      const beDir = path.join(distDir, 'behind-the-engineering')
+      fs.mkdirSync(beDir, { recursive: true })
+      fs.writeFileSync(
+        path.join(beDir, 'index.html'),
+        applySeoToHtml(
+          baseHtml,
+          behindEngineeringMeta(site.origin),
+          site.robots,
+          buildBehindEngineeringJsonLd(site.origin),
+        ),
+      )
+
       const robotsTxt = site.isPreview
         ? `User-agent: *\nAllow: /\nDisallow: /404.html\n`
         : `User-agent: *\nAllow: /\nDisallow: /404.html\n\nSitemap: ${site.origin}/sitemap.xml\n`
@@ -175,6 +203,7 @@ function productionSeoPlugin(): Plugin {
 
       const sitemapUrls = [
         { loc: `${site.origin}/`, priority: '1.0' },
+        { loc: `${site.origin}${BEHIND_ENGINEERING_PATH}`, priority: '0.85' },
         ...projects.map((p) => ({
           loc: `${site.origin}/projects/${p.slug}`,
           priority: '0.9',
