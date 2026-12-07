@@ -41,7 +41,7 @@ export default function Hero({
   const pose = useRef({ mode, rotation, pointerX: 0, pointerY: 0, calm })
   pose.current.calm = calm
   const drag = useRef<{ x: number; angle: number } | null>(null)
-  const requestFrame = useRef<() => void>(() => {})
+  const requestFrame = useRef<() => void>(() => { })
   useEffect(() => {
     pose.current.mode = mode
     pose.current.rotation = rotation

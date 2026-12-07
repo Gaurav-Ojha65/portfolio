@@ -222,7 +222,7 @@ function lines(canvas: HTMLCanvasElement, source: HTMLCanvasElement): Renderer {
       ctx.fillRect(0, 0, w, h)
       ctx.globalCompositeOperation = 'source-over'
     },
-    dispose: () => {},
+    dispose: () => { },
   }
 }
 

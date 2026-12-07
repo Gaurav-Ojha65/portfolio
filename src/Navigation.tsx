@@ -74,7 +74,7 @@ export function goToSection(id: string) {
   if (document.startViewTransition && !isCalmMode()) {
     const transition = document.startViewTransition(jump)
     // A second navigation may supersede the first transition.
-    void transition.ready.catch(() => {})
+    void transition.ready.catch(() => { })
   } else jump()
 }
 
@@ -201,7 +201,7 @@ export default function Navigation() {
       const bottom =
         window.scrollY > 0 &&
         Math.ceil(window.scrollY + window.innerHeight) >=
-          document.documentElement.scrollHeight - 2
+        document.documentElement.scrollHeight - 2
       setActive(bottom ? 'contact' : (last?.[0] ?? 'home'))
       const scrollable = Math.max(
         1,

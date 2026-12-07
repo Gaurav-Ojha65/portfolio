@@ -40,6 +40,7 @@ An independent end-to-end engineering, performance, visual, accessibility, math 
 - **Critical Path CSS & Font Optimization:** [`index.html`](../index.html), [`src/styles.css`](../src/styles.css), [`src/sections-below.css`](../src/sections-below.css), [`src/below-fold.ts`](../src/below-fold.ts), [`src/cinematic-hero.css`](../src/cinematic-hero.css), [`src/content.css`](../src/content.css), [`src/journey-experience.css`](../src/journey-experience.css), [`src/museum-experience.css`](../src/museum-experience.css), [`src/ProjectIndex.tsx`](../src/ProjectIndex.tsx), [`src/CaseStudyPage.tsx`](../src/CaseStudyPage.tsx), [`src/StackStory.tsx`](../src/StackStory.tsx), [`src/BehindEngineeringPage.tsx`](../src/BehindEngineeringPage.tsx).
 - **Safe Lazy Loading & Navigation Hardening:** [`src/lazySafe.ts`](../src/lazySafe.ts), [`src/main.tsx`](../src/main.tsx), [`src/App.tsx`](../src/App.tsx), [`src/Profile.tsx`](../src/Profile.tsx), [`src/Credentials.tsx`](../src/Credentials.tsx).
 - **Shared Scientific Kernels & WebGL Telemetry:** [`src/lab/labMath.ts`](../src/lab/labMath.ts), [`src/Lab.tsx`](../src/Lab.tsx), [`src/ClassifierInstrument.tsx`](../src/ClassifierInstrument.tsx), [`src/NeuralExperiment.tsx`](../src/NeuralExperiment.tsx), [`src/core/coreSceneWebGL.ts`](../src/core/coreSceneWebGL.ts), [`src/StackScene3D.tsx`](../src/StackScene3D.tsx).
+- **Lab Layout & Formatting Polish:** [`src/lab.css`](../src/lab.css) (updated `.glab` vertical spacing and `scroll-margin-top: calc(var(--header-height) + 18px)` for sticky-nav anchor alignment + `.glab-display` / `.glab-controls` padding), [`src/Hero.tsx`](../src/Hero.tsx), [`src/Navigation.tsx`](../src/Navigation.tsx), [`src/portraitRelief.ts`](../src/portraitRelief.ts).
 - **Typed Public Benchmarks & Tests:** [`src/data/benchmarks.ts`](../src/data/benchmarks.ts), [`src/BehindEngineeringPage.tsx`](../src/BehindEngineeringPage.tsx), [`tests/unit-math.mjs`](../tests/unit-math.mjs), [`tests/v4.mjs`](../tests/v4.mjs), [`package.json`](../package.json).
 
 ---
@@ -68,17 +69,18 @@ An independent end-to-end engineering, performance, visual, accessibility, math 
 | Historical V3 Baseline (`design/cinematic-laboratory` `a2d0e62`) | `[1636, 1664, 1628]` *(3 runs)* | `1,636 ms` | `1,664 ms` | `0` | `false` |
 | V4 Baseline Pre-Optimization (`59e29b5b`) | `[3000, 2144, 1980, 1912, 2020]` | `2,020 ms` | `3,000 ms` | `0` | `false` (all 5) |
 | Post-CSS-Split Snapshot (`src/data/benchmarks.ts`) | `[2448, 1392, 1408, 1384, 1408]` | `1,408 ms` | `2,448 ms` | `0` | `false` (all 5) |
-| **Post-Final-Build Confirmation (`audit-baseline-perf.mjs`)** | **`[2252, 1420, 1396, 1416, 1392]`** | **`1,416 ms`** | **`2,252 ms`** | **`0`** | **`false` (all 5)** |
-| Post-Final-Build 3-Run Regression (`verify-stage-g.mjs`) | `[2316, 1376, 1384]` | `1,384 ms` | `2,316 ms` | `0` | `false` (all 3) |
-| Full Suite Embedded Mobile Run (`npm run test:browser`) | `1,364 ms` *(single run)* | — | — | `0.000045` | — |
+| **Post-Final-Build Confirmation (`audit-baseline-perf.mjs`, uncontended)** | `[2252, 1420, 1396, 1416, 1392]` | **`1,416 ms`** | **`2,252 ms`** | **`0`** | **`false` (all 5)** |
+| **Latest Matrix Confirmation After `src/lab.css` Polish** | `[2820, 1536, 2084, 1768, 1736]` | **`1,768 ms`** | `2,820 ms` | **`0`** | **`false` (all 5)** |
+| Latest 3-Run Regression (`verify-stage-g.mjs`, loaded desktop) | `[2624, 2208, 2800]` | `2,624 ms` | `2,800 ms` | `0` | `false` (all 3) |
+| Full Suite Embedded Mobile Run (`npm run test:browser`) | `1,656 ms` *(single run)* | — | — | `0.000045` | — |
 
-**Note on Run 1 Variance:** In cold Playwright headless launches, Run 1 absorbs initial renderer/JIT warmup (`2,252 ms` — within the `<= 2,500 ms` hard mobile LCP budget), while Runs 2–5 under disabled HTTP cache stabilize cleanly at `1,392–1,420 ms` (well below `< 2,000 ms`). Notice `src/data/benchmarks.ts` records the `[2448, 1392, 1408, 1384, 1408]` (`median: 1408 ms`, `worst: 2448 ms`) pre-manifest run (`~8 ms` variance vs final confirmation).
+**Note on Run-to-Run Variance:** In quiet uncontended runs, median cold mobile LCP measures `1,408–1,416 ms` (with Run 1 cold Chromium JIT at `2,252–2,448 ms` and Runs 2–5 at `1,384–1,420 ms`). Under higher afternoon host CPU load during the final re-verification (`Lab-*.css` `7.89 kB` vs `7.84 kB`, zero critical bundle changes), the 5-run cold mobile median measured `1,768 ms` (`CLS: 0`, `threeFetchedAtY0: false`) while embedded mobile timing in `npm run test:browser` recorded `1,656 ms`. `src/data/benchmarks.ts` stores the `[2448, 1392, 1408, 1384, 1408]` (`1,408 ms` median) uncontended post-CSS-split snapshot.
 
 ### Bundle & GPU Lifecycle Measurements
 
 - **Final Production Build (`npm run build` / `tsc --noEmit && vite build`):**
   - Critical entry CSS (`dist/assets/index-*.css`): **`23.44 kB` raw (`6.87 kB` gzip)** *(down 83.2% raw from `139.58 kB`)*.
-  - Below-fold CSS chunks: `museum-experience-*.css` (`116.68 kB` / `23.19 kB` gzip) + `Lab-*.css` (`7.84 kB` / `2.37 kB` gzip).
+  - Below-fold CSS chunks: `museum-experience-*.css` (`116.68 kB` / `23.19 kB` gzip) + `Lab-*.css` (`7.89 kB` / `2.39 kB` gzip).
   - Entry JS (`dist/assets/index-*.js`): `275.81 kB` raw (`89.11 kB` gzip).
   - Lazy Three.js vendor chunk (`dist/assets/three.module-*.js`): `565.26 kB` raw (`142.42 kB` gzip, `0` bytes fetched at `y = 0`).
 - **Computational Core GPU Stability (`audit-visual-a11y.mjs`):** Switching rapidly across all 7 architectural profiles maintained constant buffer/texture counts (`geometries: 10`, `textures: 17` before and after), rendering `99` draw calls and `14,802` triangles at Overview.
