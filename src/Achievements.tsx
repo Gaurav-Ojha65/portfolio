@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import { Disclosure } from './Disclosure'
 import { resumeUrl } from './Navigation'
 import { legacy } from './data/projects'
 
@@ -95,15 +96,10 @@ export default function Achievements() {
             Milestones<span>.</span>
           </h2>
           <p>
-            Competitions, algorithmic problem solving, academic standing, and
-            community teaching backed by linked source documents.
+            Competitions, algorithms, academics and community records backed by linked sources.
           </p>
           <div className="milestone-summary-strip">
-            <span>05 Documented entries</span>
-            <span>
-              Competition &amp; academic entries link to my résumé; community
-              teaching links to public records.
-            </span>
+            <span>05 Documented milestones</span>
           </div>
         </div>
         <div className="milestone-grid milestone-proof-wall">
@@ -133,11 +129,17 @@ export default function Achievements() {
               )}
               <div className="milestone-body">
                 <h3 className="milestone-title">{m.title}</h3>
+              </div>
+              <Disclosure
+                label="Record details"
+                variant={m.variant === 'marquee' ? 'dark' : 'light'}
+                className="milestone-disclosure"
+              >
                 <p className="milestone-issuer">{m.issuer}</p>
                 <p className="milestone-note">{m.note}</p>
-              </div>
-              <div className="milestone-foot">
                 <span className="milestone-evidence">{m.evidenceType}</span>
+              </Disclosure>
+              <div className="milestone-foot">
                 <a
                   className="milestone-source"
                   href={m.source}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './below-fold'
 import { ArrowLeft, ArrowUpRight, Check, Download, Share2 } from 'lucide-react'
+import { Disclosure } from './Disclosure'
 import { resumeUrl } from './Navigation'
 import {
   behindEngineeringMeta,
@@ -239,20 +240,66 @@ export default function BehindEngineeringPage({
               <span className="case-sec-num">01 // ARCHITECTURE</span>
               <h2>Application Architecture</h2>
               <p>
-                This portfolio pairs a React 19 + TypeScript single-page application
-                with a custom Vite 7 static HTML emitter (<code>vite.config.ts</code>)
-                generating isolated meta tags, canonical links, Open Graph previews,
-                sitemap URLs, and JSON-LD graphs for <code>/</code>, all six{' '}
-                <code>/projects/&lt;slug&gt;</code> routes, and{' '}
-                <code>/behind-the-engineering</code>.
+                Isolated route metadata, lazy WebGL boundaries, and zero-store context sync:
               </p>
-              <p>
-                Shared intelligence modules (<code>projectIntelligence.ts</code>,{' '}
-                <code>knowledgeGraph.ts</code>, and <code>evidenceVault.ts</code>)
-                synchronize project walkthroughs, URL deep links, knowledge graph
-                relationships, and Evidence Vault queries without imposing opaque
-                global stores or hijacking passive scrolling.
-              </p>
+              <figure className="behind-diagram-card">
+                <svg
+                  viewBox="0 0 680 148"
+                  className="behind-arch-svg"
+                  role="img"
+                  aria-label="Portfolio application architecture from minimal CSS/HTML entry shell to IntersectionObserver WebGL gates and shared math kernels"
+                >
+                  <rect x="8" y="22" width="144" height="104" rx="10" fill="#121d28" stroke="#edbf77" strokeWidth="1.2" />
+                  <text x="80" y="54" textAnchor="middle" fill="#f5ce8d" fontSize="10" fontFamily="monospace">CRITICAL SHELL</text>
+                  <text x="80" y="76" textAnchor="middle" fill="#f4f2ec" fontSize="13" fontWeight="600">Hero + Nav</text>
+                  <text x="80" y="96" textAnchor="middle" fill="#9eb2bf" fontSize="10">{PORTFOLIO_BENCHMARKS.criticalCssSplit.afterRawKb} kB CSS</text>
+                  <text x="80" y="112" textAnchor="middle" fill="#9eb2bf" fontSize="10">y = 0 instant paint</text>
+
+                  <path d="M 154 74 H 188" stroke="#edbf77" strokeWidth="1.5" strokeDasharray="4 3" />
+                  <rect x="190" y="22" width="146" height="104" rx="10" fill="#121d28" stroke="rgba(124,197,224,0.65)" strokeWidth="1.2" />
+                  <text x="263" y="54" textAnchor="middle" fill="#7cc5e0" fontSize="10" fontFamily="monospace">LAZY &amp; IO GATES</text>
+                  <text x="263" y="76" textAnchor="middle" fill="#f4f2ec" fontSize="13" fontWeight="600">lazySafe + IO</text>
+                  <text x="263" y="96" textAnchor="middle" fill="#9eb2bf" fontSize="10">Three.js deferred</text>
+                  <text x="263" y="112" textAnchor="middle" fill="#9eb2bf" fontSize="10">unload abort safe</text>
+
+                  <path d="M 338 74 H 372" stroke="#7cc5e0" strokeWidth="1.5" strokeDasharray="4 3" />
+                  <rect x="374" y="22" width="142" height="104" rx="10" fill="#121d28" stroke="rgba(255,255,255,0.28)" strokeWidth="1.2" />
+                  <text x="445" y="54" textAnchor="middle" fill="#edbf77" fontSize="10" fontFamily="monospace">SHARED KERNELS</text>
+                  <text x="445" y="76" textAnchor="middle" fill="#f4f2ec" fontSize="13" fontWeight="600">labMath + Graph</text>
+                  <text x="445" y="96" textAnchor="middle" fill="#9eb2bf" fontSize="10">Unit tested</text>
+                  <text x="445" y="112" textAnchor="middle" fill="#9eb2bf" fontSize="10">URL state sync</text>
+
+                  <path d="M 518 74 H 546" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" strokeDasharray="4 3" />
+                  <rect x="548" y="22" width="124" height="104" rx="10" fill="#121d28" stroke="rgba(255,255,255,0.28)" strokeWidth="1.2" />
+                  <text x="610" y="54" textAnchor="middle" fill="#7cc5e0" fontSize="10" fontFamily="monospace">BUILD EMITTER</text>
+                  <text x="610" y="76" textAnchor="middle" fill="#f4f2ec" fontSize="13" fontWeight="600">8 Static URLs</text>
+                  <text x="610" y="96" textAnchor="middle" fill="#9eb2bf" fontSize="10">JSON-LD + OG</text>
+                  <text x="610" y="112" textAnchor="middle" fill="#9eb2bf" fontSize="10">Sitemap + SEO</text>
+                </svg>
+                <figcaption>
+                  Runtime pipeline separating initial critical CSS ({PORTFOLIO_BENCHMARKS.criticalCssSplit.afterGzipKb} kB gzip) from lazy below-the-fold chunks, Three.js viewport gates, shared math helpers, and static route generation.
+                </figcaption>
+              </figure>
+              <Disclosure
+                label="Architecture module details"
+                variant="light"
+              >
+                <p>
+                  This portfolio pairs a React 19 + TypeScript single-page application
+                  with a custom Vite 7 static HTML emitter (<code>vite.config.ts</code>)
+                  generating isolated meta tags, canonical links, Open Graph previews,
+                  sitemap URLs, and JSON-LD graphs for <code>/</code>, all six{' '}
+                  <code>/projects/&lt;slug&gt;</code> routes, and{' '}
+                  <code>/behind-the-engineering</code>.
+                </p>
+                <p>
+                  Shared intelligence modules (<code>projectIntelligence.ts</code>,{' '}
+                  <code>knowledgeGraph.ts</code>, and <code>evidenceVault.ts</code>)
+                  synchronize project walkthroughs, URL deep links, knowledge graph
+                  relationships, and Evidence Vault queries without imposing opaque
+                  global stores or hijacking passive scrolling.
+                </p>
+              </Disclosure>
             </section>
 
             <section id="be-rendering" className="case-block">
@@ -318,6 +365,32 @@ export default function BehindEngineeringPage({
                   <code>dispose()</code> on cleanup.
                 </li>
               </ul>
+              <figure className="behind-bench-chart" aria-label="Measured cold mobile LCP comparison across historical and release milestones">
+                <div className="behind-bench-row">
+                  <span>V3 baseline ({PORTFOLIO_BENCHMARKS.historicalV3Baseline.commit}, historical)</span>
+                  <div className="behind-bench-track">
+                    <i style={{ width: `${Math.round((PORTFOLIO_BENCHMARKS.historicalV3Baseline.medianMs / 2500) * 100)}%` }} />
+                  </div>
+                  <b>{PORTFOLIO_BENCHMARKS.historicalV3Baseline.medianMs} ms</b>
+                </div>
+                <div className="behind-bench-row">
+                  <span>V4 release median ({PORTFOLIO_BENCHMARKS.criticalCssSplit.afterRawKb} kB CSS split)</span>
+                  <div className="behind-bench-track is-amber">
+                    <i style={{ width: `${Math.round((PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.medianMs / 2500) * 100)}%` }} />
+                  </div>
+                  <b>{PORTFOLIO_BENCHMARKS.v4ColdMobileLcp.medianMs} ms</b>
+                </div>
+                <div className="behind-bench-row">
+                  <span>Hard mobile budget ceiling</span>
+                  <div className="behind-bench-track is-budget">
+                    <i style={{ width: '100%' }} />
+                  </div>
+                  <b>2,500 ms</b>
+                </div>
+                <figcaption>
+                  Scaled against the 2,500 ms mobile LCP budget under 390×844 viewport, 4× CPU slowdown, and 1.6 Mbps network throttling.
+                </figcaption>
+              </figure>
             </section>
 
             <section id="be-evolution" className="case-block">

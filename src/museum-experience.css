@@ -2951,6 +2951,75 @@ html[data-focus-mode='true'] .tagline-word {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.journey-note-disclosure,
+.milestone-disclosure,
+.vault-item-disclosure {
+  margin-top: 4px;
+}
+
+.behind-diagram-card,
+.behind-bench-chart {
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #ece9e0;
+  border: 1px solid rgba(19, 28, 36, 0.14);
+  display: grid;
+  gap: 12px;
+}
+
+.behind-arch-svg {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #0b131c;
+}
+
+.behind-diagram-card figcaption,
+.behind-bench-chart figcaption {
+  font-size: 0.84rem;
+  color: #2f3d47;
+  line-height: 1.45;
+}
+
+.behind-bench-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.3fr) minmax(120px, 2fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.84rem;
+  color: #16222c;
+}
+
+.behind-bench-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(16, 24, 32, 0.12);
+  overflow: hidden;
+}
+
+.behind-bench-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #35586b;
+}
+
+.behind-bench-track.is-amber i {
+  background: #9f6015;
+}
+
+.behind-bench-track.is-budget i {
+  background: rgba(16, 24, 32, 0.25);
+}
+
+@media (max-width: 640px) {
+  .behind-bench-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}
+
 .vault-open-link,
 .vault-study-link {
   display: inline-flex;

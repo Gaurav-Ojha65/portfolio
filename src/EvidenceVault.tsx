@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowUpRight, FileSearch, ShieldCheck } from 'lucide-react'
+import { Disclosure } from './Disclosure'
 import {
   evidenceCategories,
   evidenceItems,
@@ -53,8 +54,7 @@ export default function EvidenceVault({
             </h2>
           </div>
           <p>
-            Search repositories, source-code commits, model evaluations,
-            certificates, and the portfolio’s own architecture case study.
+            Search verified commits, evaluations, certificates and source code.
           </p>
         </div>
 
@@ -63,7 +63,6 @@ export default function EvidenceVault({
             <div key={proof.metric} className="vault-metric-card">
               <span className="vault-metric-proj">{proof.projectTitle}</span>
               <strong>{proof.metric}</strong>
-              <p>{proof.claim}</p>
               {proof.routePath && onOpenBehindEngineering ? (
                 <a
                   href={proof.href}
@@ -115,7 +114,7 @@ export default function EvidenceVault({
             <FileSearch size={14} aria-hidden="true" />
             <input
               type="search"
-              placeholder="Search metrics, commits, certificates…"
+              placeholder="Search commits, metrics, certs…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -130,8 +129,6 @@ export default function EvidenceVault({
                 <span className="vault-subject">{item.subject}</span>
               </div>
               <h3>{item.title}</h3>
-              <p>{item.summary}</p>
-              <span className="vault-provenance">{item.provenance}</span>
               <div className="vault-item-actions">
                 {item.routePath && onOpenBehindEngineering ? (
                   <a
@@ -164,6 +161,14 @@ export default function EvidenceVault({
                   </button>
                 )}
               </div>
+              <Disclosure
+                label="Provenance &amp; details"
+                variant="dark"
+                className="vault-item-disclosure"
+              >
+                <p>{item.summary}</p>
+                <span className="vault-provenance">{item.provenance}</span>
+              </Disclosure>
             </article>
           ))}
         </div>

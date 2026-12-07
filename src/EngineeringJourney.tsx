@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Disclosure } from './Disclosure'
 import { resumeUrl, useCalmMode } from './Navigation'
 
 type ChapterLink = {
@@ -578,9 +579,7 @@ export default function EngineeringJourney({
           </figure>
 
           <p className="journey-bio">
-            Third-year B.Tech CSE student (8.47 CGPA) focused on intelligent ML
-            applications, reliable backend services, and automated cloud
-            infrastructure.
+            B.Tech CSE (8.47 CGPA) · ML systems, backend services, and cloud infrastructure.
           </p>
 
           <div
@@ -712,7 +711,6 @@ export default function EngineeringJourney({
                     <small className="journey-chapter-sub">
                       {chapter.subtitle}
                     </small>
-                    <p className="journey-chapter-summary">{chapter.summary}</p>
                     <ul
                       className="journey-facts"
                       aria-label={chapter.title + ' highlights'}
@@ -721,6 +719,13 @@ export default function EngineeringJourney({
                         <li key={fact}>{fact}</li>
                       ))}
                     </ul>
+                    <Disclosure
+                      label="Chapter notes"
+                      variant="dark"
+                      className="journey-note-disclosure"
+                    >
+                      <p className="journey-chapter-summary">{chapter.summary}</p>
+                    </Disclosure>
                     <div className="journey-chapter-links">
                       {chapter.links.map((item) =>
                         item.caseSlug ? (
