@@ -601,8 +601,7 @@ export default function Credentials({
                 </div>
 
                 <p className="privacy-caption">
-                  Public copies preserve the awards and omit personal
-                  identifiers.
+                  Public redacted copies.
                 </p>
               </aside>
             </div>
@@ -618,7 +617,6 @@ export default function Credentials({
               </h2>
             </div>
             <div className="certs-head-row">
-              <p>Certificates from my coursework and training.</p>
               {compactArchive && !isMobile && !isReduced && !focusMode ? (
                 <button
                   type="button"
@@ -703,7 +701,7 @@ export default function Credentials({
           </div>
 
           <p className="privacy-caption">
-            Public copies preserve the awards and omit personal identifiers.
+            Public redacted copies.
           </p>
         </div>
       )}

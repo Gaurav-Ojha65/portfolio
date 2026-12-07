@@ -221,8 +221,7 @@ export default function Hero({
               <br /> into <em>software.</em>
             </p>
             <p className="intro">
-              Machine learning, backend systems
-              <br className="wide-break" /> and cloud infrastructure.
+              ML systems, backend APIs &amp; cloud infrastructure.
             </p>
             <div className="hero-actions">
               <a className="solid-link" href="#projects">

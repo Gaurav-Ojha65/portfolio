@@ -403,8 +403,7 @@ export function Contact({
                 <span>.</span>
               </h2>
               <p className="contact-intro">
-                Third-year B.Tech CSE student (8.47 CGPA) pursuing AI/ML
-                engineering, backend systems, and cloud infrastructure roles.
+                AI/ML engineering, backend systems &amp; cloud roles.
               </p>
             </div>
             <div className="contact-signature-card">
@@ -448,7 +447,6 @@ export function Contact({
               <div>
                 <strong>Gaurav Ojha</strong>
                 <span>Varanasi · LPU Punjab</span>
-                <small>G/O · Living Intelligence</small>
               </div>
             </div>
           </div>
@@ -500,7 +498,6 @@ export function Contact({
                     />
                   </label>
                   <a href={draft}>Open email draft</a>
-                  <small>Send it from your email app.</small>
                 </div>
               </details>
             </div>
@@ -511,7 +508,7 @@ export function Contact({
               >
                 <div>
                   <span>GitHub</span>
-                  <small>@Gaurav-Ojha65 · Source repositories</small>
+                  <small>@Gaurav-Ojha65</small>
                 </div>
                 <ArrowUpRight size={16} aria-hidden="true" />
               </a>
@@ -521,13 +518,13 @@ export function Contact({
               >
                 <div>
                   <span>LinkedIn</span>
-                  <small>in/gaurav-ojha18 · Education &amp; updates</small>
+                  <small>in/gaurav-ojha18</small>
                 </div>
                 <ArrowUpRight size={16} aria-hidden="true" />
               </a>
               <div className="contact-dossier-note">
                 <span>Academic Base</span>
-                <small>Lovely Professional University · Phagwara, Punjab</small>
+                <small>LPU · Phagwara, Punjab</small>
               </div>
             </div>
           </div>

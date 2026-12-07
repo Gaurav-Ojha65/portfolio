@@ -263,4 +263,87 @@ export async function verifyV4StageA({ page, phone, url, output, audit, checks }
   checks.push(
     'V4 Audit Hardening: Invalid URL fallback, clamped step URL normalization, footer-dock non-overlap clearance, and heading hierarchy continuity',
   )
+
+  // Stage H: V4.1 Visual-First Progressive Disclosure, Keyboard, Touch & Deep Info Access
+  await page.goto(url + '/', { waitUntil: 'networkidle' })
+  await page.mouse.wheel(0, 120)
+  await page.waitForTimeout(500)
+
+  // 1. Computational Core disclosure keyboard toggle
+  const coreSec = page.locator('#stack-story')
+  await coreSec.scrollIntoViewIfNeeded()
+  const coreBtn = coreSec.getByRole('button', { name: /Specifications/i })
+  await expect(coreBtn).toHaveAttribute('aria-expanded', 'false')
+  await coreBtn.focus()
+  await page.keyboard.press('Enter')
+  await expect(coreBtn).toHaveAttribute('aria-expanded', 'true')
+  await expect(coreSec.locator('.stack-tools')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(coreBtn).toHaveAttribute('aria-expanded', 'false')
+
+  // 2. Projects disclosure reveals previously visible full summary & secondary actions
+  const projSec = page.locator('#projects')
+  await projSec.scrollIntoViewIfNeeded()
+  const projToggle = projSec.getByRole('button', { name: 'Technical summary · CivicResolve AI' })
+  await expect(projToggle).toHaveAttribute('aria-expanded', 'false')
+  await projToggle.click()
+  await expect(projToggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(projSec.locator('.stage-takeaway').first()).toBeVisible()
+
+  // 3. Dock notes toggle + Lab & DNA disclosures
+  await page.goto(url + '/?explore=civicresolve-ai&step=1', { waitUntil: 'networkidle' })
+  const vfDock = page.locator('.intelligence-dock')
+  const dockNotes = vfDock.getByRole('button', { name: 'Stage notes' })
+  await expect(dockNotes).toHaveAttribute('aria-expanded', 'false')
+  await dockNotes.click()
+  await expect(dockNotes).toHaveAttribute('aria-expanded', 'true')
+  await expect(vfDock.locator('.intel-sim-note')).toBeVisible()
+  await vfDock.getByRole('button', { name: 'Exit guided exploration' }).click()
+
+  const expSec = page.locator('#experiments')
+  await expSec.scrollIntoViewIfNeeded()
+  const algoToggle = expSec.getByRole('tabpanel').getByRole('button', { name: 'Algorithm explanation' })
+  await expect(algoToggle).toHaveAttribute('aria-expanded', 'false')
+  await algoToggle.click()
+  await expect(algoToggle).toHaveAttribute('aria-expanded', 'true')
+
+  const dnaSec = page.locator('#skills')
+  await dnaSec.scrollIntoViewIfNeeded()
+  const dnaToggle = dnaSec.getByRole('button', { name: /Technology matrix/i })
+  await expect(dnaToggle).toHaveAttribute('aria-expanded', 'false')
+  await dnaToggle.click()
+  await expect(dnaToggle).toHaveAttribute('aria-expanded', 'true')
+  await dnaToggle.click()
+  await expect(dnaToggle).toHaveAttribute('aria-expanded', 'false')
+
+  // 4. Touch disclosure checks on Journey, Achievements & Evidence Vault (mobile)
+  await phone.goto(url + '/', { waitUntil: 'networkidle' })
+  await phone.mouse.wheel(0, 120)
+  await phone.waitForTimeout(500)
+  const mobNotes = phone.locator('#about').getByRole('button', { name: 'Chapter notes' }).first()
+  await mobNotes.scrollIntoViewIfNeeded()
+  await expect(mobNotes).toHaveAttribute('aria-expanded', 'false')
+  await mobNotes.tap()
+  await expect(mobNotes).toHaveAttribute('aria-expanded', 'true')
+  const mobVaultToggle = phone.locator('#evidence-vault').getByRole('button', { name: /Provenance/i }).first()
+  await mobVaultToggle.scrollIntoViewIfNeeded()
+  await expect(mobVaultToggle).toHaveAttribute('aria-expanded', 'false')
+  await mobVaultToggle.tap()
+  await expect(mobVaultToggle).toHaveAttribute('aria-expanded', 'true')
+
+  // 5. Case Study & Behind the Engineering diagram + chart + disclosure verification
+  await page.goto(url + '/projects/civicresolve-ai', { waitUntil: 'networkidle' })
+  const csToggle = page.getByRole('button', { name: /Inspect implementation specifications/i })
+  await expect(csToggle).toHaveAttribute('aria-expanded', 'false')
+  await csToggle.click()
+  await expect(csToggle).toHaveAttribute('aria-expanded', 'true')
+
+  await page.goto(url + '/behind-the-engineering', { waitUntil: 'networkidle' })
+  await expect(page.locator('.behind-arch-svg')).toBeVisible()
+  await expect(page.locator('.behind-bench-chart')).toBeVisible()
+  await audit(page, 'V4.1 Visual-First Progressive Disclosure')
+
+  checks.push(
+    'V4.1 Visual-First: Accessible progressive disclosures, keyboard & touch toggling, preserved tech details, and visual architecture/benchmark charts',
+  )
 }
