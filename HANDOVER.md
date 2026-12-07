@@ -2,7 +2,24 @@
 
 This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent workspace separated from `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT`.
 
-## Current handoff · Portfolio V4 Final Independent Audit (`release/final-review`)
+## Current handoff · Portfolio V4.1: Visual First, Text on Demand (`design/visual-first`)
+
+Branched cleanly from `release/final-review` (`7f811cdd77890c0fa44d2a95736b796178b29653`). All upstream branches (`release/final-review`, `design/living-intelligence` at `59e29b5b7700a938693e17d0830d709748bf569c`, `design/cinematic-laboratory` at `a2d0e62bfb16ce3df420ca4cff1c5945b2865d02`, `design/cinematic-core` at `485857a70ea0f152a5a8ce1a13745bf544adb9af`, `design/engineering-museum` at `792b7518a3b7f1d3eabfbf49966b5044132bbdab`, `design/cinematic-hero` at `919de329851f64f6bd65c5f01f4a1c56b5b294a7`, `main` at `04593a484dfee2df425568f8983563b8e83ac4`, and `recovery/computational-core-a0cb264` at `a0cb26482ccdf6665cd074571382c3d419086e84`) remain completely untouched.
+
+Read [`docs/VISUAL_FIRST_REVIEW.md`](docs/VISUAL_FIRST_REVIEW.md) for the complete section-by-section Visual-First audit, before/after word-count tables (`-52.2%`), screenshot pairs (`docs/preview/visual-first-baseline/` and `docs/preview/visual-first-after/`), progressive-disclosure inventory, and full verification results.
+
+### Summary of `design/visual-first` Changes & Verification
+
+- **Unified Progressive Disclosure (`src/Disclosure.tsx`, `src/sections-below.css`):** Built a single accessible `aria-expanded` / `aria-controls` / `hidden` region primitive with stable toggle labels (WCAG 4.1.2) and below-the-fold CSS isolation, preserving `release/final-review` initial entry CSS (`23.44 kB` raw / `6.87 kB` gzip).
+- **Visual-First Stage Hierarchy & Text Reduction (`1,655 -> 791` words, `-52.2%`):**
+  - Rebalanced grid ratios (`0.72fr / 1.38fr` in Selected Projects & Computational Core, `1.66fr / 0.72fr` in System Architecture, `1.54fr / 0.80fr` in Engineering Lab, `1.38fr / 0.84fr` in Engineering DNA) so interactive hardware, 3D scenes, Voronoi/neural canvases, and C4 diagrams lead.
+  - Moved deep prose, specifications, provenance narratives, and secondary action rows into `Disclosure` panels across Selected Projects (`Technical summary · <Title>`), Case Study (`Inspect implementation specifications`), Computational Core (`Specifications & proof`), Intelligence Dock (`Stage notes`, `26 -> 0` paragraph words), System Architecture (`System overview & scope`, `Component I/O & failure spec`), Engineering Lab (all 4 instruments), Engineering DNA (`Technology matrix` with filter/search auto-expand), Engineering Journey (`Chapter notes`), Achievements (`Record details`), Evidence Vault (`Provenance & details`), and Behind the Engineering (`Architecture module details`).
+  - Added inline SVG Runtime Architecture Pipeline diagram (`.behind-arch-svg`) and visual `PORTFOLIO_BENCHMARKS` LCP bar chart (`.behind-bench-chart`) to `/behind-the-engineering`, and tightened Hero, Credentials, and Contact copy.
+- **Verified Automated Pass (`124758a` + test alignment):** `npm run test:unit` passed all 5 modules; `npm run test:browser` passed **`46/46` checks** (including Stage H keyboard & mobile touch disclosure verification, **`axeIssues: []`**, **`runtimeErrors: []`**, `lcp: 2016 ms`, `cls: 0.000045`); 5-run cold mobile LCP measured **`[2300, 1400, 1404, 1424, 1444]` ms** (**median `1,424 ms`**, **worst `2,300 ms`**, **`CLS: 0`**, **`threeFetchedAtY0: false`**); Firefox and WebKit passed `[320, 390, 1440, 1920]` px with `errors: []`.
+
+---
+
+## Previous handoff · Portfolio V4 Final Independent Audit (`release/final-review`)
 
 Branched cleanly from `design/living-intelligence` (`59e29b5b7700a938693e17d0830d709748bf569c`). All upstream branches (`design/living-intelligence`, `design/cinematic-laboratory` at `a2d0e62bfb16ce3df420ca4cff1c5945b2865d02`, `design/cinematic-core` at `485857a70ea0f152a5a8ce1a13745bf544adb9af`, `design/engineering-museum` at `792b7518a3b7f1d3eabfbf49966b5044132bbdab`, `design/cinematic-hero` at `919de329851f64f6bd65c5f01f4a1c56b5b294a7`, `main` at `04593a484dfee2df425568f8983563b8e83ac4`, and `recovery/computational-core-a0cb264` at `a0cb26482ccdf6665cd074571382c3d419086e84`) remain completely untouched.
 

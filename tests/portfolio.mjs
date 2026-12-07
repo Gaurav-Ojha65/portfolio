@@ -406,6 +406,7 @@ try {
   await expect(result).toContainText('Class B')
   await page.getByRole('slider', { name: /Neighbors/ }).press('End')
   await expect(result).toContainText('of 9 votes')
+  await page.getByRole('button', { name: 'Voter list & model note' }).click()
   await expect(page.locator('.lab-vote-chip').first()).toBeVisible()
   await expect(page.getByRole('tabpanel').locator('.knn-radius-ring')).toBeVisible()
   await expect(page.getByRole('tabpanel').locator('.knn-ranked-list li')).toHaveCount(5)

@@ -248,6 +248,9 @@ export async function verifySeoAndProduction({ browser, url, audit, checks }) {
   await expect(seoPage.locator('#case-title')).toHaveText('CivicResolve AI')
   await expect(seoPage.locator('.case-toc-rail')).toBeVisible()
   await expect(seoPage.locator('.case-scope-box')).toBeVisible()
+  await seoPage
+    .getByRole('button', { name: /Inspect implementation specifications/i })
+    .click()
   await expect(seoPage.locator('.case-deepdive-table')).toBeVisible()
   await expect(
     seoPage.locator('.case-rail-resume'),
@@ -276,6 +279,11 @@ export async function verifySeoAndProduction({ browser, url, audit, checks }) {
   )
 
   // Verify ProjectIndex share fallback when clipboard throws
+  await seoPage
+    .locator('#projects')
+    .getByRole('button', { name: 'Technical summary · CivicResolve AI' })
+    .first()
+    .click()
   await seoPage.locator('#projects .stage-share-icon').first().click()
   await expect(
     seoPage.locator('#projects .stage-share-icon').first(),

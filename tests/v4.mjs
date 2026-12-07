@@ -302,6 +302,7 @@ export async function verifyV4StageA({ page, phone, url, output, audit, checks }
 
   const expSec = page.locator('#experiments')
   await expSec.scrollIntoViewIfNeeded()
+  await expSec.getByRole('tab', { name: 'Resource safety' }).click()
   const algoToggle = expSec.getByRole('tabpanel').getByRole('button', { name: 'Algorithm explanation' })
   await expect(algoToggle).toHaveAttribute('aria-expanded', 'false')
   await algoToggle.click()
