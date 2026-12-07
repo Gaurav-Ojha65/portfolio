@@ -24,6 +24,7 @@ import {
   projectPath,
   type Project,
 } from './data/projects'
+import { Disclosure } from './Disclosure'
 import { lazySafe } from './lazySafe'
 import { scrollToPosition, useCalmMode } from './Navigation'
 
@@ -35,39 +36,48 @@ const stageMetrics: Record<string, readonly string[]> = {
   civic: [
     '83.80% Validation Accuracy',
     '0.7453 Macro-F1',
-    '12,726 Held-Out Narratives',
     'HTTP 409 Optimistic Lock',
+    '12,726 Held-Out Narratives',
   ],
   mortgage: [
     '0.9438 XGBoost ROC AUC',
-    '0.9405 LightGBM',
     'SHAP + Fairlearn',
     '10k Monte Carlo',
+    '0.9405 LightGBM',
   ],
   asl: [
     '21 3D Landmarks',
     '63 Normalized Coords',
-    'J / Z Motion States',
     'WebSocket Speech',
+    'J / Z Motion States',
   ],
   aws: [
     '2 Availability Zones',
-    '30s × 2 Health Probes',
     'Terraform IaC',
+    '30s × 2 Health Probes',
     'Bastion + Ansible',
   ],
   college: [
     'Next.js + Express',
     'PostgreSQL + Supabase',
-    'JWT Shortlists',
     'Closing-Rank Fallback',
+    'JWT Shortlists',
   ],
   banker: [
     'Banker Safety Trace',
-    'Wait-For Graph Cycle',
+    'Wait-For Cycle Detection',
     '4 Page Policies',
     'CPU Gantt Traces',
   ],
+}
+
+const stageValueProps: Record<string, string> = {
+  civic: 'Spring Boot + FastAPI complaint triage',
+  mortgage: 'Explainable tree underwriting + shock stress',
+  asl: '21-landmark hand geometry to live speech',
+  aws: 'Terraform 2-AZ VPC with ALB failover',
+  college: 'Rank-aware college search and comparison',
+  banker: 'Interactive deadlock safety and CPU scheduler',
 }
 
 const stageSummaries: Record<string, string> = {
@@ -404,13 +414,11 @@ export default function ProjectIndex({
 
           <div className="stage-titles">
             <h3>{p.title}</h3>
-            <p className="stage-subtitle">{p.subtitle}</p>
+            <p className="stage-subtitle">{stageValueProps[p.id]}</p>
           </div>
 
-          <p className="stage-takeaway">{stageSummaries[p.id]}</p>
-
           <div className="stage-metrics" aria-label={p.title + ' verified results'}>
-            {(stageMetrics[p.id] ?? []).map((item) => (
+            {(stageMetrics[p.id] ?? []).slice(0, 3).map((item) => (
               <span key={item}>{item}</span>
             ))}
           </div>
@@ -478,65 +486,74 @@ export default function ProjectIndex({
             >
               GitHub <ArrowUpRight size={13} aria-hidden="true" />
             </a>
-
-            {p.live && (
-              <a
-                className="stage-action-pill"
-                href={p.live}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Live demo <ArrowUpRight size={13} aria-hidden="true" />
-              </a>
-            )}
-
-            {hasArchitecture(p.id) && (
-              <button
-                type="button"
-                className="stage-action-pill"
-                onClick={() => onSystem(p.id as SystemId)}
-              >
-                Architecture
-              </button>
-            )}
-
-            {companion && (
-              <button
-                type="button"
-                className="stage-action-pill"
-                onClick={() => onExperiment(companion.id)}
-              >
-                {companion.action}
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="stage-share-icon"
-              onClick={() => shareProject(p)}
-            >
-              {copiedId === p.id ? (
-                <Check size={14} aria-hidden="true" />
-              ) : (
-                <Share2 size={14} aria-hidden="true" />
-              )}
-              <span>
-                {copiedId === p.id
-                  ? 'Copied'
-                  : shareFailedId === p.id
-                    ? 'Copy URL manually'
-                    : 'Share'}
-              </span>
-              <span className="sr-only"> {p.title} link</span>
-            </button>
-            <span className="sr-only" role="status">
-              {shareFailedId === p.id
-                ? 'Clipboard unavailable; open the case study link to copy the URL.'
-                : copiedId === p.id
-                  ? p.title + ' URL copied to clipboard.'
-                  : ''}
-            </span>
           </div>
+
+          <Disclosure
+            label={'Technical summary · ' + p.title}
+            variant="dark"
+            className="stage-specs-disclosure"
+          >
+            <p className="stage-takeaway">{stageSummaries[p.id]}</p>
+            <div className="stage-actions">
+              {p.live && (
+                <a
+                  className="stage-action-pill"
+                  href={p.live}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Live demo <ArrowUpRight size={13} aria-hidden="true" />
+                </a>
+              )}
+
+              {hasArchitecture(p.id) && (
+                <button
+                  type="button"
+                  className="stage-action-pill"
+                  onClick={() => onSystem(p.id as SystemId)}
+                >
+                  Architecture
+                </button>
+              )}
+
+              {companion && (
+                <button
+                  type="button"
+                  className="stage-action-pill"
+                  onClick={() => onExperiment(companion.id)}
+                >
+                  {companion.action}
+                </button>
+              )}
+
+              <button
+                type="button"
+                className="stage-share-icon"
+                onClick={() => shareProject(p)}
+              >
+                {copiedId === p.id ? (
+                  <Check size={14} aria-hidden="true" />
+                ) : (
+                  <Share2 size={14} aria-hidden="true" />
+                )}
+                <span>
+                  {copiedId === p.id
+                    ? 'Copied'
+                    : shareFailedId === p.id
+                      ? 'Copy URL manually'
+                      : 'Share'}
+                </span>
+                <span className="sr-only"> {p.title} link</span>
+              </button>
+              <span className="sr-only" role="status">
+                {shareFailedId === p.id
+                  ? 'Clipboard unavailable; open the case study link to copy the URL.'
+                  : copiedId === p.id
+                    ? p.title + ' URL copied to clipboard.'
+                    : ''}
+              </span>
+            </div>
+          </Disclosure>
         </div>
 
         <div className="stage-visual-bay">

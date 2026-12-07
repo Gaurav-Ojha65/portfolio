@@ -88,10 +88,10 @@
 
 .stack-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.38fr);
   align-items: center;
-  gap: clamp(20px, 3.2vw, 48px);
-  padding-block: clamp(12px, 2vw, 28px);
+  gap: clamp(18px, 2.8vw, 42px);
+  padding-block: clamp(10px, 1.8vw, 24px);
 }
 
 .stack-copy {
@@ -1700,4 +1700,113 @@ details[open]>summary svg {
   .work-heading .display-title {
     font-size: 36px;
   }
+}
+
+/* Unified Visual-First Accessible Progressive Disclosure System */
+.vf-disclosure {
+  display: grid;
+  gap: 8px;
+}
+
+.vf-disclosure-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 580;
+  letter-spacing: 0.04em;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e4edf1;
+  transition:
+    border-color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out);
+}
+
+.vf-disclosure-trigger:hover {
+  border-color: rgba(237, 191, 119, 0.62);
+  background: rgba(237, 191, 119, 0.11);
+  color: #ffffff;
+}
+
+.vf-disclosure.is-open > .vf-disclosure-trigger {
+  border-color: rgba(237, 191, 119, 0.72);
+  background: rgba(237, 191, 119, 0.15);
+  color: #fff4df;
+}
+
+.vf-disclosure-hint {
+  font-size: 10px;
+  color: #9db2bf;
+}
+
+.vf-disclosure-icon {
+  transition: transform 0.22s var(--ease-out);
+  flex-shrink: 0;
+}
+
+.vf-disclosure.is-open > .vf-disclosure-trigger .vf-disclosure-icon {
+  transform: rotate(180deg);
+}
+
+.vf-disclosure-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(12, 20, 28, 0.88);
+  color: #d6e0e5;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.vf-disclosure-panel[hidden] {
+  display: none;
+}
+
+.vf-disclosure-panel .stack-summary {
+  margin-top: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.vf-disclosure--light .vf-disclosure-trigger {
+  border-color: rgba(19, 28, 36, 0.22);
+  background: rgba(19, 28, 36, 0.05);
+  color: #16222c;
+}
+
+.vf-disclosure--light .vf-disclosure-trigger:hover,
+.vf-disclosure--light.is-open > .vf-disclosure-trigger {
+  border-color: #7c4a12;
+  background: rgba(124, 74, 18, 0.11);
+  color: #101820;
+}
+
+.vf-disclosure--light .vf-disclosure-hint {
+  color: #53616c;
+}
+
+.vf-disclosure--light .vf-disclosure-panel {
+  border-color: rgba(19, 28, 36, 0.15);
+  background: rgba(236, 232, 223, 0.86);
+  color: #212e38;
+}
+
+.vf-disclosure--inline .vf-disclosure-trigger {
+  min-height: 29px;
+  padding: 4px 10px;
+  font-size: 10.5px;
+}
+
+.vf-disclosure--inline .vf-disclosure-panel {
+  padding: 9px 12px;
+  border-radius: 10px;
 }

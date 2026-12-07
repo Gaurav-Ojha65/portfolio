@@ -12,6 +12,7 @@ import {
   Share2,
   X,
 } from 'lucide-react'
+import { Disclosure } from './Disclosure'
 import {
   getWalkthroughByProjectId,
   projectWalkthroughs,
@@ -200,9 +201,15 @@ export function IntelligenceDock({
               <div className="intel-step-head">
                 <span className="intel-stage-tag">{step.stageTag}</span>
                 <strong className="intel-step-title">{step.title}</strong>
-                <span className="intel-sim-note">· {step.simulationNote}</span>
               </div>
-              <p>{step.summary}</p>
+              <Disclosure
+                label="Stage notes"
+                variant="inline"
+                className="intel-notes-disclosure"
+              >
+                <p>{step.summary}</p>
+                <span className="intel-sim-note">{step.simulationNote}</span>
+              </Disclosure>
             </div>
 
             <div className="intel-step-controls">

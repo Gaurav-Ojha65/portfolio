@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import './below-fold'
 import { ArrowUpRight, Pause, Play, RotateCcw, Square } from 'lucide-react'
 import type { SystemId } from './data/architecture'
+import { Disclosure } from './Disclosure'
 import { lazySafe } from './lazySafe'
 import { useCalmMode } from './Navigation'
 import { stackLayers, stackProfiles, type StackProfileId } from './core/coreProfiles'
@@ -147,7 +148,9 @@ export default function StackStory({
   const shownEvidenceHref = override?.evidenceHref ?? baseLayer.evidenceHref
   const shownModules = override?.modules ?? baseLayer.modules
   const activeModule =
-    shownModules.find((m) => m.id === selectedModuleId) ?? shownModules[0]
+    selectedModuleId
+      ? shownModules.find((m) => m.id === selectedModuleId) ?? shownModules[0]
+      : null
 
   const explodePct = Math.round(
     (explode !== null ? explode : 0.34 + progress * 0.38) * 100,
@@ -234,7 +237,7 @@ export default function StackStory({
             ))}
           </div>
           <span className="stack-metaphor-note">
-            Hardware metaphor · {profile.subtitle}
+            {profile.label} configuration
           </span>
         </div>
 
@@ -251,7 +254,6 @@ export default function StackStory({
           <div className="stack-copy" key={`${baseLayer.code}-${profileId}`}>
             <p className="stack-tag">{baseLayer.tag}</p>
             <h3>{baseLayer.title}</h3>
-            <p className="stack-summary">{shownSummary}</p>
 
             {override?.notApplicable && (
               <p className="stack-na-note" role="note">
@@ -284,7 +286,6 @@ export default function StackStory({
                     }
                   >
                     <strong>{mod.label}</strong>
-                    <span>{mod.spec}</span>
                   </button>
                 )
               })}
@@ -292,40 +293,49 @@ export default function StackStory({
 
             {activeModule && (
               <p className="stack-module-detail">
-                <b>{activeModule.label}:</b> {activeModule.role}
+                <b>{activeModule.label} ({activeModule.spec}):</b>{' '}
+                {activeModule.role}
               </p>
             )}
 
             <div className="stack-metrics">
-              {shownMetrics.map((metric) => (
+              {shownMetrics.slice(0, 3).map((metric) => (
                 <span key={metric}>{metric}</span>
               ))}
             </div>
-            <ul className="stack-tools" aria-label="Layer technologies">
-              {shownTools.map((tool) => (
-                <li key={tool}>{tool}</li>
-              ))}
-            </ul>
 
-            <div className="stack-links-row">
-              <a
-                href={shownEvidenceHref}
-                target="_blank"
-                rel="noreferrer"
-                className="stack-evidence-link"
-              >
-                {shownEvidenceLabel} <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-              {profile.id !== 'overview' && onOpenSystem && (
-                <button
-                  type="button"
-                  className="stack-arch-jump"
-                  onClick={() => onOpenSystem(profile.id as SystemId)}
+            <Disclosure
+              label="Specifications &amp; proof"
+              hint={shownTools.length + ' tools'}
+              variant="dark"
+            >
+              <p className="stack-summary">{shownSummary}</p>
+              <ul className="stack-tools" aria-label="Layer technologies">
+                {shownTools.map((tool) => (
+                  <li key={tool}>{tool}</li>
+                ))}
+              </ul>
+
+              <div className="stack-links-row">
+                <a
+                  href={shownEvidenceHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="stack-evidence-link"
                 >
-                  Open {profile.label} study ↓
-                </button>
-              )}
-            </div>
+                  {shownEvidenceLabel} <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+                {profile.id !== 'overview' && onOpenSystem && (
+                  <button
+                    type="button"
+                    className="stack-arch-jump"
+                    onClick={() => onOpenSystem(profile.id as SystemId)}
+                  >
+                    Open {profile.label} study ↓
+                  </button>
+                )}
+              </div>
+            </Disclosure>
           </div>
 
           <div className="stack-stage-column">

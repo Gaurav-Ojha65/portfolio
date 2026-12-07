@@ -21,13 +21,13 @@
   --stage-bg: #0b1118;
   --stage-accent: #edbf77;
   position: relative;
-  width: min(79vw, 1080px);
+  width: min(84vw, 1140px);
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.38fr);
   gap: clamp(18px, 2.4vw, 34px);
   align-items: center;
-  padding: clamp(18px, 2.2vw, 30px);
+  padding: clamp(18px, 2.2vw, 28px);
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: var(--stage-bg);
@@ -300,7 +300,7 @@
 }
 
 .stage-shot-viewport {
-  height: clamp(175px, 28vh, 258px);
+  height: clamp(190px, 31vh, 286px);
   background: #090e14;
   overflow: hidden;
 }

@@ -10,6 +10,7 @@ import {
   Share2,
 } from 'lucide-react'
 import { lazySafe } from './lazySafe'
+import { Disclosure } from './Disclosure'
 import { resumeUrl } from './Navigation'
 import { hasArchitecture, type SystemId } from './data/architecture'
 import { caseStudies } from './data/caseStudies'
@@ -410,15 +411,21 @@ export default function CaseStudyPage({
                 </span>
                 <h2 id="sec-deepdive">{study.deepDive.title}</h2>
                 <p>{study.deepDive.intro}</p>
-                <div className="case-deepdive-table">
-                  {study.deepDive.rows.map((row) => (
-                    <div key={row.aspect} className="case-deepdive-row">
-                      <strong>{row.aspect}</strong>
-                      <p>{row.implementation}</p>
-                      <span>{row.verification}</span>
-                    </div>
-                  ))}
-                </div>
+                <Disclosure
+                  label="Inspect implementation specifications"
+                  hint={study.deepDive.rows.length + ' components'}
+                  variant="light"
+                >
+                  <div className="case-deepdive-table">
+                    {study.deepDive.rows.map((row) => (
+                      <div key={row.aspect} className="case-deepdive-row">
+                        <strong>{row.aspect}</strong>
+                        <p>{row.implementation}</p>
+                        <span>{row.verification}</span>
+                      </div>
+                    ))}
+                  </div>
+                </Disclosure>
               </section>
 
               <section className="case-block" aria-labelledby="sec-challenges">

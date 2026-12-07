@@ -2264,6 +2264,18 @@ html[data-focus-mode='true'] .tagline-word {
   color: #cfdbe2;
 }
 
+.intel-step-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.intel-notes-disclosure .vf-disclosure-panel {
+  max-width: 68ch;
+}
+
 .intel-step-controls {
   display: flex;
   flex-wrap: wrap;
@@ -3200,7 +3212,7 @@ html[data-focus-mode='true'] .tagline-word {
 
 /* Keep fixed Intelligence Dock clear of bottom footer & cap mobile height */
 body:has(.intelligence-dock) {
-  padding-bottom: 152px;
+  padding-bottom: 120px;
 }
 
 @media (max-width: 640px) {
