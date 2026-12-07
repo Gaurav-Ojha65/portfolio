@@ -17,6 +17,7 @@ import {
 import SpatialFigure from './SpatialFigure'
 import ClassifierInstrument from './ClassifierInstrument'
 import NeuralExperiment from './NeuralExperiment'
+import { Disclosure } from './Disclosure'
 import { useCalmMode } from './Navigation'
 import type { LabProcessStation } from './lab/labSceneFallback2D'
 import {
@@ -194,17 +195,11 @@ function Routing({
           </div>
         </div>
         <div className="lab-sim-note">
-          Simplified capacity simulation (not live AWS monitoring) · {zoneCap}{' '}
-          req/s max per AZ · {totalCapacity} req/s cluster total
+          Dual-AZ model · {zoneCap} req/s per AZ · {totalCapacity} req/s cluster pool
         </div>
       </div>
 
       <div className="glab-controls">
-        <p>
-          Interactive capacity simulation modeling an Application Load Balancer
-          distributing traffic across two Availability Zones.
-        </p>
-
         {challengeMode && (
           <div className="lab-challenge-card" aria-live="polite">
             <div className="lab-challenge-top">
@@ -272,24 +267,27 @@ function Routing({
           <div className="lab-kv-row">
             <span className="lab-kv-key">
               <Server size={13} aria-hidden="true" />
-              Routing
-            </span>
-            <span className="lab-kv-val">{companionMsg}</span>
-            <span className="lab-kv-badge">Cap {totalCapacity}/s</span>
-          </div>
-          <div className="lab-kv-row">
-            <span className="lab-kv-key">
-              <Activity size={13} aria-hidden="true" />
-              Next
+              Pool
             </span>
             <span className="lab-kv-val">
+              {zones[0] ? traffic[0] : 0} req/s AZ-A · {zones[1] ? traffic[1] : 0} req/s AZ-B
+            </span>
+            <span className="lab-kv-badge">Cap {totalCapacity}/s</span>
+          </div>
+          <Disclosure
+            label="Failover mechanics"
+            variant="dark"
+            className="lab-theory-disclosure"
+          >
+            <p className="lab-theory-line">{companionMsg}</p>
+            <p className="lab-theory-line">
               {onlineCount === 0
                 ? 'Restore Zone A or Zone B to resume routing through healthy server racks.'
                 : unserved > 0
                   ? 'Restore the offline AZ or raise Zone capacity to eliminate unserved queue load.'
                   : 'Take Zone A or B offline or raise Incoming traffic to inspect failover & saturation.'}
-            </span>
-          </div>
+            </p>
+          </Disclosure>
         </div>
 
         <Slider
@@ -639,11 +637,6 @@ function Banker({
       </div>
 
       <div className="glab-controls">
-        <p>
-          Step through Banker’s safety test: when a process’s remaining need fits
-          available chambers, its allocated modules return in gold.
-        </p>
-
         {challengeMode && (
           <div className="lab-challenge-card" aria-live="polite">
             <div className="lab-challenge-top">
@@ -724,9 +717,15 @@ function Banker({
           <div className="lab-kv-row">
             <span className="lab-kv-key">
               <HelpCircle size={13} aria-hidden="true" />
-              Why
+              Condition
             </span>
-            <span className="lab-kv-val">{currentWhy}</span>
+            <span className="lab-kv-val">
+              {nextProc !== null
+                ? `Need(P${nextProc}) ≤ Work(${work.join('·')})`
+                : step === alloc.length
+                  ? 'All processes safe'
+                  : `No Need ≤ Work(${work.join('·')})`}
+            </span>
             <span className="lab-kv-badge">
               {nextProc !== null
                 ? `(${needMatrix[nextProc].join(',')}) ≤ (${work.join(',')})`
@@ -738,9 +737,13 @@ function Banker({
           <div className="lab-kv-row">
             <span className="lab-kv-key">
               <Layers size={13} aria-hidden="true" />
-              Effect
+              Pool Δ
             </span>
-            <span className="lab-kv-val">{prevStepEffect}</span>
+            <span className="lab-kv-val">
+              {justReleasedProc !== null
+                ? `P${justReleasedProc} returned (${alloc[justReleasedProc].join('·')})`
+                : `Initial (${activeAvailable.join(' / ')})`}
+            </span>
             <span
               className={`lab-kv-badge ${justReleasedProc !== null ? 'is-delta' : ''}`}
             >
@@ -749,13 +752,15 @@ function Banker({
                 : 'Initial pool'}
             </span>
           </div>
-          <div className="lab-kv-row">
-            <span className="lab-kv-key">
-              <GitCommitHorizontal size={13} aria-hidden="true" />
-              Next
-            </span>
-            <span className="lab-kv-val">{nextLookahead}</span>
-          </div>
+          <Disclosure
+            label="Algorithm explanation"
+            variant="dark"
+            className="lab-theory-disclosure"
+          >
+            <p className="lab-theory-line">{currentWhy}</p>
+            <p className="lab-theory-line">{prevStepEffect}</p>
+            <p className="lab-theory-line">{nextLookahead}</p>
+          </Disclosure>
         </div>
 
         <fieldset className="glab-options">
@@ -876,9 +881,7 @@ export default function Lab({
             </h2>
           </div>
           <p>
-            Four precision interactive instruments: resource safety, k-NN
-            decision surfaces, multi-zone cloud failover, and forward neural
-            propagation.
+            Interact directly with the four live computational simulations.
           </p>
         </div>
 
@@ -911,11 +914,11 @@ export default function Lab({
                 Challenge mode (4 tasks)
               </button>
             </div>
-            <span className="lab-challenge-hint">
-              {challengeMode
-                ? 'Computation goals active — switch back to free mode anytime.'
-                : 'Optional hands-on verification tasks available per experiment.'}
-            </span>
+            {challengeMode && (
+              <span className="lab-challenge-hint">
+                Computation goals active — switch back to free mode anytime.
+              </span>
+            )}
           </div>
 
           <div

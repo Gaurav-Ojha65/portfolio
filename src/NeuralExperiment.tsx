@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, GitCommitHorizontal, Zap } from 'lucide-react'
+import { GitCommitHorizontal, Zap } from 'lucide-react'
+import { Disclosure } from './Disclosure'
 import { useCalmMode } from './Navigation'
 import {
   evaluateNeuralForwardPass,
@@ -521,11 +522,6 @@ export default function NeuralExperiment({
       </div>
 
       <div className="glab-controls">
-        <p>
-          Toggle input signals or inspect hidden units to trace how weighted
-          combinations pass through σ(z) to shift final output score.
-        </p>
-
         {challengeMode && (
           <div className="lab-challenge-card" aria-live="polite">
             <div className="lab-challenge-top">
@@ -580,25 +576,25 @@ export default function NeuralExperiment({
         <div className="lab-companion-card">
           <div className="lab-kv-row">
             <span className="lab-kv-key">
-              <Activity size={13} aria-hidden="true" />
-              Event
-            </span>
-            <span className="lab-kv-val">{lastEvent}</span>
-            <span className="lab-kv-badge">Active H{inspectHidden + 1}</span>
-          </div>
-          <div className="lab-kv-row">
-            <span className="lab-kv-key">
               <GitCommitHorizontal size={13} aria-hidden="true" />
-              Focus
+              H{inspectHidden + 1}
             </span>
             <span className="lab-kv-val">
-              H{inspectHidden + 1} = σ({hiddenPre[inspectHidden].toFixed(2)}) ×
-              w({outWeights[inspectHidden].toFixed(1)}) contributes{' '}
-              {contributions[inspectHidden] >= 0 ? '+' : ''}
-              {contributions[inspectHidden].toFixed(2)} to logit {outPre.toFixed(2)}.
+              σ({hiddenPre[inspectHidden].toFixed(2)}) × w({outWeights[inspectHidden].toFixed(1)}) = {contributions[inspectHidden] >= 0 ? '+' : ''}
+              {contributions[inspectHidden].toFixed(2)}
             </span>
             <span className="lab-kv-badge">Logit {outPre.toFixed(2)}</span>
           </div>
+          <Disclosure
+            label="Pass details &amp; event log"
+            variant="dark"
+            className="lab-theory-disclosure"
+          >
+            <p className="lab-theory-line">{lastEvent}</p>
+            <p className="lab-theory-line">
+              H1–H4 weighted outputs sum into logit z={outPre.toFixed(2)}, mapped through σ(z)={score.toFixed(3)}.
+            </p>
+          </Disclosure>
         </div>
 
         <fieldset className="glab-options">

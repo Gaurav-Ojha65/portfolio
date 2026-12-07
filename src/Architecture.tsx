@@ -7,6 +7,7 @@ import {
   type SystemId,
 } from './data/architecture'
 import { projectBySlug, projects } from './data/projects'
+import { Disclosure } from './Disclosure'
 
 function HandStudy() {
   const [yaw, setYaw] = useState(-12)
@@ -117,6 +118,7 @@ function Walkthrough({
   const [viewMode, setViewMode] = useState<'containers' | 'trace' | 'decisions'>(
     'containers',
   )
+  const [specOpen, setSpecOpen] = useState(() => initialStep > 0)
   const [zoom, setZoom] = useState(1)
   const [version, setVersion] = useState(1)
   const [review, setReview] = useState('')
@@ -127,6 +129,7 @@ function Walkthrough({
 
   useEffect(() => {
     setIndex(Math.max(0, Math.min(system.steps.length - 1, initialStep)))
+    setSpecOpen(initialStep > 0)
   }, [id, initialStep, system.steps.length])
 
   function submitReview(submitted: number) {
@@ -149,22 +152,23 @@ function Walkthrough({
   return (
     <div className="arch-walkthrough-wrap">
       <div className="arch-c4-overview">
-        <div>
-          <span className="arch-c4-tag">C4 ARCHITECTURE OVERVIEW</span>
+        <Disclosure
+          label="System overview & scope"
+          variant="light"
+          className="arch-overview-disclosure"
+        >
           <p>{system.overview}</p>
-        </div>
-        <div className="arch-overview-meta">
           <span className="arch-scope-badge">{system.implementationNote}</span>
-          {linkedProject && onOpenStudy && (
-            <button
-              type="button"
-              className="arch-study-jump"
-              onClick={(e) => onOpenStudy(linkedProject.slug, e.currentTarget)}
-            >
-              Open {linkedProject.title} case study <ArrowUpRight size={13} aria-hidden="true" />
-            </button>
-          )}
-        </div>
+        </Disclosure>
+        {linkedProject && onOpenStudy && (
+          <button
+            type="button"
+            className="arch-study-jump"
+            onClick={(e) => onOpenStudy(linkedProject.slug, e.currentTarget)}
+          >
+            Open {linkedProject.title} case study <ArrowUpRight size={13} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       <div className="system-layout">
@@ -415,7 +419,10 @@ function Walkthrough({
                       data-fault={isFaultNode ? 'true' : undefined}
                       style={{ left: s.at[0] + '%', top: s.at[1] + '%' }}
                       aria-pressed={i === index}
-                      onClick={() => setIndex(i)}
+                      onClick={() => {
+                        setIndex(i)
+                        setSpecOpen(true)
+                      }}
                     >
                       {s.label}
                     </button>
@@ -459,36 +466,48 @@ function Walkthrough({
           >
             <h3>{step.heading}</h3>
             <p>{step.note}</p>
-            <dl className="arch-c4-spec">
-              <div>
-                <dt>Container</dt>
-                <dd>{step.container}</dd>
-              </div>
-              <div>
-                <dt>Technology</dt>
-                <dd>{step.technology}</dd>
-              </div>
-              <div>
-                <dt>Inputs</dt>
-                <dd>{step.inputs}</dd>
-              </div>
-              <div>
-                <dt>Outputs</dt>
-                <dd>{step.outputs}</dd>
-              </div>
-              <div>
-                <dt>Dependencies</dt>
-                <dd>{step.dependencies}</dd>
-              </div>
-              <div>
-                <dt>Boundary</dt>
-                <dd>{step.boundary}</dd>
-              </div>
-              <div className="arch-c4-full">
-                <dt>Failure scenario</dt>
-                <dd>{step.failureScenario}</dd>
-              </div>
-            </dl>
+            <div className="arch-node-chip-row">
+              <span>{step.container}</span>
+              <span>{step.technology}</span>
+            </div>
+            <Disclosure
+              label="Component I/O &amp; failure spec"
+              expanded={specOpen}
+              onToggle={setSpecOpen}
+              variant="light"
+              className="arch-spec-disclosure"
+            >
+              <dl className="arch-c4-spec">
+                <div>
+                  <dt>Container</dt>
+                  <dd>{step.container}</dd>
+                </div>
+                <div>
+                  <dt>Technology</dt>
+                  <dd>{step.technology}</dd>
+                </div>
+                <div>
+                  <dt>Inputs</dt>
+                  <dd>{step.inputs}</dd>
+                </div>
+                <div>
+                  <dt>Outputs</dt>
+                  <dd>{step.outputs}</dd>
+                </div>
+                <div>
+                  <dt>Dependencies</dt>
+                  <dd>{step.dependencies}</dd>
+                </div>
+                <div>
+                  <dt>Boundary</dt>
+                  <dd>{step.boundary}</dd>
+                </div>
+                <div className="arch-c4-full">
+                  <dt>Failure scenario</dt>
+                  <dd>{step.failureScenario}</dd>
+                </div>
+              </dl>
+            </Disclosure>
           </div>
 
           {id === 'civic' && index === 4 && (
@@ -627,8 +646,7 @@ export default function Architecture({
             </h2>
           </div>
           <p>
-            Explore C4 containers, request traces and source receipts across
-            four projects.
+            Interactive C4 diagrams, traces and failure checks across four systems.
           </p>
         </div>
         {explorationTag && (

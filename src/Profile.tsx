@@ -3,6 +3,7 @@ import { Check, Copy, Download, Plus, ArrowUpRight } from 'lucide-react'
 import type { SystemId } from './data/architecture'
 import { projects, mortgageSrc } from './data/projects'
 import { getEdgesForSkill } from './intelligence/knowledgeGraph'
+import { Disclosure } from './Disclosure'
 import { lazySafe } from './lazySafe'
 import { Brand, resumeUrl } from './Navigation'
 import type { SkillItem } from './SkillsOrbit'
@@ -96,12 +97,14 @@ export function Skills({
   const [highlight, setHighlight] = useState('Python')
   const [domainFilter, setDomainFilter] = useState('All')
   const [query, setQuery] = useState('')
+  const [indexExpanded, setIndexExpanded] = useState(false)
 
   useEffect(() => {
     if (guidedSkill) setHighlight(guidedSkill)
   }, [guidedSkill])
   const normalizedQuery = query.trim().toLowerCase()
   const activeEdges = getEdgesForSkill(highlight)
+  const indexVisible = indexExpanded || normalizedQuery.length > 0 || domainFilter !== 'All'
   const filteredGroups = skillGroups.filter(
     (g) =>
       (domainFilter === 'All' || g.title === domainFilter) &&
@@ -125,8 +128,7 @@ export function Skills({
             </h2>
           </div>
           <p>
-            Explore evidence-backed relationships uniting languages, frameworks,
-            ML models, infrastructure, systems and verified repository code.
+            Select any node to trace code-backed project relationships.
           </p>
         </div>
 
@@ -151,6 +153,7 @@ export function Skills({
                   setHighlight('Python')
                   setDomainFilter('All')
                   setQuery('')
+                  setIndexExpanded(false)
                 }}
               />
             </Suspense>
@@ -159,9 +162,9 @@ export function Skills({
           <div className="skill-groups">
             <div className="dna-text-nav" aria-label="Textual knowledge graph summary">
               <div className="dna-text-head">
-                <span>Focused node: <strong>{highlight}</strong></span>
+                <span>Focused: <strong>{highlight}</strong></span>
                 <small>
-                  {activeEdges.length} typed {activeEdges.length === 1 ? 'connection' : 'connections'} · No invented %
+                  {activeEdges.length} {activeEdges.length === 1 ? 'link' : 'links'}
                 </small>
               </div>
               {activeEdges.length > 0 && (
@@ -177,14 +180,23 @@ export function Skills({
                         >
                           {neighbor}
                         </button>
-                        <span>
-                          {' '}
-                          — {edge.label} ({edge.projectTitle})
-                        </span>
+                        <span> · {edge.kind.replace('_', ' ')}</span>
                       </li>
                     )
                   })}
                 </ul>
+              )}
+              {!indexVisible && (
+                <div className="dna-quick-filter-row">
+                  <button
+                    type="button"
+                    className="dna-quick-skill-btn"
+                    onClick={() => onSkill(highlight)}
+                  >
+                    {highlight}
+                  </button>
+                  <span className="dna-quick-hint">Filter matching projects</span>
+                </div>
               )}
             </div>
             <div className="skill-filter-bar">
@@ -214,127 +226,136 @@ export function Skills({
                 />
               </label>
             </div>
-            {filteredGroups.map(({ title, skills }, i) => {
-              const matchedSkills = skills
-                .filter((skill) => available.has(skill))
-                .filter(
-                  (skill) =>
-                    !normalizedQuery ||
-                    skill.toLowerCase().includes(normalizedQuery) ||
-                    title.toLowerCase().includes(normalizedQuery),
-                )
-              return (
-              <details
-                key={title}
-                open={i === 0 || normalizedQuery.length > 0 || domainFilter !== 'All' ? true : undefined}
-              >
+            <Disclosure
+              label="Technology matrix"
+              hint={orbitSkills.length + ' verified tools'}
+              expanded={indexVisible}
+              onToggle={setIndexExpanded}
+              variant="dark"
+              className="skill-matrix-disclosure"
+            >
+              {filteredGroups.map(({ title, skills }) => {
+                const matchedSkills = skills
+                  .filter((skill) => available.has(skill))
+                  .filter(
+                    (skill) =>
+                      !normalizedQuery ||
+                      skill.toLowerCase().includes(normalizedQuery) ||
+                      title.toLowerCase().includes(normalizedQuery),
+                  )
+                return (
+                <details
+                  key={title}
+                  open={normalizedQuery.length > 0 || domainFilter !== 'All' ? true : undefined}
+                >
+                  <summary>
+                    <span className="group-title-wrap">
+                      <small>{String(skillGroups.findIndex((g) => g.title === title) + 1).padStart(2, '0')}</small>
+                      {title}
+                    </span>
+                    <Plus size={19} aria-hidden="true" />
+                  </summary>
+                  <div className="map-legend" aria-hidden="true">
+                    <span>Project coverage</span>
+                    <div>
+                      {projects.map((p, n) => (
+                        <span key={p.id} title={p.title}>
+                          {String(n + 1).padStart(2, '0')}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="skill-map">
+                    {matchedSkills.map((skill) => (
+                        <button
+                          key={skill}
+                          data-active={highlight === skill}
+                          onFocus={() => setHighlight(skill)}
+                          onPointerEnter={() => setHighlight(skill)}
+                          onClick={() => onSkill(skill)}
+                          aria-label={skill}
+                          title={
+                            'View ' +
+                            projects
+                              .filter((p) => p.skills.includes(skill))
+                              .map((p) => p.title)
+                              .join(', ')
+                          }
+                        >
+                          <span>{skill}</span>
+                          <span className="matrix" aria-hidden="true">
+                            {projects.map((p) => (
+                              <i
+                                key={p.id}
+                                className={p.skills.includes(skill) ? 'used' : ''}
+                              />
+                            ))}
+                          </span>
+                        </button>
+                      ))}
+                  </div>
+                </details>
+              )})}
+              <details>
                 <summary>
                   <span className="group-title-wrap">
-                    <small>{String(skillGroups.findIndex((g) => g.title === title) + 1).padStart(2, '0')}</small>
-                    {title}
+                    <small>07</small>
+                    Coursework &amp; tooling
                   </span>
                   <Plus size={19} aria-hidden="true" />
                 </summary>
-                <div className="map-legend" aria-hidden="true">
-                  <span>Project coverage</span>
-                  <div>
-                    {projects.map((p, n) => (
-                      <span key={p.id} title={p.title}>
-                        {String(n + 1).padStart(2, '0')}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="skill-map">
-                  {matchedSkills.map((skill) => (
-                      <button
-                        key={skill}
-                        data-active={highlight === skill}
-                        onFocus={() => setHighlight(skill)}
-                        onPointerEnter={() => setHighlight(skill)}
-                        onClick={() => onSkill(skill)}
-                        aria-label={skill}
-                        title={
-                          'View ' +
-                          projects
-                            .filter((p) => p.skills.includes(skill))
-                            .map((p) => p.title)
-                            .join(', ')
-                        }
-                      >
-                        <span>{skill}</span>
-                        <span className="matrix" aria-hidden="true">
-                          {projects.map((p) => (
-                            <i
-                              key={p.id}
-                              className={p.skills.includes(skill) ? 'used' : ''}
-                            />
-                          ))}
-                        </span>
-                      </button>
-                    ))}
-                </div>
+                <dl className="skill-notes">
+                  <dt>C and C++</dt>
+                  <dd>
+                    Programming coursework.{' '}
+                    <a href="#certifications">View certificates</a>
+                  </dd>
+                  <dt>DBMS</dt>
+                  <dd>
+                    Database Management System, Part 1 at Infosys Springboard.{' '}
+                    <a href="/certs/dbms-infosys.pdf">Open certificate</a>
+                  </dd>
+                  <dt>Flask</dt>
+                  <dd>
+                    Listed in my <a href={resumeUrl}>résumé</a> alongside FastAPI.
+                  </dd>
+                  <dt>Redis</dt>
+                  <dd>
+                    Configured as a service in Mortgage AI’s{' '}
+                    <a href={mortgageSrc + '.github/workflows/ci-cd.yml'}>
+                      CI workflow
+                    </a>
+                    .
+                  </dd>
+                  <dt>D3.js</dt>
+                  <dd>
+                    Listed in the OS toolkit’s{' '}
+                    <a
+                      href={
+                        projects.find((p) => p.id === 'banker')!.repo +
+                        '/blob/b67e48f38c3c14ef8e538f43cc822af530041dfb/package.json'
+                      }
+                    >
+                      dependencies
+                    </a>
+                    . Its wait-for graph uses SVG.
+                  </dd>
+                </dl>
               </details>
-            )})}
-            <details>
-              <summary>
-                <span className="group-title-wrap">
-                  <small>07</small>
-                  Coursework &amp; tooling
-                </span>
-                <Plus size={19} aria-hidden="true" />
-              </summary>
-              <dl className="skill-notes">
-                <dt>C and C++</dt>
-                <dd>
-                  Programming coursework.{' '}
-                  <a href="#certifications">View certificates</a>
-                </dd>
-                <dt>DBMS</dt>
-                <dd>
-                  Database Management System, Part 1 at Infosys Springboard.{' '}
-                  <a href="/certs/dbms-infosys.pdf">Open certificate</a>
-                </dd>
-                <dt>Flask</dt>
-                <dd>
-                  Listed in my <a href={resumeUrl}>résumé</a> alongside FastAPI.
-                </dd>
-                <dt>Redis</dt>
-                <dd>
-                  Configured as a service in Mortgage AI’s{' '}
-                  <a href={mortgageSrc + '.github/workflows/ci-cd.yml'}>
-                    CI workflow
-                  </a>
-                  .
-                </dd>
-                <dt>D3.js</dt>
-                <dd>
-                  Listed in the OS toolkit’s{' '}
-                  <a
-                    href={
-                      projects.find((p) => p.id === 'banker')!.repo +
-                      '/blob/b67e48f38c3c14ef8e538f43cc822af530041dfb/package.json'
-                    }
-                  >
-                    dependencies
-                  </a>
-                  . Its wait-for graph uses SVG.
-                </dd>
-              </dl>
-            </details>
-            <details>
-              <summary>
-                <span className="group-title-wrap">
-                  <small>08</small>
-                  Currently learning
-                </span>
-                <Plus size={19} aria-hidden="true" />
-              </summary>
-              <p className="learning-note">
-                Kafka, Kubernetes, large language models (LLMs) and
-                retrieval-augmented generation (RAG).
-              </p>
-            </details>
+              <details>
+                <summary>
+                  <span className="group-title-wrap">
+                    <small>08</small>
+                    Currently learning
+                  </span>
+                  <Plus size={19} aria-hidden="true" />
+                </summary>
+                <p className="learning-note">
+                  Kafka, Kubernetes, large language models (LLMs) and
+                  retrieval-augmented generation (RAG).
+                </p>
+              </details>
+            </Disclosure>
           </div>
         </div>
       </div>

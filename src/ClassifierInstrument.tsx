@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import { Activity, Eye, HelpCircle, Target } from 'lucide-react'
+import { Disclosure } from './Disclosure'
 import { useCalmMode } from './Navigation'
 import {
   knnDatasetPresets as datasetPresets,
@@ -502,12 +503,6 @@ export default function ClassifierInstrument({
       </div>
 
       <div className="glab-controls">
-        <p>
-          Educational k-NN surface (distinct from CivicResolve’s TF-IDF Logistic
-          Regression model). Drag or click the coordinate field, switch presets,
-          or tune k.
-        </p>
-
         {challengeMode && (
           <div className="lab-challenge-card" aria-live="polite">
             <div className="lab-challenge-top">
@@ -576,36 +571,42 @@ export default function ClassifierInstrument({
           <div className="lab-kv-row">
             <span className="lab-kv-key">
               <HelpCircle size={13} aria-hidden="true" />
-              Why
+              Radius
             </span>
             <span className="lab-kv-val">
-              Encloses {nearest.length} closest samples inside Euclidean circle
-              r={maxNeighborDist.toFixed(1)}.
+              {nearest.length} nearest Euclidean neighbors
             </span>
             <span className="lab-kv-badge">r = {maxNeighborDist.toFixed(1)}</span>
           </div>
           <div className="lab-kv-row">
             <span className="lab-kv-key">
               <Activity size={13} aria-hidden="true" />
-              Margin
+              Border
             </span>
             <span className="lab-kv-val">
-              {Math.abs(aVotes - bVotes) <= 1
-                ? 'Near decision boundary — 1-sample shift alters local majority.'
-                : 'Clear neighborhood cluster margin with stable majority.'}
+              {Math.abs(aVotes - bVotes) <= 1 ? '1-vote boundary sensitivity' : 'Stable cluster majority'}
             </span>
             <span className="lab-kv-badge">
               {Math.abs(aVotes - bVotes) <= 1 ? 'Close border' : 'Clear cluster'}
             </span>
           </div>
-          <div className="lab-vote-trace">
-            <span>Nearest voters: </span>
-            {nearest.slice(0, 6).map((s, idx) => (
-              <span key={s.index} className="lab-vote-chip">
-                #{idx + 1} {s.kind} ({s.x},{s.y} · d={s.distance.toFixed(1)})
-              </span>
-            ))}
-          </div>
+          <Disclosure
+            label="Voter list &amp; model note"
+            variant="dark"
+            className="lab-theory-disclosure"
+          >
+            <p className="lab-theory-line">
+              Educational k-NN surface (distinct from CivicResolve’s TF-IDF Logistic Regression model).
+            </p>
+            <div className="lab-vote-trace">
+              <span>Nearest voters: </span>
+              {nearest.slice(0, 6).map((s, idx) => (
+                <span key={s.index} className="lab-vote-chip">
+                  #{idx + 1} {s.kind} ({s.x},{s.y} · d={s.distance.toFixed(1)})
+                </span>
+              ))}
+            </div>
+          </Disclosure>
         </div>
 
         <div

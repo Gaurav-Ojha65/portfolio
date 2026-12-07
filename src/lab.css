@@ -152,9 +152,9 @@
 
 .glab-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.84fr);
+  grid-template-columns: minmax(0, 1.54fr) minmax(0, 0.80fr);
   align-items: stretch;
-  gap: clamp(20px, 2.4vw, 32px);
+  gap: clamp(18px, 2.2vw, 30px);
 }
 
 .glab-display,

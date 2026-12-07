@@ -113,10 +113,10 @@
 }
 .system-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(225px, 0.75fr);
-  gap: clamp(25px, 4vw, 66px);
-  align-items: center;
-  margin-top: clamp(22px, 2.6vw, 40px);
+  grid-template-columns: minmax(0, 1.66fr) minmax(240px, 0.72fr);
+  gap: clamp(22px, 3.2vw, 50px);
+  align-items: start;
+  margin-top: clamp(18px, 2.2vw, 32px);
 }
 .system-art {
   color: #e6edef;
