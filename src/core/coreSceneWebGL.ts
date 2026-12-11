@@ -327,7 +327,7 @@ function createRadialGlowTexture(
 function buildStudioEnvironment(
   renderer: THREE.WebGLRenderer,
   spec: typeof LOCKED_STUDY,
-): THREE.Texture {
+): THREE.WebGLRenderTarget {
   const pmrem = new THREE.PMREMGenerator(renderer)
   pmrem.compileEquirectangularShader()
 
@@ -368,7 +368,7 @@ function buildStudioEnvironment(
   panelGeo.dispose()
   for (const m of mats) m.dispose()
   pmrem.dispose()
-  return rt.texture
+  return rt
 }
 
 function createRoundedPlateGeometry(
@@ -505,8 +505,8 @@ export function mountComputationalCoreWebGL({
   }
 
   const scene = new THREE.Scene()
-  const envTex = trackTex(buildStudioEnvironment(renderer, studySpec))
-  scene.environment = envTex
+  const environment = buildStudioEnvironment(renderer, studySpec)
+  scene.environment = environment.texture
 
   const camera = new THREE.PerspectiveCamera(30, Math.max(0.5, width / height), 0.1, 30)
   const lookTarget = new THREE.Vector3(0, 0, 0)
@@ -1847,6 +1847,7 @@ export function mountComputationalCoreWebGL({
       for (const g of disposables.geos) g.dispose()
       for (const m of disposables.mats) m.dispose()
       for (const t of disposables.texs) t.dispose()
+      environment.dispose()
       renderer.dispose()
     },
   }

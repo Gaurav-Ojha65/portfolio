@@ -20,10 +20,7 @@ if (typeof window !== 'undefined') {
 }
 
 export function isPageUnloading(): boolean {
-  return (
-    unloading ||
-    (typeof document !== 'undefined' && document.visibilityState === 'hidden')
-  )
+  return unloading
 }
 
 function NoopFallback() {

@@ -224,9 +224,10 @@ function productionSeoPlugin(): Plugin {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
+  appType: isPreview ? 'mpa' : 'spa',
   define: {
     __SITE_ORIGIN__: JSON.stringify(resolveSiteConfig(process.env).origin),
   },
   plugins: [productionSeoPlugin()],
-})
+}))

@@ -133,6 +133,7 @@ export async function verifySeoAndProduction({ browser, url, audit, checks }) {
   const missingRes = await fetch(`${url}/projects/does-not-exist`)
   assert.equal(missingRes.status, 404)
   assert.match(await missingRes.text(), /Page not found\./)
+  assert.equal((await fetch(url + '/unknown-portfolio-page')).status, 404)
 
   // Verify robots.txt, sitemap.xml, _redirects & public/dist privacy hygiene
   const robotsTxt = await (await fetch(`${url}/robots.txt`)).text()

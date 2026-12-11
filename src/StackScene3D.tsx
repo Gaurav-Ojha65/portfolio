@@ -98,10 +98,10 @@ export default function StackScene3D({
     const h = Math.max(280, Math.round(rect.height || 480))
 
     const activateFallback = () => {
-      if (disposed || fallbackRef.current) return
-      controllerRef.current?.dispose()
-      controllerRef.current = null
-      setRendererMode('canvas')
+      if (!disposed) setRendererMode('canvas')
+    }
+
+    if (rendererMode === 'canvas') {
       fallbackRef.current = mountComputationalCoreFallback2D({
         canvas,
         initialState: latestStateRef.current,
@@ -161,7 +161,7 @@ export default function StackScene3D({
     }
 
     // Defer 578 kB Three.js chunk load until nearing viewport so Hero LCP pays zero contention on initial load
-    const canUseWebGL = hasWebGLSupport()
+    const canUseWebGL = rendererMode === 'webgl' && hasWebGLSupport()
     const nearViewport = () => {
       const box = host.getBoundingClientRect()
       return box.top < window.innerHeight + 650
@@ -171,9 +171,9 @@ export default function StackScene3D({
       window.scrollY > 120 ||
       nearViewport()
 
-    if (!canUseWebGL) {
+    if (rendererMode === 'webgl' && !canUseWebGL) {
       activateFallback()
-    } else if (wantsImmediate) {
+    } else if (canUseWebGL && wantsImmediate) {
       startWebGL()
     }
 
@@ -215,7 +215,7 @@ export default function StackScene3D({
       fallbackRef.current?.dispose()
       fallbackRef.current = null
     }
-  }, [])
+  }, [rendererMode])
 
   useEffect(() => {
     controllerRef.current?.update(statePayload)
@@ -243,6 +243,7 @@ export default function StackScene3D({
       aria-hidden="true"
     >
       <canvas
+        key={rendererMode}
         ref={canvasRef}
         className={`stack-canvas ${hovered !== null ? 'is-hover' : ''}`}
       />

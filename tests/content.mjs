@@ -130,6 +130,8 @@ export async function verifyContent({
   await page.locator('#about').getByRole('link', { name: 'Milestones' }).click()
   await expect(page.locator('#achievements .milestone-card')).toHaveCount(5)
   await expect(page.locator('#achievements .milestone-source')).toHaveCount(5)
+  await expect(page.locator('#achievements article').filter({ hasText: '8.47 CGPA' })
+    .getByRole('link', { name: 'Read résumé' })).toHaveAttribute('href', '/assets/Gaurav.pdf')
   await expect(
     page.locator('#achievements .milestone-card--marquee'),
   ).toHaveCount(1)

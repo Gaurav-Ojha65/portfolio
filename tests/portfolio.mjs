@@ -722,6 +722,44 @@ try {
   )
   await fallback.close()
   checks.push('Canvas fallback without WebGL and journey certificate')
+
+  // Exercise loss after the renderer has actually drawn, in its own context.
+  const lossPage = await browser.newPage({ reducedMotion: 'reduce' })
+  await lossPage.addInitScript(() => {
+    const draw = WebGL2RenderingContext.prototype.drawElements
+    WebGL2RenderingContext.prototype.drawElements = function (...args) {
+      this.canvas.dataset.drewWebgl = 'true'
+      return draw.apply(this, args)
+    }
+  })
+  for (const [section, selector] of [
+    ['stack-story', '.stack-canvas'],
+    ['experiments', '.lab-3d-canvas'],
+  ]) {
+    await lossPage.goto(url + '/#' + section)
+    const canvas = lossPage.locator(selector + ':visible').first()
+    await canvas.scrollIntoViewIfNeeded()
+    await expect(canvas).toHaveAttribute('data-drew-webgl', 'true', { timeout: 30000 })
+    await canvas.evaluate(el => el.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+    await expect.poll(() => canvas.evaluate(el => {
+      const ctx = el.getContext('2d')
+      if (!ctx) return false
+      const pixels = ctx.getImageData(0, 0, el.width, el.height).data
+      return pixels.some((value, i) => i % 4 === 3 && value > 0)
+    })).toBe(true)
+    checks.push(section + ' draws a 2D diagram after WebGL context loss')
+  }
+  await lossPage.close()
+  const recoveryPage = await browser.newPage()
+  const caseChunk = '**/assets/CaseStudyPage-*.js'
+  await recoveryPage.route(caseChunk, route => route.abort())
+  await recoveryPage.goto(url + '/projects/mortgage-ai')
+  await expect(recoveryPage.getByRole('link', { name: 'Open résumé' })).toHaveAttribute('href', '/assets/Gaurav.pdf')
+  await recoveryPage.unroute(caseChunk)
+  await recoveryPage.getByRole('button', { name: 'Reload page' }).click()
+  await expect(recoveryPage.getByRole('heading', { level: 1 })).toContainText(/Mortgage/i)
+  await recoveryPage.close()
+  checks.push('Failed case-study load offers a résumé and recovers on reload')
   const fast = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,

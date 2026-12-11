@@ -64,7 +64,7 @@ const milestones: MilestoneEntry[] = [
     evidenceType: 'Academic résumé record',
     note: 'Computer Science and Engineering undergraduate standing across systems, databases, and machine learning coursework.',
     source: resumeUrl,
-    link: 'Read academic record',
+    link: 'Read résumé',
     variant: 'ledger',
   },
   {

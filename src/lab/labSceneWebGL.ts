@@ -31,7 +31,7 @@ function createRoundedBoxShape(w: number, d: number, r: number): THREE.Shape {
   return s
 }
 
-function createStudioEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
+function createStudioEnv(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
   const pmrem = new THREE.PMREMGenerator(renderer)
   pmrem.compileEquirectangularShader()
   const scene = new THREE.Scene()
@@ -68,7 +68,7 @@ function createStudioEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
     }
   })
   pmrem.dispose()
-  return rt.texture
+  return rt
 }
 
 function createBrushedMaps() {
@@ -187,8 +187,8 @@ export function createLabSceneWebGL(
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(28, 1.6, 0.1, 45)
-  const envTex = createStudioEnv(renderer)
-  scene.environment = envTex
+  const environment = createStudioEnv(renderer)
+  scene.environment = environment.texture
 
   const { normalMap, roughnessMap } = createBrushedMaps()
   const deckTex = createDeckGridTexture()
@@ -224,7 +224,7 @@ export function createLabSceneWebGL(
 
   // Track disposables cleanly
   const disposables: { dispose: () => void }[] = [
-    envTex,
+    environment,
     normalMap,
     roughnessMap,
     deckTex,

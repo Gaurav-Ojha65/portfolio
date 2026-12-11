@@ -73,8 +73,7 @@ export default function SpatialFigure({
   }
   const latestStateRef = useRef(sceneState)
   latestStateRef.current = sceneState
-  const activeInViewRef = useRef(active && inView)
-  activeInViewRef.current = active && inView
+  const activeInViewRef = useRef(false)
 
   useEffect(() => {
     if (active) setHasActivated(true)
@@ -87,7 +86,7 @@ export default function SpatialFigure({
 
     const near = () => {
       const box = host.getBoundingClientRect()
-      return box.width > 0 && box.top < window.innerHeight + 480
+      return box.width > 0 && box.bottom > -480 && box.top < window.innerHeight + 480
     }
     if (
       active &&
@@ -102,7 +101,8 @@ export default function SpatialFigure({
       (entries) => {
         const vis = entries.some((e) => e.isIntersecting)
         if (vis) setInView(true)
-        ctrlRef.current?.setVisible(vis && active)
+        activeInViewRef.current = vis && active
+        ctrlRef.current?.setVisible(activeInViewRef.current)
       },
       { threshold: 0.01, rootMargin: '480px 0px' },
     )
@@ -142,24 +142,22 @@ export default function SpatialFigure({
     }
 
     const activateFallback = () => {
-      if (disposed || ctrlRef.current) return
-      setRendererMode('canvas')
-      const fb = createLabFallback2D(canvas, pushHud)
-      ctrlRef.current = fb
-      fb.resize(initW, initH)
-      fb.update(latestStateRef.current)
+      if (!disposed) setRendererMode('canvas')
     }
 
     const onContextLost = (e: Event) => {
       e.preventDefault()
       contextLost = true
-      ctrlRef.current?.dispose()
-      ctrlRef.current = null
       activateFallback()
     }
     canvas.addEventListener('webglcontextlost', onContextLost)
 
-    if (!hasWebGLSupport()) {
+    if (rendererMode === 'canvas') {
+      const fb = createLabFallback2D(canvas, pushHud)
+      ctrlRef.current = fb
+      fb.resize(initW, initH)
+      fb.update(latestStateRef.current)
+    } else if (!hasWebGLSupport()) {
       activateFallback()
     } else {
       import('./lab/labSceneWebGL')
@@ -195,11 +193,11 @@ export default function SpatialFigure({
       ctrlRef.current?.dispose()
       ctrlRef.current = null
     }
-  }, [hasActivated, inView, units])
+  }, [hasActivated, inView, rendererMode, units])
 
   // Sync live simulation parameters & angle to active renderer
   useEffect(() => {
-    ctrlRef.current?.setVisible(active && inView)
+    ctrlRef.current?.setVisible(active && activeInViewRef.current)
     ctrlRef.current?.update(sceneState)
   })
 
@@ -276,6 +274,7 @@ export default function SpatialFigure({
         }}
       >
         <canvas
+          key={rendererMode}
           ref={canvasRef}
           className="lab-3d-canvas"
           aria-hidden="true"

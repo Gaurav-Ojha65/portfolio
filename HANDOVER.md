@@ -1,5 +1,11 @@
 # Portfolio Migration & Handover Guide
 
+## V4.1 release candidate · December 2026
+
+Review branch `release/v4.1-final` starts at `design/visual-first` (`9dd36d8545856069bee32ab8eb046f85e16f198d`). See the [release audit](docs/V4_1_FINAL_RELEASE_AUDIT.md) for the verdict, scorecard, before/after captures, measurements and launch prerequisites. The [isolation record](docs/REPOSITORY_ISOLATION.md) distinguishes the unchanged protected remote references from changes observed in a separate local checkout.
+
+The candidate recovers the Core and Lab after WebGL loss, exposes a recovery screen if a route fails to load, fixes the academic-source link and local preview 404 behavior, and distributes the Three.js notice. The hosted design-preview URL predates this release. Use the release commit and the candidate deployment's HTTP responses to identify what is actually running.
+
 This repository (`C:\Users\gaura\OneDrive\Desktop\Portfolio`) is an independent workspace separated from `C:\Users\gaura\OneDrive\Desktop\GrievanceGPT`.
 
 ## Current handoff · Portfolio V4.1: Visual First, Text on Demand (`design/visual-first`)
