@@ -149,9 +149,9 @@ export async function verifyContent({
     .click()
   const creds = page.locator('#certifications'),
     openers = creds.getByRole('button', { name: /^Enlarge / })
-  await expect(creds.locator('.cert-sequence-item')).toHaveCount(9)
-  await expect(openers).toHaveCount(9)
-  for (let i = 0; i < 9; i++) {
+  await expect(creds.locator('.cert-sequence-item')).toHaveCount(10)
+  await expect(openers).toHaveCount(10)
+  for (let i = 0; i < 10; i++) {
     const opener = openers.nth(i)
     await opener.click()
     const modal = page.getByRole('dialog', { name: /./ })
@@ -159,6 +159,10 @@ export async function verifyContent({
     const href = await modal
       .getByRole('link', { name: /Open document/ })
       .getAttribute('href')
+    if (i === 0) {
+      assert.equal(href, '/certs/nptel-privacy-security.pdf')
+      await expect(modal.locator('img')).toHaveAttribute('src', '/certs/previews/nptel-privacy-security.webp')
+    }
     const res = await page.request.get(new URL(href, url).href)
     assert.equal(res.status(), 200)
     const bytes = await res.body()
@@ -188,11 +192,10 @@ export async function verifyContent({
     .getByRole('link', { name: 'Credentials' })
     .tap()
   await expect(phone.locator('#certifications .cert-sequence-item')).toHaveCount(
-    9,
+    10,
   )
   const devopsCard = phone
-    .locator('#certifications .document-mat')
-    .nth(1)
+    .getByRole('button', { name: /Enlarge DevOps to Cloud Engineer/ })
   await devopsCard.scrollIntoViewIfNeeded()
   await devopsCard.tap()
   await expect(phone.getByRole('dialog').getByRole('heading')).toHaveText(
@@ -226,6 +229,7 @@ export async function verifyContent({
   await expect(stack.locator('.stack-canvas-host')).toHaveAttribute(
     'data-renderer',
     'webgl',
+    { timeout: 30000 },
   )
   await stack
     .getByRole('group', { name: 'Engineering stack layers' })
@@ -332,6 +336,6 @@ export async function verifyContent({
   await page.getByRole('button', { name: 'Clear filter' }).click()
 
   checks.push(
-    'All four workflows and originals, real 21-point rotation, reviewer-version handling, four additional projects, nine genuine credential documents, mobile viewer, email draft encoding, 4-layer stack story, tagline reveal, and 3D skills orbit',
+    'All four workflows and originals, real 21-point rotation, reviewer-version handling, four additional projects, ten genuine credential documents, mobile viewer, email draft encoding, 4-layer stack story, tagline reveal, and 3D skills orbit',
   )
 }

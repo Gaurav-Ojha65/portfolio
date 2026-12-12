@@ -609,51 +609,51 @@ try {
     }
   })
   await animated.evaluate((y) => window.scrollTo(0, y), Math.round(certGeo.top + 8))
-  await expect(animCreds.locator('.cert-counter')).toHaveText('01 / 09')
+  await expect(animCreds.locator('.cert-counter')).toHaveText('01 / 10')
   await expect(animCreds.locator('.cert-plaque h3')).toHaveText(
-    'Agentic AI Certified Foundations Associate',
+    'Privacy and Security in Online Social Media',
   )
   await animated.evaluate(
     (y) => window.scrollTo(0, y),
-    Math.round(certGeo.top + certGeo.span * 0.5),
+    Math.round(certGeo.top + certGeo.span * (5 / 9)),
   )
-  await expect(animCreds.locator('.cert-counter')).toHaveText('05 / 09')
+  await expect(animCreds.locator('.cert-counter')).toHaveText('06 / 10')
   await expect(animCreds.locator('.cert-plaque h3')).toHaveText('Gen AI NASSCOM')
   await animated.evaluate(
     (y) => window.scrollTo(0, y),
     Math.round(certGeo.top + certGeo.span),
   )
-  await expect(animCreds.locator('.cert-counter')).toHaveText('09 / 09')
+  await expect(animCreds.locator('.cert-counter')).toHaveText('10 / 10')
   await expect(animCreds.locator('.cert-plaque h3')).toHaveText(
     'Interview Skills',
   )
   // Reverse scroll restores previous certificate
   await animated.evaluate(
     (y) => window.scrollTo(0, y),
-    Math.round(certGeo.top + certGeo.span * 0.125),
+    Math.round(certGeo.top + certGeo.span / 9),
   )
-  await expect(animCreds.locator('.cert-counter')).toHaveText('02 / 09')
+  await expect(animCreds.locator('.cert-counter')).toHaveText('02 / 10')
   await expect(animCreds.locator('.cert-plaque h3')).toHaveText(
-    'DevOps to Cloud Engineer',
+    'Agentic AI Certified Foundations Associate',
   )
   await animated
     .getByRole('button', { name: 'Next certificate', exact: true })
     .click()
-  await expect(animCreds.locator('.cert-counter')).toHaveText('03 / 09')
+  await expect(animCreds.locator('.cert-counter')).toHaveText('03 / 10')
   await animCreds
     .locator('.cert-direct-strip')
     .getByRole('button', { name: '06', exact: true })
     .click()
-  await expect(animCreds.locator('.cert-counter')).toHaveText('06 / 09')
+  await expect(animCreds.locator('.cert-counter')).toHaveText('06 / 10')
   await animated.waitForFunction(
     (expectedTop) => Math.abs(window.scrollY - expectedTop) < 8,
-    Math.round(certGeo.top + certGeo.span * (5 / 8)),
+    Math.round(certGeo.top + certGeo.span * (5 / 9)),
   )
   await animated
     .locator('.credentials-pin')
     .screenshot({ path: path.join(output, 'credentials-pinned.png') })
-  await animCreds.getByRole('button', { name: 'View all 9 grid', exact: true }).click()
-  await expect(animCreds.locator('.cert-sequence-item')).toHaveCount(9)
+  await animCreds.getByRole('button', { name: 'View all 10 grid', exact: true }).click()
+  await expect(animCreds.locator('.cert-sequence-item')).toHaveCount(10)
   await animCreds
     .getByRole('button', { name: 'Return to pinned deck', exact: true })
     .click()
@@ -669,7 +669,7 @@ try {
   await expect(animProjects).not.toHaveClass(/is-pinned-gallery/)
   await expect(animated.locator('#stack-story')).toHaveAttribute('data-calm', 'true')
   await expect(animated.locator('#experiments')).toHaveAttribute('data-calm', 'true')
-  await expect(animCreds.locator('.cert-sequence-item')).toHaveCount(9)
+  await expect(animCreds.locator('.cert-sequence-item')).toHaveCount(10)
   await expect(
     animated.locator('#projects').getByRole('link', { name: /case study/i }).first(),
   ).toBeVisible()
@@ -708,6 +708,7 @@ try {
     'data-renderer',
     'canvas',
   )
+  await expect(two.locator('.stack-canvas-host')).toHaveAttribute('data-status', 'fallback')
   await two.locator('#experiments').scrollIntoViewIfNeeded()
   await expect(two.getByRole('tabpanel').locator('.lab-3d-viewport')).toHaveAttribute(
     'data-renderer',
@@ -722,6 +723,43 @@ try {
   )
   await fallback.close()
   checks.push('Canvas fallback without WebGL and journey certificate')
+
+  // Keep the diagram usable while the WebGL chunk is pending, then reject
+  // a first frame that reports draw calls but contains no visible hardware.
+  const delayed = await browser.newPage({ reducedMotion: 'reduce' })
+  let releaseChunk
+  const gate = new Promise(resolve => { releaseChunk = resolve })
+  await delayed.route('**/assets/coreSceneWebGL-*.js', async route => {
+    await gate
+    await route.continue()
+  })
+  await delayed.addInitScript(() => {
+    const read = WebGL2RenderingContext.prototype.readPixels
+    WebGL2RenderingContext.prototype.readPixels = function (...args) {
+      if (this.canvas.closest?.('.stack-canvas-host') && args[2] === 1) {
+        this.canvas.parentElement.dataset.blankFrame = 'true'
+        return
+      }
+      return read.apply(this, args)
+    }
+  })
+  await delayed.goto(url + '/#stack-story', { waitUntil: 'domcontentloaded' })
+  const delayedStage = delayed.locator('.stack-canvas-host')
+  await delayedStage.scrollIntoViewIfNeeded()
+  const diagramPainted = () => delayedStage.locator('.stack-canvas').evaluate(el => {
+    const pixels = el.getContext('2d').getImageData(0, 0, el.width, el.height).data
+    return pixels.some((value, i) => i % 4 === 3 && value > 128)
+  })
+  await expect(delayedStage).toHaveAttribute('data-status', 'loading')
+  assert(await diagramPainted())
+  await delayed.getByLabel('Orbit stack view').press('ArrowRight')
+  releaseChunk()
+  await expect(delayedStage).toHaveAttribute('data-blank-frame', 'true', { timeout: 30000 })
+  await expect(delayedStage).toHaveAttribute('data-status', 'fallback')
+  assert(await diagramPainted())
+  await expect(delayed.getByLabel('Orbit stack view')).toHaveValue('1')
+  await delayed.close()
+  checks.push('Core remains interactive during delayed import and rejects an empty WebGL frame')
 
   // Exercise loss after the renderer has actually drawn, in its own context.
   const lossPage = await browser.newPage({ reducedMotion: 'reduce' })

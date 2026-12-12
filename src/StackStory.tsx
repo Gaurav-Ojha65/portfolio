@@ -1,13 +1,11 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './below-fold'
 import { ArrowUpRight, Pause, Play, RotateCcw, Square } from 'lucide-react'
 import type { SystemId } from './data/architecture'
 import { Disclosure } from './Disclosure'
-import { lazySafe } from './lazySafe'
+import StackScene3D from './StackScene3D'
 import { useCalmMode } from './Navigation'
 import { stackLayers, stackProfiles, type StackProfileId } from './core/coreProfiles'
-
-const StackScene3D = lazySafe(() => import('./StackScene3D'))
 
 const marqueeItems = [
   'ML MODELS',
@@ -340,33 +338,27 @@ export default function StackStory({
 
           <div className="stack-stage-column">
             <div className="stack-stage">
-              <Suspense
-                fallback={
-                  <div className="stack-canvas-host" aria-hidden="true" />
-                }
-              >
-                <StackScene3D
-                  active={active}
-                  selectedModuleId={selectedModuleId}
-                  selectedModuleLabel={selectedModuleId ? activeModule?.label : null}
-                  progress={progress}
-                  profileId={profileId}
-                  calm={calm}
-                  explode={explode}
-                  orbitYawDeg={orbitYaw}
-                  orbitPitchDeg={orbitPitch}
-                  tracing={tracing}
-                  tracePaused={tracePaused}
-                  tracePhase={traceHop}
-                  traceOrder={profile.traceSteps}
-                  onOrbitChange={(yaw, pitch) => {
-                    setOrbitYaw(yaw)
-                    setOrbitPitch(pitch)
-                  }}
-                  onSelect={selectLayer}
-                  onSelectModule={(id) => setSelectedModuleId(id)}
-                />
-              </Suspense>
+              <StackScene3D
+                active={active}
+                selectedModuleId={selectedModuleId}
+                selectedModuleLabel={selectedModuleId ? activeModule?.label : null}
+                progress={progress}
+                profileId={profileId}
+                calm={calm}
+                explode={explode}
+                orbitYawDeg={orbitYaw}
+                orbitPitchDeg={orbitPitch}
+                tracing={tracing}
+                tracePaused={tracePaused}
+                tracePhase={traceHop}
+                traceOrder={profile.traceSteps}
+                onOrbitChange={(yaw, pitch) => {
+                  setOrbitYaw(yaw)
+                  setOrbitPitch(pitch)
+                }}
+                onSelect={selectLayer}
+                onSelectModule={(id) => setSelectedModuleId(id)}
+              />
             </div>
 
             <div

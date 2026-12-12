@@ -34,13 +34,6 @@ export function mountComputationalCoreFallback2D({
   let lastY = 0
   let hitPolys: { idx: number; pts: [number, number][] }[] = []
 
-  const labels: readonly [string, string][] = [
-    ['01', 'SILICON CORE'],
-    ['02', 'ENGINE MODULE'],
-    ['03', 'MEMORY ARRAY'],
-    ['04', 'BEDROCK CHASSIS'],
-  ]
-
   function project(x: number, y: number, z: number, yaw: number, pitch: number): [number, number] {
     const cy = Math.cos(yaw)
     const sy = Math.sin(yaw)
@@ -49,10 +42,8 @@ export function mountComputationalCoreFallback2D({
     const rx = x * cy - z * sy
     const rz = x * sy + z * cy
     const ry = y * cp - rz * sp
-    const vz = y * sp + rz * cp
-    const dist = 5.4 - vz
-    const factor = Math.min(width * 1.15, height * 1.25) / Math.max(0.8, dist)
-    return [width * 0.5 + rx * factor, height * 0.52 - ry * factor]
+    const factor = Math.min(width / 3.45, height / (2.85 + Math.max(0, pitch - 0.46) * 1.8))
+    return [width * 0.5 + rx * factor, height * 0.49 - ry * factor]
   }
 
   function draw() {
@@ -64,7 +55,7 @@ export function mountComputationalCoreFallback2D({
     const exp = state.explode !== null ? state.explode : 0.34 + state.progress * 0.38
     const yaw = -0.58 + (state.orbitYawDeg * Math.PI) / 180
     const pitch = 0.46 + (state.orbitPitchDeg * Math.PI) / 180
-    const gap = 0.05 + exp * 0.46
+    const gap = 0.19 + exp * 0.32
     const ys = [1.5 * gap, 0.5 * gap, -0.5 * gap, -1.5 * gap]
     const hw = 1.32
     const hd = 0.92
@@ -75,17 +66,11 @@ export function mountComputationalCoreFallback2D({
       ? state.traceOrder[Math.min(3, Math.max(0, state.tracePhase))]?.layerIndex
       : -1
 
-    // Corner guide pins
-    ctx.strokeStyle = 'rgba(204, 219, 228, 0.28)'
-    ctx.lineWidth = 1.2
-    for (const [px, pz] of [[-1.12, -0.74], [1.12, -0.74], [-1.12, 0.74], [1.12, 0.74]]) {
-      const top = project(px, ys[0], pz, yaw, pitch)
-      const bot = project(px, ys[3], pz, yaw, pitch)
-      ctx.beginPath()
-      ctx.moveTo(top[0], top[1])
-      ctx.lineTo(bot[0], bot[1])
-      ctx.stroke()
-    }
+    const metal = ctx.createLinearGradient(width * 0.14, 0, width * 0.86, 0)
+    for (const [stop, color] of [
+      [0, '#604332'], [0.22, '#ffda99'], [0.3, '#483c35'],
+      [0.59, '#908375'], [0.86, '#ffdfb4'], [1, '#493526'],
+    ] as const) metal.addColorStop(stop, color)
 
     for (let i = 3; i >= 0; i--) {
       const yTop = ys[i]
@@ -106,7 +91,7 @@ export function mountComputationalCoreFallback2D({
       ]
 
       // Front chamfered rim
-      ctx.fillStyle = i === 3 ? '#26313c' : '#1b242d'
+      ctx.fillStyle = metal
       ctx.beginPath()
       ctx.moveTo(topCorners[3][0], topCorners[3][1])
       ctx.lineTo(topCorners[2][0], topCorners[2][1])
@@ -115,13 +100,14 @@ export function mountComputationalCoreFallback2D({
       ctx.closePath()
       ctx.fill()
 
-      // Right rim
-      ctx.fillStyle = '#121920'
+      // Visible side rim
+      ctx.fillStyle = metal
       ctx.beginPath()
-      ctx.moveTo(topCorners[2][0], topCorners[2][1])
-      ctx.lineTo(topCorners[1][0], topCorners[1][1])
-      ctx.lineTo(botCorners[1][0], botCorners[1][1])
-      ctx.lineTo(botCorners[2][0], botCorners[2][1])
+      const [front, rear] = yaw < 0 ? [3, 0] : [2, 1]
+      ctx.moveTo(...topCorners[front])
+      ctx.lineTo(...topCorners[rear])
+      ctx.lineTo(...botCorners[rear])
+      ctx.lineTo(...botCorners[front])
       ctx.closePath()
       ctx.fill()
 
@@ -142,11 +128,38 @@ export function mountComputationalCoreFallback2D({
       ctx.fill()
       ctx.stroke()
 
-      const cPt = project(0, yTop + 0.01, 0, yaw, pitch)
-      ctx.fillStyle = isAct ? '#f3ce8e' : '#9eb1bd'
-      ctx.font = '700 11px ui-monospace, monospace'
-      ctx.textAlign = 'center'
-      ctx.fillText(`${labels[i][0]} // ${labels[i][1]}`, cPt[0], cPt[1])
+      // Draw the contacts and chip packages in the board's local plane.
+      const [a, b, , d] = topCorners
+      ctx.save()
+      ctx.transform(b[0] - a[0], b[1] - a[1], d[0] - a[0], d[1] - a[1], ...a)
+      ctx.fillStyle = '#342821'
+      ctx.fillRect(0.03, 0.04, 0.94, 0.92)
+      ctx.fillStyle = '#171618'
+      ctx.fillRect(0.04, 0.055, 0.92, 0.89)
+      const copper = ctx.createLinearGradient(0, 0, 1, 0.2)
+      copper.addColorStop(0, '#a8541e')
+      copper.addColorStop(0.36, '#ffb460')
+      copper.addColorStop(0.78, '#653217')
+      copper.addColorStop(1, '#dc8740')
+      ctx.fillStyle = copper
+      for (const side of [0.12, 0.78]) {
+        for (let j = 0; j < 14; j++) ctx.fillRect(0.12 + j * 0.056, side, 0.028, 0.09)
+      }
+      ctx.fillStyle = '#080b10'
+      ctx.fillRect(0.11, 0.21, 0.78, 0.57)
+      for (const x of [0.17, 0.54]) {
+        ctx.fillStyle = copper
+        ctx.fillRect(x, 0.27, 0.29, 0.42)
+        ctx.fillStyle = '#1e1a19'
+        for (let j = 0; j < 4; j++) {
+          for (let k = 0; k < 3; k++) {
+            ctx.fillRect(x + 0.005 + j * 0.071, 0.28 + k * 0.135, 0.068, 0.13)
+          }
+        }
+      }
+      ctx.fillStyle = isAct || isTraced ? '#ffd28b' : '#c56924'
+      ctx.fillRect(0.21, 0.9, 0.58, 0.015)
+      ctx.restore()
       hitPolys.unshift({ idx: i, pts: topCorners })
     }
     ctx.restore()

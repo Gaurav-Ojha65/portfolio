@@ -5,6 +5,13 @@ import { scrollToPosition } from './Navigation'
 
 const certificates = [
   {
+    name: 'Privacy and Security in Online Social Media',
+    issuer: 'NPTEL · IIIT Hyderabad',
+    date: 'Jul–Oct 2026 · Elite (77%)',
+    file: 'nptel-privacy-security.pdf',
+    relatedSkills: [],
+  },
+  {
     name: 'Agentic AI Certified Foundations Associate',
     issuer: 'Oracle University',
     date: '13 September 2026',
@@ -421,7 +428,7 @@ export default function Credentials({
                     className="cert-view-toggle"
                     onClick={() => toggleCompactArchive(true)}
                   >
-                    View all 9 grid
+                    View all {certificates.length} grid
                   </button>
                 </div>
                 <div className="cert-progress-track" aria-hidden="true">

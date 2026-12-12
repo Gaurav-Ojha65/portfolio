@@ -436,6 +436,7 @@ function detectSoftwareRenderer(gl: WebGLRenderingContext | WebGL2RenderingConte
 
 export function mountComputationalCoreWebGL({
   canvas,
+  context,
   width,
   height,
   isMobile,
@@ -445,9 +446,11 @@ export function mountComputationalCoreWebGL({
   onSelectModule,
   onOrbitDrag,
   onProjectCallout,
-  onContextLost,
+  onFirstFrame,
+  onFailure,
 }: {
   canvas: HTMLCanvasElement
+  context: WebGL2RenderingContext
   width: number
   height: number
   isMobile: boolean
@@ -457,15 +460,15 @@ export function mountComputationalCoreWebGL({
   onSelectModule: (moduleId: string | null) => void
   onOrbitDrag: (yawDeg: number, pitchDeg: number) => void
   onProjectCallout?: (coord: CoreCalloutCoord) => void
-  onContextLost: () => void
+  onFirstFrame: () => void
+  onFailure: () => void
 }): CoreSceneController {
   const studySpec = LOCKED_STUDY
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
+    context,
     alpha: true,
-    powerPreference: 'high-performance',
   })
   const glCtx = renderer.getContext()
   const isSoftwareGpu = detectSoftwareRenderer(glCtx)
@@ -479,7 +482,7 @@ export function mountComputationalCoreWebGL({
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.08
+  renderer.toneMappingExposure = 1.32
   renderer.outputColorSpace = THREE.SRGBColorSpace
 
   const disposables = {
@@ -1548,7 +1551,7 @@ export function mountComputationalCoreWebGL({
 
   const onLostEvent = (e: Event) => {
     e.preventDefault()
-    onContextLost()
+    onFailure()
   }
 
   canvas.addEventListener('pointerdown', onPointerDown)
@@ -1557,7 +1560,16 @@ export function mountComputationalCoreWebGL({
   canvas.addEventListener('pointerleave', onPointerLeave)
   canvas.addEventListener('webglcontextlost', onLostEvent)
 
+  let verified = false
   const renderTick = (ts: number) => {
+    try {
+      drawFrame(ts)
+    } catch {
+      onFailure()
+    }
+  }
+
+  function drawFrame(ts: number) {
     rafId = 0
     if (disposed) return
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) * 0.001))
@@ -1721,13 +1733,17 @@ export function mountComputationalCoreWebGL({
       for (const pulse of tracePulses) pulse.visible = false
     }
 
-    const targetCamY = ys[state.activeLayer] * 0.2
+    const targetCamY = ys[state.activeLayer] * 0.035 - (isMobile ? 0.095 : 0.195)
     anim.focusCamY += (targetCamY - anim.focusCamY) * ease
 
     // Three-quarter cinematic hero framing aligned to mockup angle (-0.61 rad yaw, 0.44 rad pitch)
     const baseYaw = -0.61 + anim.yawSmooth + (state.calm ? 0 : Math.sin(anim.time * 0.75) * 0.014)
     const basePitch = 0.44 + anim.pitchSmooth
-    const camDist = (isMobile ? 5.05 : 4.78) + anim.explodeSmooth * 1.14
+    // Leave room for the nearest corner at high pitch and on narrow screens.
+    const camDist = Math.max(
+      4.98 + anim.explodeSmooth * 1.52 + Math.max(0, anim.pitchSmooth) * 1.8,
+      6.95 / camera.aspect,
+    )
     camera.position.set(
       Math.sin(baseYaw) * Math.cos(basePitch) * camDist,
       Math.sin(basePitch) * camDist + anim.focusCamY + 0.08,
@@ -1737,6 +1753,21 @@ export function mountComputationalCoreWebGL({
     camera.lookAt(lookTarget)
 
     renderer.render(scene, camera)
+    if (!verified) {
+      // Draw counts alone can include failed shaders. Sample the center
+      // column once, before the compositor clears the drawing buffer.
+      const gl = glCtx
+      const column = new Uint8Array(gl.drawingBufferHeight * 4)
+      gl.readPixels(Math.floor(gl.drawingBufferWidth / 2), 0, 1,
+        gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, column)
+      if (gl.isContextLost() || !renderer.info.render.triangles ||
+          !column.some((v, i) => i % 4 === 3 && v > 128 && column[i - 3] > 10)) {
+        onFailure()
+        return
+      }
+      verified = true
+      onFirstFrame()
+    }
 
     if (onProjectCallout) {
       const selMeshes = state.selectedModuleId ? moduleHighlightMeshes.get(state.selectedModuleId) : null

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type {
   CoreCalloutCoord,
   CoreSceneController,
@@ -26,18 +26,6 @@ type StackScene3DProps = {
   onSelectModule: (moduleId: string | null) => void
 }
 
-function hasWebGLSupport(): boolean {
-  try {
-    const probe = document.createElement('canvas')
-    return Boolean(
-      probe.getContext('webgl2', { alpha: true }) ||
-      probe.getContext('webgl', { alpha: true }),
-    )
-  } catch {
-    return false
-  }
-}
-
 export default function StackScene3D({
   active,
   selectedModuleId,
@@ -58,11 +46,13 @@ export default function StackScene3D({
 }: StackScene3DProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const previewRef = useRef<HTMLCanvasElement>(null)
   const controllerRef = useRef<CoreSceneController | null>(null)
   const fallbackRef = useRef<ReturnType<typeof mountComputationalCoreFallback2D> | null>(null)
 
   const [hovered, setHovered] = useState<number | null>(null)
-  const [rendererMode, setRendererMode] = useState<'webgl' | 'canvas'>('webgl')
+  const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [callout, setCallout] = useState<CoreCalloutCoord>(null)
 
   const callbacksRef = useRef({ onOrbitChange, onSelect, onSelectModule })
@@ -85,117 +75,114 @@ export default function StackScene3D({
   const latestStateRef = useRef(statePayload)
   latestStateRef.current = statePayload
 
+  // Paint the interactive diagram before the browser's first paint, including
+  // on recovery. WebGL must use a separate canvas once a 2D context exists.
+  useLayoutEffect(() => {
+    const host = hostRef.current
+    const canvas = previewRef.current
+    if (!host || !canvas || ready) return
+    const preview = mountComputationalCoreFallback2D({
+      canvas,
+      initialState: latestStateRef.current,
+      onSelectLayer: (idx) => callbacksRef.current.onSelect(idx),
+      onOrbitDrag: (yaw, pitch) => callbacksRef.current.onOrbitChange(yaw, pitch),
+    })
+    preview.resize(host.clientWidth, host.clientHeight)
+    fallbackRef.current = preview
+    return () => {
+      preview.dispose()
+      fallbackRef.current = null
+    }
+  }, [ready])
+
   useEffect(() => {
     const host = hostRef.current
     const canvas = canvasRef.current
     if (!host || !canvas) return
-
     let disposed = false
-    let webglBootStarted = false
-    const isMobile = matchMedia('(max-width: 820px)').matches
-    const rect = host.getBoundingClientRect()
-    const w = Math.max(260, Math.round(rect.width || 620))
-    const h = Math.max(280, Math.round(rect.height || 480))
-
+    let started = false
+    let visible = false
+    let verified = false
+    let watchdog: number | undefined
     const activateFallback = () => {
-      if (!disposed) setRendererMode('canvas')
+      if (disposed) return
+      window.clearTimeout(watchdog)
+      disposed = true
+      setReady(false)
+      setFailed(true)
+      setHovered(null)
+      setCallout(null)
+      controllerRef.current?.dispose()
+      controllerRef.current = null
     }
 
-    if (rendererMode === 'canvas') {
-      fallbackRef.current = mountComputationalCoreFallback2D({
-        canvas,
-        initialState: latestStateRef.current,
-        onSelectLayer: (idx) => callbacksRef.current.onSelect(idx),
-        onOrbitDrag: (yaw, pitch) => callbacksRef.current.onOrbitChange(yaw, pitch),
-      })
-      fallbackRef.current.resize(w, h)
-    }
-
-    const startWebGL = () => {
-      if (disposed || webglBootStarted || fallbackRef.current) return
-      webglBootStarted = true
-      import('./core/coreSceneWebGL')
-        .then(({ mountComputationalCoreWebGL }) => {
-          if (disposed) return
-          const rNow = host.getBoundingClientRect()
-          const rw = Math.max(260, Math.round(rNow.width || w))
-          const rh = Math.max(280, Math.round(rNow.height || h))
-          setRendererMode('webgl')
-          const ctrl = mountComputationalCoreWebGL({
-            canvas,
-            width: rw,
-            height: rh,
-            isMobile,
-            initialState: latestStateRef.current,
-            onHoverLayer: (idx) => setHovered(idx),
-            onSelectLayer: (idx) => callbacksRef.current.onSelect(idx),
-            onSelectModule: (modId) => callbacksRef.current.onSelectModule(modId),
-            onOrbitDrag: (yaw, pitch) =>
-              callbacksRef.current.onOrbitChange(yaw, pitch),
-            onProjectCallout: (next) => {
-              setCallout((prev) => {
-                if (!prev && !next) return prev
-                if (
-                  prev &&
-                  next &&
-                  Math.abs(prev.xPct - next.xPct) < 0.35 &&
-                  Math.abs(prev.yPct - next.yPct) < 0.35 &&
-                  prev.layerIndex === next.layerIndex
-                ) {
-                  return prev
-                }
-                return next
-              })
-            },
-            onContextLost: activateFallback,
-          })
-          controllerRef.current = ctrl
-          ctrl.update(latestStateRef.current)
-          const metrics = ctrl.getMetrics()
-          canvas.dataset.geometries = String(metrics.geometries)
-          canvas.dataset.textures = String(metrics.textures)
+    const startWebGL = async () => {
+      if (disposed || started) return
+      started = true
+      watchdog = window.setTimeout(activateFallback, 15000)
+      try {
+        const context = canvas.getContext('webgl2', {
+          antialias: true,
+          alpha: true,
+          powerPreference: 'high-performance',
         })
-        .catch(() => {
-          activateFallback()
+        if (!context) return activateFallback()
+        const { mountComputationalCoreWebGL } = await import('./core/coreSceneWebGL')
+        if (disposed) return
+        if (context.isContextLost()) return activateFallback()
+        const ctrl = mountComputationalCoreWebGL({
+          canvas,
+          context,
+          width: host.clientWidth,
+          height: host.clientHeight,
+          isMobile: matchMedia('(max-width: 820px)').matches,
+          initialState: latestStateRef.current,
+          onHoverLayer: (idx) => setHovered(idx),
+          onSelectLayer: (idx) => callbacksRef.current.onSelect(idx),
+          onSelectModule: (modId) => callbacksRef.current.onSelectModule(modId),
+          onOrbitDrag: (yaw, pitch) =>
+            callbacksRef.current.onOrbitChange(yaw, pitch),
+          onProjectCallout: (next) => {
+            setCallout((prev) => {
+              if (!prev && !next) return prev
+              if (
+                prev &&
+                next &&
+                Math.abs(prev.xPct - next.xPct) < 0.35 &&
+                Math.abs(prev.yPct - next.yPct) < 0.35 &&
+                prev.layerIndex === next.layerIndex
+              ) {
+                return prev
+              }
+              return next
+            })
+          },
+          onFailure: activateFallback,
+          onFirstFrame: () => {
+            if (disposed) return
+            window.clearTimeout(watchdog)
+            verified = true
+            setReady(true)
+            if (!visible) controllerRef.current?.setVisible(false)
+          },
         })
-    }
-
-    // Defer 578 kB Three.js chunk load until nearing viewport so Hero LCP pays zero contention on initial load
-    const canUseWebGL = rendererMode === 'webgl' && hasWebGLSupport()
-    const nearViewport = () => {
-      const box = host.getBoundingClientRect()
-      return box.top < window.innerHeight + 650
-    }
-    const wantsImmediate =
-      window.location.hash.includes('stack') ||
-      window.scrollY > 120 ||
-      nearViewport()
-
-    if (rendererMode === 'webgl' && !canUseWebGL) {
-      activateFallback()
-    } else if (canUseWebGL && wantsImmediate) {
-      startWebGL()
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.some((e) => e.isIntersecting)
-        if (visible && canUseWebGL && !webglBootStarted) {
-          startWebGL()
-        }
-        controllerRef.current?.setVisible(visible)
-      },
-      { threshold: 0.01, rootMargin: '650px 0px' },
-    )
-    observer.observe(host)
-
-    const onScrollStart = () => {
-      if (canUseWebGL && !webglBootStarted && nearViewport()) {
-        startWebGL()
+        controllerRef.current = ctrl
+      } catch {
+        activateFallback()
       }
     }
-    window.addEventListener('scroll', onScrollStart, { passive: true })
 
+    // The import can resolve after a visibility change. Always draw once,
+    // then use the latest visibility for subsequent animation frames.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting
+        if (visible) void startWebGL()
+        if (verified) controllerRef.current?.setVisible(visible)
+      },
+      { rootMargin: '650px 0px' },
+    )
+    observer.observe(host)
     const ro = new ResizeObserver(() => {
       const r = host.getBoundingClientRect()
       const rw = Math.max(260, Math.round(r.width))
@@ -208,14 +195,12 @@ export default function StackScene3D({
     return () => {
       disposed = true
       observer.disconnect()
-      window.removeEventListener('scroll', onScrollStart)
+      window.clearTimeout(watchdog)
       ro.disconnect()
       controllerRef.current?.dispose()
       controllerRef.current = null
-      fallbackRef.current?.dispose()
-      fallbackRef.current = null
     }
-  }, [rendererMode])
+  }, [])
 
   useEffect(() => {
     controllerRef.current?.update(statePayload)
@@ -239,14 +224,18 @@ export default function StackScene3D({
     <div
       ref={hostRef}
       className="stack-canvas-host"
-      data-renderer={rendererMode}
+      data-renderer={ready ? 'webgl' : 'canvas'}
+      data-status={failed ? 'fallback' : ready ? 'ready' : 'loading'}
       aria-hidden="true"
     >
-      <canvas
-        key={rendererMode}
-        ref={canvasRef}
-        className={`stack-canvas ${hovered !== null ? 'is-hover' : ''}`}
-      />
+      {!ready && <canvas ref={previewRef} className="stack-canvas" />}
+      {!failed && (
+        <canvas
+          ref={canvasRef}
+          className={ready ? (hovered !== null ? 'stack-canvas is-hover' : 'stack-canvas') : undefined}
+          style={{ visibility: ready ? 'visible' : 'hidden' }}
+        />
+      )}
       {callout && selectedModuleLabel && (
         <svg className="stack-callout-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
           <polyline
